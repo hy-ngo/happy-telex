@@ -94,5 +94,15 @@ Rejected: requiring `uwow`, which nobody types.
 - Each output letter keeps the case of the key that created it; modifier and tone keys do not change case (`VIEETJ` gives VIỆT, `Vieetj` gives Việt).
 - A word holds at most 32 keys; longer words are reported as overflow.
 
+## D27. English dictionary source and the `ass` / `ddc` cases
+Source: SCOWL (Spell Checker Oriented Word Lists) by Kevin Atkinson, http://wordlist.aspell.net/, with the per-level files taken unchanged from the npm package `wordlist-english` 1.2.1 (MIT). License: SCOWL's own MIT-like permission notice ("permission to use, copy, modify, distribute and sell these word lists ... for any purpose ... without fee, provided that the copyright notice appears in all copies"). The levels used (10, 20, 35, 40) come from public-domain lists (Moby Words II, Brian Kelk's UK wordlist, 12Dicts) and the 1990 Census names are not included at these levels; attribution is required, so the notice is in `NOTICE`. Levels above 40 are not used because they add the UKACD list, which has an extra verbatim-notice condition.
+The SCOWL level is the frequency bucket (1 most common to 4). About 45,000 words, lowercase a-z only, plus about 250 original developer terms (`tools/english/dev_terms.txt`, bucket 1).
+Rejected sources: wordfreq data (CC BY-SA 4.0, share-alike conflicts with MIT), hermitdave FrequencyWords (CC BY-SA), Google 10,000 / Norvig counts (derived from the LDC Web 1T corpus, license not clearly open for redistribution). Cost of SCOWL: levels are coarse frequency classes, not counts.
+Deliberate entries (rules 4b and 4c):
+- `ass` is removed from the dictionary. SCOWL lists it, but the doubled-key escape (`ass` gives `as`) is far more common in Vietnamese chat than the word itself, and rule 4b only keeps the output when the raw keys are not an English word. Cost: someone who really means "ass" gets `as`; the Delete toggle restores it.
+- `ddc` is not an English word and stays out, so it becomes `đc` by rule 4c.
+- Single letters other than `a` and `i`, and a few abbreviation and plural fragments (`cs`, `ks`, `ts`, `mes`, `mys`, ...), are removed from SCOWL because they would wrongly count as English evidence (rules 3d, 4a). The list is in `tools/english/build_english.py`.
+Lookup is allocation-free: one sorted blob per word length (binary search), the query is lowercased in a 32-byte stack buffer, and prefix lookup checks each longer length. Linked into a binary it adds about 404 KB.
+
 ## Open questions
-- Licenses of the word lists (English frequency list, Vietnamese syllable list) must be compatible with MIT distribution. Some frequency datasets are CC BY-SA. Resolve before shipping data.
+- Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: still open; some frequency datasets are CC BY-SA. Resolve before shipping data.
