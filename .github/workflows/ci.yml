@@ -15,3 +15,8 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+      - name: C interface smoke test
+        run: |
+          cargo build --release
+          cc -Wall -Wextra -Werror -Icore/include core/tests/c/smoke.c target/release/libhappy_telex_core.a -o target/smoke
+          target/smoke

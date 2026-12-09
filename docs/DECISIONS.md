@@ -150,5 +150,13 @@ Choices made while building the toggle and learning (P1-07), where SPEC section 
 - **Unlearning.** Two toggles back to the form the word would have without learning remove its entry (`last` taught Vietnamese, then twice back to English). For a "rare" word, two toggles to English keep an English entry, so it stays "both common" and Vietnamese context can win.
 - **Storage.** The engine holds up to 512 learned words (there are about 450 tie candidates) in fixed memory and does no I/O. The platform shell loads the list at start (`load_learned`), asks after each event whether it changed (`learned_changed` returns the whole list once after a change) and saves it. Editing or clearing from the menu is the shell loading an edited or empty list. Loading drops invalid entries, duplicates (the last wins) and entries that would change nothing.
 
+## D33. C interface: shape and error handling
+Choices made while building the C interface (P1-09, header `core/include/happy_telex.h`, code `core/src/ffi.rs`). No typing behaviour changes.
+- **Hand-written header, not generated.** About 15 functions and 5 types; a generator would be one more build tool for the owner to trust. A test checks that the header's constants match the Rust side. Revisit if the interface grows.
+- **No allocation across the boundary.** The shell passes a pointer to an `HtAction` (kind, backspace count, up to 128 UTF-8 bytes) which the call fills in. Only create and destroy allocate. Learned lists are copied into a shell-provided array with room for 512 entries (smaller is an error), so a change is never half-delivered.
+- **Errors are return codes** (null pointer, invalid character, bad length, caught panic). On any error an action output is set to pass-through, so a failing engine never eats a key. A panic is caught at the boundary; the shell should then call reset. Misaligned or dangling pointers cannot be detected and are the caller's duty.
+- **One thread at a time per engine.** The engine has no locks; the Mac event tap is single-threaded.
+- **Static library** (`staticlib`) built next to the Rust library. CI compiles and runs a C smoke test that types `tooi cos meeting`.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.
