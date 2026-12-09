@@ -1,0 +1,317 @@
+# Mixed Vietnamese/English corpus for gate 5. Written for this project (MIT).
+# One sentence per line, written as the user means it to appear on screen.
+# make_keys.py turns each line into the Telex keys the user would type.
+# --- office chat
+Chị ơi, em gửi báo cáo tuần này rồi nhé.
+Anh check giúp em file Excel trong folder chung với.
+Chiều nay 3 giờ mình có meeting với team marketing.
+Em xin lỗi, hôm nay em đến muộn vì kẹt xe.
+Họp xong anh gửi minutes cho cả nhóm nhé.
+Mai em nghỉ phép, có việc gì gấp thì nhắn Zalo cho em.
+Deadline của dự án này là thứ Sáu tuần sau.
+Chị Lan đã approve ngân sách quý này chưa ạ?
+Em đang làm dở slide, tối nay em gửi anh review.
+Anh Nam bảo mai đi gặp khách hàng ở quận Bình Thạnh.
+Cả nhóm cần thống nhất lại timeline trước khi báo sếp.
+Em quên mang laptop nên phải mượn máy của chị Hoa.
+Nhờ anh forward email đó cho em với.
+Sếp muốn xem bản demo vào sáng thứ Hai.
+Em đã cập nhật số liệu doanh thu vào bảng tính rồi.
+Hôm nay văn phòng mất điện nên mọi người làm việc ở nhà.
+Mình book phòng họp tầng năm cho buổi workshop nhé.
+Anh Tuấn nghỉ việc từ tháng trước rồi em ạ.
+Em gửi lại invoice cho bên kế toán sáng nay.
+Khách hàng phản hồi rằng giá hơi cao so với thị trường.
+Chị nhớ nhắc em nộp timesheet trước 5 giờ chiều nhé.
+Cuộc họp bị dời sang thứ Tư vì sếp đi công tác.
+Em đang chờ feedback từ phía đối tác.
+Anh Bình sẽ làm presentation phần mở đầu.
+Mọi người vui lòng điền form khảo sát trước cuối tuần.
+Công ty tổ chức team building ở Vũng Tàu vào tháng sau.
+Em chưa nhận được lương tháng này, chị kiểm tra giúp em nhé.
+Tuần sau phòng mình có thêm hai bạn intern mới.
+Anh đã gửi calendar invite cho cả team rồi.
+Chị Mai là manager mới của bộ phận chăm sóc khách hàng.
+Em làm xong task này thì nghỉ trưa nhé anh.
+Hợp đồng đã được ký và gửi bản scan qua email.
+Anh ơi, máy in ở tầng ba hết giấy rồi.
+Nhờ chị gửi lại link họp online vì em không vào được.
+Tụi em sẽ present kế hoạch quý bốn vào thứ Năm.
+Mình cần thêm hai người nữa để kịp tiến độ.
+Em đã nhắn tin nhưng bên kia chưa trả lời.
+Cảm ơn anh đã hỗ trợ em trong dự án vừa rồi.
+Sáng mai mình họp nhanh mười lăm phút thôi nhé.
+Chị gửi em tài liệu onboarding cho nhân viên mới với.
+Quý này công ty đạt hơn chín mươi phần trăm mục tiêu.
+Em xin phép về sớm vì con bị ốm.
+Anh Khoa đang ở phòng họp với khách nên chưa trả lời được.
+Mọi người nhớ backup dữ liệu trước khi nghỉ lễ.
+Lịch nghỉ Tết năm nay công ty thông báo vào tuần sau.
+Chị Thảo vừa gửi bản draft hợp đồng cho pháp chế.
+Em sẽ follow up với khách hàng vào đầu tuần.
+Dự án này cần review lại ngân sách trước khi tiếp tục.
+Anh có thể share màn hình để em xem không ạ?
+Nhóm thiết kế đã hoàn thành mockup cho trang chủ.
+# --- tech and software
+Em vừa push code lên branch mới để anh review.
+Lỗi này xảy ra khi người dùng bấm nút login hai lần.
+Server bị quá tải vào giờ cao điểm nên cần thêm cache.
+Mình nên viết unit test cho hàm này trước khi merge.
+Anh đã fix bug đăng nhập và deploy lên staging.
+Database cần được backup mỗi đêm lúc hai giờ sáng.
+API trả về lỗi 404 vì đường dẫn bị sai.
+Em chạy lệnh git pull rồi mà vẫn bị conflict.
+Phiên bản mới của ứng dụng sẽ release vào thứ Hai.
+Chị cần cài lại driver vì máy không nhận máy in.
+Em dùng Python để xử lý file dữ liệu lớn.
+Trang web load chậm do hình ảnh chưa được nén.
+Hãy kiểm tra log của server để tìm nguyên nhân lỗi.
+Mình cần refactor lại module thanh toán cho gọn hơn.
+Anh vui lòng reset password giúp em, em quên mất rồi.
+Em cài extension mới cho trình duyệt nhưng bị lỗi.
+Hệ thống sẽ bảo trì từ mười giờ đêm đến sáng mai.
+Pull request của em đang chờ anh approve.
+Dữ liệu người dùng được mã hóa trước khi lưu vào database.
+Em gõ lệnh npm install nhưng bị báo lỗi permission.
+Nhớ đặt biến môi trường trước khi chạy ứng dụng.
+Ứng dụng di động bị crash khi mở camera.
+Mình dùng Docker để đóng gói ứng dụng cho dễ deploy.
+Anh thử clear cache rồi refresh lại trang xem sao.
+Code này chưa có comment nên rất khó đọc.
+Tụi em đang migrate hệ thống sang cloud.
+Cần thêm validation cho form đăng ký.
+Bản build tối qua bị fail ở bước test.
+Em đã tạo ticket trên Jira cho lỗi đó.
+Anh nên update thư viện lên phiên bản mới nhất.
+Token hết hạn nên người dùng phải đăng nhập lại.
+Em viết script để tự động hóa việc báo cáo hàng ngày.
+Máy chủ đặt ở Singapore nên tốc độ khá ổn.
+Chúng ta cần monitor hệ thống suốt hai mươi bốn giờ.
+Giao diện mới dùng React nên tốc độ nhanh hơn nhiều.
+Em chưa hiểu cách hoạt động của middleware này.
+Anh nhớ commit trước khi chuyển sang branch khác.
+Lỗi timeout xảy ra khi mạng chập chờn.
+Mình sẽ thêm log để dễ debug hơn.
+Em cần quyền truy cập vào repo của dự án.
+Ứng dụng này hỗ trợ cả iOS lẫn Android.
+Hãy dùng HTTPS để bảo mật đường truyền.
+Chị thử tắt VPN rồi kết nối lại xem sao.
+Em đã cấu hình xong pipeline CI cho dự án mới.
+Dung lượng ổ đĩa còn ít nên cần dọn dẹp.
+Cần tối ưu câu truy vấn này vì chạy rất chậm.
+Mình họp sprint planning vào sáng thứ Hai.
+Anh Hải đang review code của em.
+Em gặp lỗi null pointer khi chạy thử.
+Bản vá bảo mật phải được cài đặt ngay hôm nay.
+Hãy gửi screenshot của lỗi để em xem giúp.
+Giao diện admin chưa có tính năng export dữ liệu.
+Nhờ anh restart server giúp em nhé.
+# --- everyday life
+Hôm nay trời đẹp nên mình đi dạo công viên.
+Mẹ nấu cơm xong rồi, mọi người ăn thôi.
+Cuối tuần này cả nhà về quê thăm ông bà.
+Em muốn mua một chiếc điện thoại mới.
+Anh đang đợi xe buýt ở trạm gần nhà.
+Tối nay mình đi ăn phở nhé?
+Cà phê sữa đá ở quán này rất ngon.
+Con mèo nhà em thích nằm cạnh cửa sổ.
+Trời mưa to quá, em không đi được rồi.
+Chiều mai em có hẹn đi nha sĩ lúc hai giờ.
+Cô giáo dặn các con làm bài tập về nhà.
+Bố mua cho em một quyển sách rất hay.
+Mình đi chợ mua rau và cá cho bữa tối.
+Cuối năm em định đi du lịch Đà Nẵng.
+Tiệm bánh mì đầu ngõ lúc nào cũng đông khách.
+Bà ngoại kể chuyện cổ tích cho các cháu nghe.
+Em chạy bộ mỗi sáng để giữ gìn sức khỏe.
+Anh trai em làm việc ở thành phố Hồ Chí Minh.
+Trời hôm nay nóng quá, bật quạt lên đi.
+Nhà hàng này phục vụ rất tốt và giá hợp lý.
+Con nhớ đóng cửa trước khi đi ngủ nhé.
+Hôm qua mình xem một bộ phim rất cảm động.
+Tối nay mưa nên chắc không đi chơi được.
+Chúng ta cùng đi uống trà sữa nhé.
+Em đang học tiếng Anh vào buổi tối.
+Quán bún chả này nổi tiếng khắp Hà Nội.
+Mẹ dặn mình mang ô vì trời sắp mưa.
+Chủ nhật này nhà mình đi picnic ở ngoại ô.
+Em bé đã biết đi những bước đầu tiên.
+Anh nhớ mua sữa trên đường về nhé.
+Giá xăng tuần này lại tăng thêm một chút.
+Tết năm nay cả họ sẽ tụ họp ở nhà ngoại.
+Con chó nhỏ chạy quanh sân suốt buổi sáng.
+Hàng xóm mới chuyển đến rất thân thiện.
+Mình hẹn nhau ở quán cà phê gần công viên.
+Em thích nghe nhạc nhẹ trước khi đi ngủ.
+Mùa này hoa mai nở rộ khắp nơi.
+Bà bán hàng ở chợ luôn cười thật tươi.
+Cả nhà cùng làm bánh chưng vào dịp Tết.
+Đường phố Sài Gòn hôm nay kẹt xe rất nặng.
+Chiều nay em đón con ở trường lúc bốn giờ.
+Anh thích uống trà nóng vào buổi sáng.
+Mình nên đi ngủ sớm để mai dậy sớm.
+Cuối tuần trước tụi em đi biển Nha Trang.
+Hôm nay là sinh nhật của chị gái em.
+Món canh chua mẹ nấu thơm lừng cả nhà.
+Anh ấy chơi đàn guitar rất hay.
+Em quên mang chìa khóa nên phải đợi mẹ về.
+Nhà em ở tầng bảy của chung cư.
+Tuần sau em sẽ đi khám sức khỏe định kỳ.
+Trời lạnh nên mọi người mặc áo ấm.
+Con bé rất thích vẽ tranh màu nước.
+# --- English words and tie words in Vietnamese sentences
+Hôm nay mình xem game, tối nay đi ăn.
+Em cần thêm một list đầy đủ các khách hàng.
+Anh xem test giúp em với.
+Chị gửi post lên fanpage lúc tám giờ nhé.
+Em đi bus đến công ty mỗi ngày.
+Xem list này rồi báo lại cho em.
+Chị gửi tài liệu này cho em nhé.
+Hãy đọc kỹ the report trước khi họp.
+We need to finish this before Friday.
+I think this is the best option for us.
+Please send me the latest version of the file.
+Can you join the call at three o'clock?
+Thanks for your help, I really appreciate it.
+Let me know if you have any questions.
+The meeting has been moved to next Monday.
+I will be out of office until Wednesday.
+Could you review my pull request when you have time?
+Great job on the presentation yesterday!
+It was a long day, but we got it done.
+Please find the attached document for your reference.
+See you at the office tomorrow morning.
+What time is the standup tomorrow?
+I just pushed the fix to the main branch.
+Let's schedule a quick sync after lunch.
+The client has been waiting for our reply since Monday.
+This feature is already in production.
+Our server has been running without errors for a week.
+Can we move the deadline to next week?
+She is the new product manager of our team.
+The last update fixed most of the bugs.
+It has been a pleasure working with you.
+How are you doing today?
+Don't forget to submit your timesheet by Friday.
+We are looking for a senior backend engineer.
+Welcome to the team, we are glad to have you.
+The budget for this quarter has been approved.
+I'm sorry for the late reply.
+We should test it again before the release.
+Happy birthday! Have a wonderful day.
+Good morning everyone, let's get started.
+# --- mixed code-switching, names and punctuation
+Anh Jeff gửi email cho em lúc sáng.
+Chị Linda từ Singapore sẽ ghé văn phòng vào thứ Ba.
+Em đang đọc cuốn Harry Potter bản tiếng Việt.
+Anh Michael bảo meeting này rất quan trọng.
+Mình gặp nhau ở Starbucks lúc chín giờ nhé.
+Em mới mua cái iPhone mới hôm qua.
+Chị dùng Google Docs để soạn thảo cho tiện.
+Công ty đang tuyển dụng nhiều vị trí trên LinkedIn.
+Anh nhắn tin qua Telegram cho em nhé.
+Cuối tuần mình xem Netflix ở nhà.
+Em đặt vé máy bay qua Traveloka cho chuyến đi Huế.
+Chị Sarah vừa gửi proposal cho khách hàng bên Mỹ.
+Tụi em dùng Slack để trao đổi công việc hàng ngày.
+Mình họp qua Zoom vì anh Nam đang ở Hà Nội.
+Em thích dùng Notion để ghi chú và lập kế hoạch.
+Hôm nay là ngày 15 tháng 3 năm 2025.
+Hẹn gặp lúc 9h30 sáng mai ở sảnh chính.
+Anh chuyển khoản 500.000 đồng cho em rồi nhé.
+Số điện thoại của em là 0901234567.
+Email của em là minh.nguyen@example.com nhé.
+Mật khẩu wifi của văn phòng là Welcome2025.
+Em ở phòng 402, tòa nhà B2 của khu chung cư.
+Chuyến bay VN123 hạ cánh lúc 14h45.
+Giá vé là 1.200.000 đồng cho mỗi người.
+Truy cập https://example.com/docs để xem hướng dẫn.
+File báo cáo nằm trong thư mục reports/2025/q1.
+Tên file là final_v2.docx, anh mở thử xem.
+Dự án có tên là Happy Telex, em ghi chú lại rồi.
+Anh Wilson nói đã gửi hợp đồng rồi, em kiểm tra lại nhé.
+Cuộc thi do công ty ABC tổ chức, phần thưởng rất lớn.
+Em là sinh viên năm ba ở trường Đại học Bách Khoa.
+Anh bảo: "Mai mình họp lúc chín giờ nhé!"
+Em hỏi: ai là người phụ trách phần này vậy?
+Cả nhà ơi, ăn cơm thôi!
+Thật không? Em không tin nổi luôn đấy.
+Xong rồi... mình đi về thôi.
+Chị ơi, cho em hỏi: bao giờ có kết quả ạ?
+Tụi mình đi ăn, rồi đi xem phim, rồi về nhà.
+Anh Tâm (trưởng phòng) sẽ chủ trì cuộc họp.
+Món này ngon lắm; em ăn hết cả đĩa.
+Vậy là xong, cảm ơn mọi người nhiều nhé.
+# --- longer chat messages
+Chào anh, em là Lan bên phòng nhân sự. Anh có thể gửi bản CV cập nhật cho em trước thứ Sáu được không ạ?
+Hôm qua em đã thử cài đặt ứng dụng nhưng bị báo lỗi, em đã gửi screenshot qua email cho anh rồi.
+Anh ơi, cuộc họp chiều nay dời sang bốn giờ nhé, em đã cập nhật lại calendar rồi.
+Nếu anh có thời gian thì mình gặp nhau uống cà phê, em muốn trao đổi thêm về kế hoạch năm sau.
+Em xin gửi anh báo cáo tháng này, trong file có số liệu chi tiết của từng khu vực.
+Dạ em cảm ơn chị, em sẽ chỉnh sửa lại slide theo góp ý và gửi lại trong chiều nay.
+Tối qua mình dùng thử tính năng mới và thấy rất tiện, nhất là phần tìm kiếm.
+Chị yên tâm, em sẽ theo dõi sát tiến độ và báo cáo hằng ngày cho chị.
+Trước khi deploy, anh nhớ chạy toàn bộ test và kiểm tra lại cấu hình trên staging.
+Mình cần ít nhất ba người để làm xong phần này trước ngày hai mươi, nếu không sẽ trễ hạn.
+Em đã gửi lời mời họp cho mọi người, nhờ mọi người xác nhận tham dự giúp em.
+Cuối cùng thì dự án cũng hoàn thành, cảm ơn cả nhóm đã cố gắng suốt ba tháng qua.
+Sáng nay em đến văn phòng sớm để chuẩn bị cho buổi demo với khách hàng.
+Nếu có vấn đề gì thì anh cứ gọi cho em bất cứ lúc nào nhé.
+Chúng em đã thống nhất phương án này sau khi trao đổi với bên kỹ thuật.
+Em chưa quen với hệ thống mới nên nhờ anh hướng dẫn giúp một chút.
+Hôm nay em hơi mệt nên xin phép làm việc từ xa, mọi việc em vẫn theo dõi qua Slack.
+Phần mềm này miễn phí cho cá nhân nhưng phải trả phí nếu dùng cho doanh nghiệp.
+Chị đừng lo, lỗi này nhỏ thôi, anh đã sửa xong và test lại rồi.
+Nhờ các bạn nhớ gửi feedback trước cuối ngày để mình tổng hợp.
+# --- ties and extra cases
+Hôm nay cả nhà đi chơi vui lắm.
+Em đang đợi anh ở trước cổng trường.
+Máy này chạy được rồi, em cảm ơn anh.
+Nhớ tắt đèn trước khi ra khỏi phòng nhé.
+Tối nay em sẽ gọi điện cho mẹ.
+Nó đã đi từ sáng sớm.
+Quyển sách này rất hay.
+Hãy cho mình biết nếu có gì thay đổi.
+Anh ấy nói rằng sẽ đến muộn một chút.
+Mỗi buổi sáng em đều uống một ly nước ấm.
+Đừng quên mang theo áo mưa.
+Cái bàn này làm bằng gỗ rất chắc chắn.
+Cô ấy hát rất hay trong buổi tiệc.
+Trời sắp tối rồi, mình về thôi.
+Tụi nó chơi đá bóng ở sân sau.
+Bọn mình sẽ gặp nhau ở sân bay.
+Em còn nhớ lần đầu mình gặp nhau không?
+Nước ở đây trong và mát lắm.
+Anh đừng lo, mọi chuyện sẽ ổn thôi.
+Gió thổi mạnh làm cánh cửa đóng sầm lại.
+# --- more office and tech
+Em đã đọc kỹ tài liệu và ghi chú các điểm chưa rõ.
+Chị Hương sẽ gửi agenda cho buổi họp ngày mai.
+Mình cần thêm thời gian để test tính năng thanh toán.
+Anh Long vừa merge nhánh chính vào nhánh phát triển.
+Em báo cáo tiến độ cho sếp vào cuối ngày nhé.
+Nhờ chị check lại số liệu trong bảng trước khi gửi khách.
+Hệ thống thông báo sẽ gửi email khi đơn hàng được giao.
+Em dùng Figma để thiết kế giao diện cho ứng dụng mới.
+Bên mình vừa ký hợp đồng với một đối tác mới ở Nhật.
+Anh gửi em link tải bản cài đặt với, em chưa tìm thấy.
+Cần kiểm tra lại quyền truy cập của từng người dùng.
+Quản trị viên có thể thay đổi cấu hình trong trang admin.
+Nhân viên mới sẽ được hướng dẫn trong tuần đầu tiên.
+Tụi em đã chốt xong phương án thiết kế với khách hàng.
+Em sẽ cập nhật tiến độ lên board mỗi sáng.
+Đội kỹ thuật đang điều tra nguyên nhân gây ra sự cố tối qua.
+Mình lưu tài liệu vào Google Drive cho dễ chia sẻ.
+Cảm ơn mọi người đã tham gia buổi họp hôm nay.
+Em cần anh duyệt đề xuất này trước khi gửi lên ban giám đốc.
+Anh muốn đổi lịch phỏng vấn sang chiều thứ Năm được không?
+Nhà cung cấp hẹn giao hàng vào đầu tháng sau.
+Chị vui lòng xác nhận lại địa chỉ giao hàng giúp em.
+Em đang chuẩn bị tài liệu cho buổi training sáng mai.
+Phòng kinh doanh đã vượt chỉ tiêu doanh số tháng này.
+Mình sẽ họp lại vào thứ Sáu để chốt kế hoạch cuối cùng.
+Hôm nay em ăn trưa với đồng nghiệp ở quán cơm gần công ty.
+Em hay đi làm bằng xe máy vì đường không xa.
+Mưa to quá nên em đặt Grab về nhà.
+Con trai em vừa đạt giải nhất cuộc thi vẽ tranh.
+Tối nay nhà em có khách nên mẹ nấu nhiều món lắm.

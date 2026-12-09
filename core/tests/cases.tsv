@@ -1,0 +1,220 @@
+# Rule-tagged cases for the decision engine (gate 4, SPEC section 8).
+# Add a case by adding a line. No Rust needed; run `cargo test` (or
+# `cargo run --bin ht -- --report`) to check it.
+#
+# Columns, separated by ONE TAB character (not spaces):
+#   1 rule      which SPEC section 4 rule the case is about: 0 1 2 3a 3b 3c 3d
+#               4a 4b 4c 4d, or: early (early restore), delete (Delete toggle),
+#               learn (learning), telex (Telex typing basics), limit (SPEC section 5)
+#   2 keys      the keys typed, exactly as the keyboard sends them. A space is a
+#               space. Write \b for the Delete key, \s for a space you want to
+#               see at the end of the cell, \\ for a backslash. The end of the
+#               line counts as Enter, so the last word is decided.
+#   3 expected  the text that must appear on screen (same \b \s \\ escapes)
+#   4 status    leave empty: the case must pass.
+#               known: SPEC section 5 says the engine gets this wrong on
+#               purpose (a known limit). Put what the user WANTS in column 3.
+#               The test fails if a known case starts passing, so you notice.
+#   5 note      optional, free text
+#
+# Lines starting with # and empty lines are ignored.
+#
+# rule	keys	expected	status	note
+
+# ---- rule 0: do not touch
+0	test1	test1
+0	mp3	mp3
+0	base64	base64
+0	2024	2024
+0	h2o	h2o
+0	VIEETJ NAM	VIỆT NAM		 two capitals: Telex output stays
+0	TOOI	TÔI
+0	MEETING	MÊTING			 spec-literal cost: all-caps English is not restored
+0	file.docx	file.docx
+0	my_var	my_var
+0	a-res	a-res
+0	src/test	src/test
+0	max@gmail.com	max@gmail.com
+0	foo(bar)	foo(bar)
+0	tooi. Ddi	tôi. Đi		 a space after the dot makes the next word normal
+0	https://example.com/ddi	https://example.com/ddi
+
+# ---- rule 1: Telex changed nothing
+1	the man to	the man to
+1	xin chao	xin chao
+1	hello, world!	hello, world!
+1	I am here	I am here
+
+# ---- rule 2: valid syllable, not English
+2	treen	trên
+2	dduowcj	được
+2	Vieetj Nam	Việt Nam
+2	nguowif	người
+2	thuowr	thuở
+2	nhw	như
+2	tooi queen	tôi quên	known	BUG (validator, P1-03): quên is missing from the syllable rules; fix the validator, then remove `known`
+2	hoaf	hòa
+2	thuyr	thủy
+2	khoer	khỏe
+2	hoanf	hoàn
+2	Ddaats nuwowcs	Đất nước
+2	ddi hocj	đi học
+2	chaof banj	chào bạn
+2	xin looix	xin lỗi		
+
+# ---- rule 3a: split doubles and two tone keys are English
+3a	tooi reset	tôi reset
+3a	tooi there	tôi there
+3a	tooi these	tôi these
+3a	tooi did	tôi did
+3a	tooi theme	tôi theme
+3a	tooi cars	tôi cars
+3a	tooi hurts	tôi hurts
+3a	tooi arms	tôi arms
+3a	tooi bars	tôi bars
+3a	reets	rết
+3a	theer	thể
+3a	ddi	đi
+3a	cas	cá
+3a	last	last			 last/lats are both typings of lát: ordinary tie word, English by default
+
+# ---- rule 3b: boundary that is not whitespace or sentence punctuation
+3b	max@	max@
+3b	tooi car/	tôi car/
+3b	car's	car's
+3b	tooi car.	tôi cả.
+3b	tooi car, ok	tôi cả, ok
+3b	tooi car;	tôi cả;
+3b	tooi car)	tôi cả)		) counts as sentence punctuation, so context decides
+
+# ---- rule 3c: rare Vietnamese reading, English wins
+3c	xem test	xem test
+3c	xem post	xem post
+3c	xem mix	xem mix
+3c	xem list	xem list
+3c	xem box	xem box
+3c	ddi bus	đi bus
+3c	tooi is	tôi is
+3c	tooi has	tôi has
+3c	tooi tax	tôi tax
+3c	tooi more	tôi more
+
+# ---- rule 3d: both readings common, context decides
+3d	ddi last	đi lát
+3d	tooi this	tôi thí
+3d	gias max	giá mã
+3d	with you car	with you car
+3d	with your been	with your been
+3d	ddi with car	đi with cả
+3d	ddi with last	đi with last
+3d	car	cả
+3d	been	bên
+3d	its	ít
+3d	last	last
+3d	this	this
+3d	as	as
+3d	Last time	Last time
+3d	with your last	with your last
+3d	it is there	it is there
+3d	I need a car	I need a car
+3d	give me the car	give me the car
+3d	meeting car ngayf	meeting cả ngày
+3d	tooi cos meeting car ngayf	tôi có meeting cả ngày
+3d	car last	cả last		 tie words are not evidence
+3d	with this car	with this cả		 tie words are not evidence
+3d	con hay car	con hay cả		 everyday Vietnamese words count for neither language
+3d	em ddi to car	em đi to cả
+3d	Jeff Wilson car ngayf	Jeff Wilson cả ngày		 names are not evidence
+3d	ddi. last	đi. last		 context resets at a full stop
+3d	ddi! last	đi! last
+3d	ddi, last	đi, lát		 ...but not at a comma
+3d	ddi? last	đi? last
+
+# ---- rule 4a: English word, output not a syllable
+4a	meeting	meeting
+4a	for	for
+4a	with	with
+4a	off	off
+4a	tooi cos meeting	tôi có meeting
+4a	neeus muoons reset ddieenj thoaij	nếu muốn reset điện thoại
+4a	update	update
+4a	server	server
+4a	deadline	deadline
+4a	github	github
+4a	Meeting	Meeting
+
+# ---- rule 4b: doubled tone key escape
+4b	ass	as
+4b	Ass	As
+4b	tooi ass	tôi as
+
+# ---- rule 4c: Vietnamese-only letter, one vowel group
+4c	ddc	đc
+4c	ddk	đk
+4c	nguwoif	ngừoi		 a mistyped người stays
+
+# ---- rule 4d: names and unknown foreign words
+4d	Jeff	Jeff
+4d	Wilson	Wilson
+4d	Nguyeenx	Nguyễn
+4d	Hoang	Hoang
+4d	Lars	Lars	known	proper name that is a valid syllable: SPEC section 5 says Lars gives Lá
+4d	Hans	Hans	known	proper name that is a valid syllable: SPEC section 5 says Hans gives Hán
+
+# ---- early restore
+early	meeting	meeting
+early	vieetk\bj	việt
+early	vieet\btj	việt
+
+# ---- Delete toggle
+delete	last \b	lát\s
+delete	last \b\b	lát		the second Delete is a normal delete (removes the space)
+delete	xem list \b	xem lít\s
+delete	ddi bus \b	đi bú\s
+delete	tooi car \b	tôi car\s
+delete	car \b	car\s
+delete	its \b	its\s
+delete	reset \b	rết\s
+delete	off \b	of\s
+delete	ass \b	ass\s
+delete	meeting \b	mêting\s
+delete	max@\b	mã@
+delete	the \b	the
+delete	ddi \b	đi		 rule 1 words do not toggle: Delete removes the space
+delete	ddc \b	đc		 rule 4c does not toggle
+delete	test1 \b	test1
+delete	VIEETJ \b	VIỆT
+delete	file.docx \b	file.docx
+delete	last.\b	lát.		
+delete	last, \b	last,		Delete no longer right after the boundary: normal delete
+delete	last\n\b	lát\n		Enter also opens the toggle
+
+# ---- learning
+learn	bus \bbus \bbus 	bú bú bú\s		two toggles teach bus
+learn	bus \bbus 	bú bus\s		one toggle is not enough
+learn	car \bcar \bcar 	car car car\s		teach car English
+learn	last \blast \blast \blast \blast 	lát lát last last last\s		two toggles back undo the learning
+
+# ---- Telex basics
+telex	Vieetj	Việt
+telex	VIEETJ	VIỆT
+telex	dduowcj	được
+telex	wf	ừ
+telex	ww	w	known	D23 says ww gives w, but at the boundary rule 4d restores the raw keys ww
+telex	nhw	như
+telex	lats	lát
+telex	last	last
+telex	hoaf	hòa
+telex	thuyr	thủy
+telex	khoer	khỏe
+telex	ngoaif	ngoài
+telex	dduowngf	đường
+telex	quas	quá
+telex	giaos	giáo
+telex	ddiaf	đìa
+telex	tooi	tôi
+telex	nguoiwf	người
+telex	zz	zz
+
+# ---- known limits (SPEC section 5)
+limit	gias max	giá max	known	SPEC 5: a both-common tie word used as English after Vietnamese stays Vietnamese
