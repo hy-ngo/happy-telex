@@ -10282,6 +10282,7 @@ quén
 quéo
 quét
 quê
+quên
 quênh
 quì
 quìn
@@ -10345,6 +10346,7 @@ quắc
 quắm
 quắn
 quắng
+quắp
 quắt
 quằm
 quằn
@@ -10359,6 +10361,7 @@ quặc
 quặm
 quặn
 quặng
+quặp
 quặt
 quẹ
 quẹn
@@ -10372,16 +10375,21 @@ quẽn
 quẽo
 quế
 quếch
+quến
 quếnh
 quết
 quề
+quền
 quềnh
 quể
+quển
 quểnh
 quễ
+quễn
 quễnh
 quệ
 quệch
+quện
 quệnh
 quệt
 quỉ

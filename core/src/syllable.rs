@@ -271,11 +271,11 @@ fn any_candidate(first: char, mut f: impl FnMut(usize, &[char]) -> bool) -> bool
             }
         }
     }
-    // qu + i rhymes, the widely written variant of qu + y (quít, quìn).
+    // qu + i rhymes (quít, quìn) and the qu-only rhymes ên, ăp (quên, quắp).
     if first == 'q' {
         buf[0] = 'q';
         buf[1] = 'u';
-        for rhyme in QU_I_RHYMES {
+        for rhyme in QU_EXTRA_RHYMES {
             let Some(len) = fill(rhyme, &mut buf, 2) else {
                 continue;
             };
@@ -287,8 +287,11 @@ fn any_candidate(first: char, mut f: impl FnMut(usize, &[char]) -> bool) -> bool
     false
 }
 
-/// Rhymes written with `i` after `qu` (qui, quít, quìn, quịch, quinh, quíp).
-const QU_I_RHYMES: [&str; 6] = ["i", "it", "in", "ich", "inh", "ip"];
+/// Rhymes written straight after `qu` that are not medial + rhyme: the `i`
+/// variants of `qu` + `y` (qui, quít, quìn, quịch, quinh, quíp), plus `ên`
+/// (quên) and `ăp` (quắp, quặp). `uên` and `oăp` are not general rhymes:
+/// `tuên` or `xoắp` are not Vietnamese, so they live here and not in RHYMES.
+const QU_EXTRA_RHYMES: [&str; 8] = ["i", "it", "in", "ich", "inh", "ip", "ên", "ăp"];
 
 /// True if `output` is a valid Vietnamese syllable: a known onset and rhyme
 /// that may go together, at most one tone, sắc or nặng (and no other tone,

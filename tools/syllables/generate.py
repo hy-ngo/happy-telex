@@ -123,8 +123,9 @@ def main():
                 for tr in toned(r, final):
                     result.add(o + tr)
     # Spellings after qu that are not medial + rhyme: quốc, and the i
-    # variants of qu + y rhymes (qui, quít, quìn).
-    for r, f in [("ôc", "c"), ("i", ""), ("it", "t"), ("in", "n"),
+    # variants of qu + y rhymes (qui, quít, quìn), and the qu-only rhymes ên
+    # and ăp (quên, quắp, quặp).
+    for r, f in [("ôc", "c"), ("ên", "n"), ("ăp", "p"), ("i", ""), ("it", "t"), ("in", "n"),
                  ("ich", "ch"), ("inh", "nh"), ("ip", "p")]:
         for tr in toned(r, f):
             result.add("qu" + tr)

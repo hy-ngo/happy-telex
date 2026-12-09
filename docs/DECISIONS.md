@@ -158,5 +158,9 @@ Choices made while building the C interface (P1-09, header `core/include/happy_t
 - **One thread at a time per engine.** The engine has no locks; the Mac event tap is single-threaded.
 - **Static library** (`staticlib`) built next to the Rust library. CI compiles and runs a C smoke test that types `tooi cos meeting`.
 
+## D34. `qu` + `ên` and `qu` + `ăp` were missing from the syllable rules
+Found by the release gates (P1-08): `tooi queen` gave "tôi queen". Cause: after `qu` the validator only accepted a rhyme that starts with a medial vowel (`uê`, `uâ`, `uy`, `oa`...). `quên` is qu + ên, and the rhyme table had `uêch uênh uêt` but not `uên`; `quắp`/`quặp` (qu + ăp) were missing the same way. Fix: `ên` and `ăp` are accepted after `qu` only, like the existing `qu` + `i` rhymes (qui, quít). They are not added as general rhymes, because `tuên` or `xoắp` are not Vietnamese. Newly accepted: quên quến quền quển quễn quện quắp quặp. Both the Rust rules and `tools/syllables/generate.py` changed, so the two stay cross-checked.
+Side effect, by the existing tie rules (D28): `queen` is now an English word whose Telex output is a valid syllable, so it entered the tie table as "both common" (English 4.9, Vietnamese 5.2), default Vietnamese. After Vietnamese words it gives `quên`; after two English words it stays `queen` ("God save the queen"); alone at the start of a sentence it gives `quên` and one Delete press brings back `queen`. The table now has 222 entries, 70 both common.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

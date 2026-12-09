@@ -66,7 +66,7 @@ phá phác phách phải phạm phán phanh pháo pháp phát phay phắt phần
 phê phết phễu phi phía phích phim phiên phiếu phiền phong phóng phòng phố phổi
 phơi phớt phu phúc phủi phun phùng phút phượng phước
 quà quả quạ quác quách quai quạt quăn quặc quăng quắt quân quầng quất quấy que quen
-quét quê quết qui quí quít quìn quy quý quỳnh quýt quyền quyết quyển quốc quơ quở
+quét quê quết quên quền quển quễn quến quện quắp quặp quênh quếch quệch quệt qui quí quít quìn quy quý quỳnh quýt quyền quyết quyển quốc quơ quở
 ra rạc rách rán rang ranh rao ráp rát rau ray răn răng rắn rằm rất râu rây rẻ rèm
 rèn reo rét rên rệp rết rêu rỉ rích rinh rít riêng riết rõ rọc rồi rơi rời rợn rớt
 ru rùa rúc rủi rụng run rung rút ruộng ruồi ruột rửa rực rừng rượu rước rưỡi rương
@@ -98,6 +98,39 @@ xốc xối xôi xông xốp xơ xới xu xúc xui xung xúp xuân xuất xuề 
 xưa xức xưng xước xương xoa xoài xoay xoáy xoắn xoong
 y ý yêm yên yết yêu yếu
 ";
+
+/// `qu` syllables that were once missing because `ên` and `ăp` after `qu` were
+/// not in the rules (P1-03 bug: `tooi queen` stayed English).
+const QU_ADDED: &str = "quên quến quền quển quễn quện quắp quặp";
+
+#[test]
+fn qu_ên_and_qu_ăp_are_valid() {
+    for s in QU_ADDED.split_whitespace() {
+        assert!(is_valid_syllable(&chars(s)), "{s} should be valid");
+        assert!(
+            is_valid_syllable(&chars(&s.to_uppercase())),
+            "{s} upper case"
+        );
+        // Every prefix can still grow into it (early restore must not fire).
+        for n in 1..=s.chars().count() {
+            let p: Vec<char> = s.chars().take(n).collect();
+            assert!(can_extend_to_syllable(&p), "prefix {p:?} of {s}");
+        }
+    }
+}
+
+#[test]
+fn ên_and_ăp_after_qu_do_not_open_other_onsets() {
+    // The extra rhymes belong to qu only: these are not Vietnamese.
+    for s in [
+        "tuên", "buên", "khuên", "huên", "xoắp", "hoặp", "oắp", "uên", "quêp",
+    ] {
+        assert!(!is_valid_syllable(&chars(s)), "{s} should stay invalid");
+    }
+    // Tone rules still hold: ăp takes sắc or nặng only.
+    assert!(!is_valid_syllable(&chars("quăp")));
+    assert!(!is_valid_syllable(&chars("quằp")));
+}
 
 fn chars(s: &str) -> Vec<char> {
     s.chars().collect()

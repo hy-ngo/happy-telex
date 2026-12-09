@@ -8,7 +8,7 @@
 use crate::tie::RawEntry;
 
 #[rustfmt::skip]
-pub(crate) static ENTRIES: [RawEntry; 221] = [
+pub(crate) static ENTRIES: [RawEntry; 222] = [
     RawEntry { word: "air", reading: "ải", flags: 0, en_x10: 54, vi_x10: 38 },
     RawEntry { word: "arm", reading: "ảm", flags: 0, en_x10: 47, vi_x10: 36 },
     RawEntry { word: "as", reading: "á", flags: 1, en_x10: 68, vi_x10: 53 },
@@ -156,6 +156,7 @@ pub(crate) static ENTRIES: [RawEntry; 221] = [
     RawEntry { word: "ow", reading: "ơ", flags: 0, en_x10: 36, vi_x10: 41 },
     RawEntry { word: "own", reading: "ơn", flags: 3, en_x10: 57, vi_x10: 53 },
     RawEntry { word: "owns", reading: "ớn", flags: 0, en_x10: 42, vi_x10: 34 },
+    RawEntry { word: "queen", reading: "quên", flags: 3, en_x10: 49, vi_x10: 52 },
     RawEntry { word: "quest", reading: "quét", flags: 3, en_x10: 43, vi_x10: 47 },
     RawEntry { word: "rams", reading: "rám", flags: 0, en_x10: 37, vi_x10: 31 },
     RawEntry { word: "raps", reading: "ráp", flags: 0, en_x10: 31, vi_x10: 41 },
