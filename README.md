@@ -1,0 +1,37 @@
+# Happy Telex
+
+Vietnamese Telex typing for Mac with one mode and nothing to switch. Type Vietnamese and English freely; when a word is English, Happy Telex puts the English spelling back.
+
+```
+tôi có mêting   becomes   tôi có meeting
+```
+
+Status: design complete, build in progress. See the open issues.
+
+## How it behaves
+
+- Telex is always on. There is no Vietnamese/English mode and no switch hotkey.
+- When a word is finished, the app checks it. A word that is not Vietnamese is restored to the keys you typed.
+- A short list of words is valid in both languages (`last`/lát, `max`/mã). The words before them decide.
+- If the app picks the wrong one, press Delete (Backspace) once right after the word and it switches. Do it twice for the same word and the app remembers your choice.
+- Nothing you type is stored or sent anywhere. The only saved data is your list of learned words.
+
+## Documents
+
+- [docs/SPEC.md](docs/SPEC.md): the full behaviour, rules, safety requirements, architecture and test gates.
+- [docs/DECISIONS.md](docs/DECISIONS.md): why each rule exists and what was rejected.
+- [CLAUDE.md](CLAUDE.md): working instructions for Claude Code.
+
+## Layout
+
+```
+core/            Rust engine: Telex, syllable validator, rules. No OS calls.
+macos/           Swift menu bar app: event tap and text injection.
+tools/           Data generators and analysis scripts.
+assets/logo/     Source artwork.
+docs/            Spec and decision log.
+```
+
+## License
+
+MIT. No code is taken from OpenKey or Vikey.
