@@ -88,6 +88,15 @@ pub fn is_english_prefix(prefix: &str) -> bool {
     false
 }
 
+/// Every dictionary word in order of length, then alphabetically. For build
+/// tools and tests (the tie table generator); not used on the typing path.
+pub fn words() -> impl Iterator<Item = &'static str> {
+    WORDS.iter().enumerate().flat_map(|(len, blob)| {
+        (0..blob.len().checked_div(len).unwrap_or(0))
+            .map(move |i| std::str::from_utf8(&blob[i * len..(i + 1) * len]).unwrap_or(""))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -195,5 +204,13 @@ mod tests {
                 assert!(is_english_prefix(w), "{w}");
             }
         }
+    }
+
+    #[test]
+    fn words_lists_every_dictionary_word() {
+        let all: Vec<&str> = words().collect();
+        assert!(all.len() > 45_000);
+        assert!(all.iter().all(|w| is_english(w)));
+        assert!(all.contains(&"max") && all.contains(&"meeting"));
     }
 }
