@@ -92,7 +92,7 @@ All of these except proper names are fixed with one press of the Delete toggle.
 - A "both common" tie word used as English inside a Vietnamese sentence stays Vietnamese ("giá max" gives "giá mã").
 - A "both common" tie word at the start of a sentence, or after only one English word, follows its default, which may be the wrong language.
 - A real Vietnamese word with a rare syllable (`bú`, `tã`, `lơ`) comes out English until the user toggles it twice and the app learns it.
-- Proper names that happen to be valid syllables stay Vietnamese, and the toggle does not switch them (D32).
+- Proper names that Telex turns into valid syllables stay Vietnamese (`Lars` gives "Lá", `Hans` gives "Hán"), and there is no in-app escape today. Delete does not switch them (D32), and doubling the tone key gives the raw keys with the extra letter (`Larss` gives "Larss"). The only way is to turn Vietnamese typing off for the name.
 - The toggle is not available after Enter in apps that send on Enter.
 
 ## 6. Safety rules for the platform layer

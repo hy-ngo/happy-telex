@@ -346,3 +346,21 @@ fn load_drops_bad_and_duplicate_entries() {
     assert_eq!(e.learned()[0].word(), "bus");
     assert_eq!(e.learned()[0].reading(), Reading::Vietnamese);
 }
+
+/// Known limit (SPEC section 5, D32): a proper name that Telex turns into
+/// a valid syllable has no in-app escape today. Delete removes the space,
+/// and doubling the tone key gives the raw keys with the extra letter.
+/// A fix for the doubled key is tracked in a separate issue.
+#[test]
+fn proper_names_that_are_syllables_have_no_escape_yet() {
+    check(&[
+        ("Lars ", "Lá "),
+        ("Hans ", "Hán "),
+        ("Lars \u{8}", "Lá"),
+        ("Hans \u{8}", "Hán"),
+        ("Larss ", "Larss "),
+        ("Hanss ", "Hanss "),
+        // Doubling works only when the result is an English word (rule 4b).
+        ("Tonss ", "Tons "),
+    ]);
+}
