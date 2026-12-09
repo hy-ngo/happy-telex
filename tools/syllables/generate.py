@@ -46,7 +46,7 @@ MEDIAL = {
     ("u", "â"): ["n", "ng", "t", "y"],
     ("u", "ê"): ["", "ch", "nh", "t"],
     ("u", "y"): ["", "a", "ch", "nh", "p", "t", "u"],
-    ("u", "yê"): ["n", "t"],
+    ("u", "yê"): ["ch", "n", "t"],
     ("u", "ơ"): [""],
 }
 
@@ -122,8 +122,10 @@ def main():
             for o, r in spell(onset, rhyme, medial):
                 for tr in toned(r, final):
                     result.add(o + tr)
-    # Spellings after qu that are not medial + rhyme: quốc, qui.
-    for r, f in [("ôc", "c"), ("i", "")]:
+    # Spellings after qu that are not medial + rhyme: quốc, and the i
+    # variants of qu + y rhymes (qui, quít, quìn).
+    for r, f in [("ôc", "c"), ("i", ""), ("it", "t"), ("in", "n"),
+                 ("ich", "ch"), ("inh", "nh"), ("ip", "p")]:
         for tr in toned(r, f):
             result.add("qu" + tr)
     here = os.path.dirname(os.path.abspath(__file__))

@@ -52,7 +52,7 @@ const RHYMES: &[&str] = &[
     "oa", "oac", "oach", "oai", "oam", "oan", "oang", "oanh", "oap", "oat", "oay", "oăc", "oăm",
     "oăn", "oăng", "oăt", "oe", "oen", "oeo", "oet", // medial u
     "uân", "uâng", "uât", "uây", "uê", "uêch", "uênh", "uêt", "uơ", "uy", "uya", "uych", "uyên",
-    "uyêt", "uynh", "uyp", "uyt", "uyu",
+    "uyêch", "uyêt", "uynh", "uyp", "uyt", "uyu",
 ];
 
 /// Vowels with their tone forms: level, sắc, huyền, hỏi, ngã, nặng.
@@ -163,10 +163,7 @@ fn rhyme_display<'a>(onset: &str, rhyme: &'a str) -> Option<&'a str> {
     let front = matches!(first, 'e' | 'ê' | 'i' | 'y');
     match onset {
         "qu" => {
-            let next = second(rhyme);
-            let ok = has_medial(rhyme)
-                || rhyme == "uôc" // quốc
-                || (first == 'u' && next == 'i'); // qui
+            let ok = has_medial(rhyme) || rhyme == "uôc"; // quốc
             if ok {
                 let skip = first.len_utf8();
                 return Some(&rhyme[skip..]);
@@ -274,8 +271,24 @@ fn any_candidate(first: char, mut f: impl FnMut(usize, &[char]) -> bool) -> bool
             }
         }
     }
+    // qu + i rhymes, the widely written variant of qu + y (quít, quìn).
+    if first == 'q' {
+        buf[0] = 'q';
+        buf[1] = 'u';
+        for rhyme in QU_I_RHYMES {
+            let Some(len) = fill(rhyme, &mut buf, 2) else {
+                continue;
+            };
+            if f(2, &buf[..len]) {
+                return true;
+            }
+        }
+    }
     false
 }
+
+/// Rhymes written with `i` after `qu` (qui, quít, quìn, quịch, quinh, quíp).
+const QU_I_RHYMES: [&str; 6] = ["i", "it", "in", "ich", "inh", "ip"];
 
 /// True if `output` is a valid Vietnamese syllable: a known onset and rhyme
 /// that may go together, at most one tone, sắc or nặng (and no other tone,
@@ -389,9 +402,40 @@ mod tests {
     #[test]
     fn common_syllables_are_valid() {
         for s in [
-            "a", "ba", "trên", "được", "người", "nghiêng", "khuếch", "quốc", "gì", "giếng", "giữa",
-            "yêu", "uyên", "khuya", "khuỷu", "ngoẻo", "rượu", "thuở", "huơ", "pin", "xoong",
-            "Việt", "VIỆT", "đi", "kỹ", "kĩ", "quý", "quí", "gìn", "ừ", "như",
+            "a",
+            "ba",
+            "trên",
+            "được",
+            "người",
+            "nghiêng",
+            "khuếch",
+            "quốc",
+            "gì",
+            "giếng",
+            "giữa",
+            "khuyếch",
+            "quít",
+            "quìn",
+            "yêu",
+            "uyên",
+            "khuya",
+            "khuỷu",
+            "ngoẻo",
+            "rượu",
+            "thuở",
+            "huơ",
+            "pin",
+            "xoong",
+            "Việt",
+            "VIỆT",
+            "đi",
+            "kỹ",
+            "kĩ",
+            "quý",
+            "quí",
+            "gìn",
+            "ừ",
+            "như",
         ] {
             assert!(valid(s), "{s}");
         }

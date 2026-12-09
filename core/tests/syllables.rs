@@ -37,7 +37,7 @@ kiếm kiện kiêng kiếp kiệt kiều kỹ kĩ
 khá khác khách khai khám khàn khảo khắc khăn khắp khấn khẩu khe khen khét khế khi
 khích khiêm khiến khiêng khiếp khinh khít khóc khói khom khô khốc khối khổng khờ
 khởi khớp khu khúc khui khùng khuya khuyên khuyết khuỷu khuấy khuất khuân khuâng
-khuếch khư khứ khựng khước khương khoa khóa khoá khoai khoái khoan khoảng khoanh
+khuếch khuyếch khư khứ khựng khước khương khoa khóa khoá khoai khoái khoan khoảng khoanh
 khoắng khoe khỏe khoẻ khoét
 lá lạc lách lại làm làn làng lành lao lát lau lay lăn lắc lắm lắp lặt lầm lần lập
 lật lâu lấy le lém leo lép lê lệch lên lệnh lết lều lì lịch linh lít liu liềm liên
@@ -66,7 +66,7 @@ phá phác phách phải phạm phán phanh pháo pháp phát phay phắt phần
 phê phết phễu phi phía phích phim phiên phiếu phiền phong phóng phòng phố phổi
 phơi phớt phu phúc phủi phun phùng phút phượng phước
 quà quả quạ quác quách quai quạt quăn quặc quăng quắt quân quầng quất quấy que quen
-quét quê quết qui quí quy quý quỳnh quýt quyền quyết quyển quốc quơ quở
+quét quê quết qui quí quít quìn quy quý quỳnh quýt quyền quyết quyển quốc quơ quở
 ra rạc rách rán rang ranh rao ráp rát rau ray răn răng rắn rằm rất râu rây rẻ rèm
 rèn reo rét rên rệp rết rêu rỉ rích rinh rít riêng riết rõ rọc rồi rơi rời rợn rớt
 ru rùa rúc rủi rụng run rung rút ruộng ruồi ruột rửa rực rừng rượu rước rưỡi rương
