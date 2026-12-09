@@ -46,6 +46,16 @@ fn typing_path_does_not_allocate() {
             let _ = e.reset();
         }
     }
+    // Delete toggles and learning: `bus` is learned on the second toggle.
+    for c in "bus \u{8}bus \u{8}bus last \u{8}\u{8}".chars() {
+        let _ = match c {
+            '\u{8}' => e.feed_delete(),
+            c if c.is_alphanumeric() => e.feed_key(c),
+            c => e.feed_boundary(c),
+        };
+        let _ = e.learned_changed();
+    }
     let after = COUNT.with(Cell::get);
     assert_eq!(after, before, "the engine allocated on the typing path");
+    assert_eq!(e.learned().len(), 1);
 }
