@@ -348,14 +348,18 @@ fn never_deletes_text_it_did_not_type() {
         let mut e = Engine::new();
         let mut out: Vec<char> = "PREFIX ".chars().collect();
         // Characters at or after `floor` were typed by the engine for the
-        // current word; nothing before it may be removed by an action.
+        // current word; nothing before it may be removed by an action. Right
+        // after a boundary, a Delete toggle may also rewrite the word that
+        // boundary ended (from `prev_floor`), and nothing before it.
         let mut floor = out.len();
+        let mut prev_floor: Option<usize> = None;
         for _ in 0..40 {
             seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
             let k = KEYS[(seed >> 16) as usize % KEYS.len()] as char;
             if (seed >> 8).is_multiple_of(97) {
                 e.reset();
                 floor = out.len();
+                prev_floor = None;
                 continue;
             }
             let (action, key) = if k == '\u{8}' {
@@ -364,6 +368,10 @@ fn never_deletes_text_it_did_not_type() {
                 (e.feed_key(k), Some(k))
             } else {
                 (e.feed_boundary(k), Some(k))
+            };
+            let limit = match (key, prev_floor) {
+                (None, Some(p)) => p,
+                _ => floor,
             };
             match action {
                 Action::PassThrough => match key {
@@ -376,9 +384,13 @@ fn never_deletes_text_it_did_not_type() {
                 Action::Replace { backspaces, text }
                 | Action::ReplaceThenPass { backspaces, text } => {
                     assert!(
-                        out.len() - backspaces >= floor,
+                        out.len() - backspaces >= limit,
                         "action reaches before the word: {action:?}"
                     );
+                    if key.is_none() && prev_floor.is_some() {
+                        // A toggle keeps the boundary key last.
+                        assert_eq!(text.as_str().chars().last(), out.last().copied());
+                    }
                     out.truncate(out.len() - backspaces);
                     out.extend(text.as_str().chars());
                     if matches!(action, Action::ReplaceThenPass { .. }) {
@@ -386,7 +398,9 @@ fn never_deletes_text_it_did_not_type() {
                     }
                 }
             }
+            prev_floor = None;
             if key.is_some_and(|c| !c.is_alphanumeric()) {
+                prev_floor = Some(floor);
                 floor = out.len();
             }
             if key.is_none() && out.len() < floor {

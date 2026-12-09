@@ -7,12 +7,15 @@
 mod engine;
 pub mod english;
 mod english_data;
+mod learn;
 pub mod syllable;
 pub mod telex;
 pub mod tie;
 mod tie_data;
 
 pub use engine::Engine;
+pub use learn::{LearnedWord, MAX_LEARNED};
+pub use tie::Reading;
 
 /// Maximum number of bytes of replacement text in one action. A word holds at
 /// most 32 keys and one letter takes at most 4 bytes in UTF-8, so a whole word

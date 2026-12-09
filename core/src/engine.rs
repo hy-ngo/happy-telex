@@ -1,9 +1,12 @@
-//! Decision engine (SPEC section 4; DECISIONS D3, D4, D8 to D11, D15, D29,
-//! D30).
+//! Decision engine (SPEC section 4; DECISIONS D3, D4, D8 to D11, D13 to D15,
+//! D29, D30, D32).
 //!
 //! Feeds keys into a [`Word`], shows the Telex output while the word is being
 //! typed, restores the raw keys early when the output can no longer become a
 //! Vietnamese syllable, and applies rules 0 to 4 when a boundary key arrives.
+//! Right after that boundary, Delete switches a decided word to its other
+//! form (the Delete toggle), and two toggles of a tie word teach the engine
+//! that word's default (learning).
 //!
 //! Safety invariant (SPEC section 6, rule 1): every backspace the engine asks
 //! for removes a character the engine itself showed for the current word. The
@@ -13,6 +16,7 @@
 //! Everything lives in fixed-size fields: no heap allocation, no OS calls.
 
 use crate::english::{self, MAX_WORD_LEN};
+use crate::learn::{Key, LearnedWord, Learning};
 use crate::syllable::{can_extend_to_syllable, is_valid_syllable, is_vietnamese_fragment};
 use crate::telex::{Word, MAX_WORD_KEYS};
 use crate::tie::{self, Reading, TieClass};
@@ -48,8 +52,34 @@ enum Lang {
     Vietnamese,
 }
 
-/// The engine: one word buffer plus sentence context.
+/// What a boundary decided about a word.
 #[derive(Clone, Copy, Debug)]
+struct Decision {
+    /// Restore the raw keys.
+    restore: bool,
+    /// The word's evidence for later tie words.
+    evidence: Option<Lang>,
+    /// The app made a choice the user may want undone: a tie word, a restored
+    /// word or a doubled-key escape (D32).
+    toggle: bool,
+    /// A tie word that reached rule 3c, so a toggle counts for learning.
+    learnable: bool,
+}
+
+/// A Delete toggle on offer right after a boundary (SPEC section 4, D13).
+#[derive(Clone, Copy, Debug)]
+struct Toggle {
+    /// The edit that switches the word to its other form and types the
+    /// boundary key again.
+    action: Action,
+    /// For a tie word: the word and the form the toggle switches to.
+    learn: Option<(Key, Reading)>,
+    /// The context after the boundary, without this word's evidence.
+    context: [Option<Lang>; 2],
+}
+
+/// The engine: one word buffer, sentence context and the learned words.
+#[derive(Clone, Debug)]
 pub struct Engine {
     word: Word,
     mode: Mode,
@@ -59,6 +89,10 @@ pub struct Engine {
     after_glue: bool,
     /// The nearest certain words in the current sentence, newest first.
     context: [Option<Lang>; 2],
+    /// The Delete toggle on offer, only right after a boundary.
+    toggle: Option<Toggle>,
+    /// Learned defaults. Kept across resets.
+    learning: Learning,
 }
 
 impl Default for Engine {
@@ -75,11 +109,14 @@ impl Engine {
             glued: false,
             after_glue: false,
             context: [None, None],
+            toggle: None,
+            learning: Learning::new(),
         }
     }
 
     /// A non-boundary key (letter or digit) was typed.
     pub fn feed_key(&mut self, c: char) -> Action {
+        self.toggle = None;
         if self.word.is_empty() {
             self.glued = self.after_glue;
             self.after_glue = false;
@@ -129,30 +166,46 @@ impl Engine {
     /// holds the key back, applies the returned edit, then sends the key
     /// (SPEC section 6, rule 2).
     pub fn feed_boundary(&mut self, b: char) -> Action {
+        self.toggle = None;
         let mut action = Action::PassThrough;
         let mut evidence = None;
+        // What the screen shows for the word once the boundary is applied,
+        // if the Delete toggle may switch it: (shows raw keys, learning).
+        let mut toggle = None;
         if !self.word.is_empty() {
             match self.mode {
                 Mode::Telex => {
-                    let (restore, ev) = self.decide(b);
-                    evidence = ev;
-                    if restore {
+                    let d = self.decide(b);
+                    evidence = d.evidence;
+                    let mut shows_raw = false;
+                    if d.restore {
                         let out = self.word.output();
-                        action = match edit(out.as_chars(), self.word.raw()) {
-                            Some((0, text)) if text.is_empty() => Action::PassThrough,
+                        match edit(out.as_chars(), self.word.raw()) {
+                            Some((0, text)) if text.is_empty() => {}
                             Some((backspaces, text)) => {
-                                Action::ReplaceThenPass { backspaces, text }
+                                action = Action::ReplaceThenPass { backspaces, text };
+                                shows_raw = true;
                             }
-                            None => Action::PassThrough,
-                        };
+                            // Nothing changed on screen; no toggle (D29).
+                            None => {}
+                        }
+                    }
+                    if d.toggle && (shows_raw || !d.restore) {
+                        toggle = Some((shows_raw, d.learnable));
                     }
                 }
                 Mode::Restored => {
                     if is_english_chars(self.word.raw()) {
                         evidence = Some(Lang::English);
                     }
+                    toggle = Some((true, false));
                 }
                 Mode::TelexNoDecide | Mode::Literal | Mode::Untracked => {}
+            }
+        }
+        if let Some((shows_raw, learnable)) = toggle {
+            if offers_toggle(b) {
+                self.toggle = self.make_toggle(b, shows_raw, learnable);
             }
         }
         self.word.clear();
@@ -171,9 +224,13 @@ impl Engine {
     /// the key: `PassThrough` lets the backspace delete one character.
     ///
     /// Mid-word, the word is rebuilt from its keys so Telex keeps working on
-    /// what is left. Right after a boundary the key passes through (the
-    /// Delete toggle is P1-07).
+    /// what is left. Right after a boundary that ended a decided word, Delete
+    /// switches that word to its other form and keeps the boundary (the
+    /// Delete toggle); a second Delete is a normal delete.
     pub fn feed_delete(&mut self) -> Action {
+        if let Some(t) = self.toggle.take() {
+            return self.apply_toggle(t);
+        }
         if self.word.is_empty() {
             self.after_glue = false;
             return Action::PassThrough;
@@ -192,10 +249,39 @@ impl Engine {
     }
 
     /// Forget the word and the sentence context (mouse click, arrow key,
-    /// shortcut, paste, focus or app change; SPEC section 6, rule 1).
+    /// shortcut, paste, focus or app change; SPEC section 6, rule 1). The
+    /// learned words are kept.
     pub fn reset(&mut self) -> Action {
-        *self = Self::new();
+        self.word.clear();
+        self.mode = Mode::Telex;
+        self.glued = false;
+        self.after_glue = false;
+        self.context = [None, None];
+        self.toggle = None;
         Action::PassThrough
+    }
+
+    // ----- learned words (not on the typing path) ------------------------
+
+    /// Replaces the learned words, for example with the list the platform
+    /// shell saved last time. Invalid entries, duplicates (the last one
+    /// wins), entries that would change nothing and entries past
+    /// [`crate::MAX_LEARNED`] are dropped. Returns how many words are now
+    /// learned. Loading is not reported by [`Engine::learned_changed`].
+    pub fn load_learned(&mut self, words: &[LearnedWord]) -> usize {
+        self.learning.load(words)
+    }
+
+    /// The learned words, sorted by word.
+    pub fn learned(&self) -> &[LearnedWord] {
+        self.learning.words()
+    }
+
+    /// The whole learned list, once after learning changed it; `None` until
+    /// the next change. The shell calls this after each event and saves the
+    /// list when it gets one.
+    pub fn learned_changed(&mut self) -> Option<&[LearnedWord]> {
+        self.learning.take_changed()
     }
 
     // ----- typing -------------------------------------------------------
@@ -292,74 +378,160 @@ impl Engine {
         }
     }
 
+    // ----- Delete toggle --------------------------------------------------
+
+    /// The toggle for the word in `self.word`, which ended with boundary `b`.
+    /// The screen shows the raw keys if `shows_raw`, else the Telex output,
+    /// followed by `b`. `None` if both forms are the same or the edit does
+    /// not fit in one action.
+    fn make_toggle(&self, b: char, shows_raw: bool, learnable: bool) -> Option<Toggle> {
+        let out = self.word.output();
+        let (shown, other) = if shows_raw {
+            (self.word.raw(), out.as_chars())
+        } else {
+            (out.as_chars(), self.word.raw())
+        };
+        if shown == other {
+            return None;
+        }
+        let (backspaces, mut text) = edit(shown, other)?;
+        if !text.push_char(b) {
+            return None;
+        }
+        let target = if shows_raw {
+            Reading::Vietnamese
+        } else {
+            Reading::English
+        };
+        let learn = if learnable {
+            Key::from_chars(self.word.raw()).map(|k| (k, target))
+        } else {
+            None
+        };
+        Some(Toggle {
+            action: Action::Replace {
+                backspaces: backspaces + 1,
+                text,
+            },
+            learn,
+            // Called before the boundary updates the context.
+            context: if ends_sentence(b) {
+                [None, None]
+            } else {
+                self.context
+            },
+        })
+    }
+
+    /// Switches the last word. The word adds no evidence in either form.
+    fn apply_toggle(&mut self, t: Toggle) -> Action {
+        self.context = t.context;
+        if let Some((key, reading)) = t.learn {
+            self.learning.toggled(key, reading);
+        }
+        t.action
+    }
+
     // ----- decision -----------------------------------------------------
 
-    /// Rules 1 to 4 for a word ended by boundary `b`. Returns whether to
-    /// restore the raw keys, and the word's evidence for later tie words.
-    fn decide(&self, b: char) -> (bool, Option<Lang>) {
+    /// Rules 1 to 4 for a word ended by boundary `b`.
+    fn decide(&self, b: char) -> Decision {
         let w = &self.word;
         let out = w.output();
         let out = out.as_chars();
         let raw = w.raw();
         let valid = is_valid_syllable(out);
         let raw_en = is_english_chars(raw);
+        let kept = |evidence| Decision {
+            restore: false,
+            evidence,
+            toggle: false,
+            learnable: false,
+        };
 
         // Rule 1: Telex changed nothing. An English word counts as English
         // context, unless it is also an everyday Vietnamese word (`con`,
         // `hay`), which is no evidence for either language (D31).
         if w.output_equals_raw() {
             let ev = (raw_en && !(valid && is_common_vietnamese(raw))).then_some(Lang::English);
-            return (false, ev);
+            return kept(ev);
         }
         // Rule 2: a valid syllable whose keys are not English.
         if valid && !raw_en {
-            return (false, w.has_vietnamese_mark().then_some(Lang::Vietnamese));
+            return kept(w.has_vietnamese_mark().then_some(Lang::Vietnamese));
         }
         // Rule 3: tie word. Never evidence.
         if valid {
-            return (self.decide_tie(b) == Reading::English, None);
+            let (reading, learnable) = self.decide_tie(b);
+            return Decision {
+                restore: reading == Reading::English,
+                evidence: None,
+                toggle: true,
+                learnable,
+            };
         }
         // Rule 4a: not a syllable, keys are English.
         if raw_en {
-            return (true, Some(Lang::English));
+            return Decision {
+                restore: true,
+                evidence: Some(Lang::English),
+                toggle: true,
+                learnable: false,
+            };
         }
-        // Rule 4b: doubled-key escape (`ass` gives `as`).
+        // Rule 4b: doubled-key escape (`ass` gives `as`). The toggle brings
+        // the raw keys back (D27).
         if has_doubled_tone_key(raw) && is_english_chars(out) {
-            return (false, None);
+            return Decision {
+                toggle: true,
+                ..kept(None)
+            };
         }
         // Rule 4c: Vietnamese abbreviation or typo (`đc`).
         if is_vietnamese_fragment(out) {
-            return (false, Some(Lang::Vietnamese));
+            return kept(Some(Lang::Vietnamese));
         }
         // Rule 4d: names and unknown foreign words.
-        (true, None)
+        Decision {
+            restore: true,
+            evidence: None,
+            toggle: true,
+            learnable: false,
+        }
     }
 
-    /// Rule 3a to 3d for a tie word.
-    fn decide_tie(&self, b: char) -> Reading {
+    /// Rule 3a to 3d for a tie word. Also returns whether the word reached
+    /// rule 3c, where learning applies (D32).
+    fn decide_tie(&self, b: char) -> (Reading, bool) {
         // 3a: split double or two tone keys.
         if !self.word.is_standard_typing() {
-            return Reading::English;
+            return (Reading::English, false);
         }
         // 3b: a boundary that is not whitespace or sentence punctuation.
         if !b.is_whitespace() && !is_sentence_punctuation(b) {
-            return Reading::English;
+            return (Reading::English, false);
         }
-        // 3c: rare Vietnamese reading, or not in the table at all.
-        let mut buf = [0u8; MAX_WORD_LEN];
-        let entry = ascii_word(self.word.raw(), &mut buf).and_then(tie::lookup);
-        let Some(entry) = entry else {
-            return Reading::English;
+        // A learned word is "both common" with the learned default.
+        let learned = Key::from_chars(self.word.raw()).and_then(|k| self.learning.get(&k));
+        let default = match learned {
+            Some(r) => r,
+            None => {
+                // 3c: rare Vietnamese reading, or not in the table at all.
+                let mut buf = [0u8; MAX_WORD_LEN];
+                let entry = ascii_word(self.word.raw(), &mut buf).and_then(tie::lookup);
+                match entry {
+                    Some(e) if e.class == TieClass::BothCommon => e.default,
+                    _ => return (Reading::English, true),
+                }
+            }
         };
-        if entry.class == TieClass::VietnameseRare {
-            return Reading::English;
-        }
         // 3d: both readings common; the nearest certain words decide.
-        match self.context {
+        let reading = match self.context {
             [Some(Lang::Vietnamese), _] => Reading::Vietnamese,
             [Some(Lang::English), Some(Lang::English)] => Reading::English,
-            _ => entry.default,
-        }
+            _ => default,
+        };
+        (reading, true)
     }
 }
 
@@ -453,6 +625,13 @@ fn is_sentence_punctuation(b: char) -> bool {
         b,
         '.' | ',' | ';' | ':' | '!' | '?' | ')' | ']' | '}' | '"' | '”' | '…'
     )
+}
+
+/// Boundaries after which Delete may toggle the last word (D32). Not after
+/// Enter, which may already have sent the text, nor after Tab, which may
+/// have moved the cursor to another field.
+fn offers_toggle(b: char) -> bool {
+    !matches!(b, '\n' | '\r' | '\t')
 }
 
 /// Boundaries that end a sentence and clear the context (D30).

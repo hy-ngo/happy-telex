@@ -2,7 +2,7 @@
 
 Single-mode Vietnamese Telex with English auto-correction.
 
-Version 0.6, 2026-12-09. Status: design agreed, not yet built. The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
+Version 0.7, 2026-12-09. Status: design agreed, not yet built. The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Goal
 
@@ -73,9 +73,9 @@ Words skipped by rule 0 are not context for later words.
 
 Tie words never count as evidence for later words, so one wrong call cannot spread. A word Telex did not change counts as certain English when its keys are an English word (`I`, `a`, `need`), unless it is an everyday Vietnamese word written without marks (`con`, `hay`, `do`, `to`); those count for neither language (D31). So "I need a car" gives English, while "meeting car ngayf" still gives "meeting cả ngày". The context is cleared at `. ! ?`, `…`, Enter and on reset, not at a comma. Each word's default comes from the tie table (the more frequent reading; for example `last`, `this`, `as` default to English, `car`, `been`, `its` default to Vietnamese) unless the user has taught the app otherwise.
 
-**Delete toggle.** After the app has decided a word at a boundary, pressing Delete (the Backspace key on a Mac keyboard) immediately switches that word to its other form and removes nothing: `l a s t <space>` shows "last ", Delete makes it "lát ". It works in both directions and for any word the app decided (tie words and restored words). Only the last word, only immediately after the boundary. A second Delete right after is a normal delete.
+**Delete toggle.** After the app has decided a word at a boundary, pressing Delete (the Backspace key on a Mac keyboard) immediately switches that word to its other form and removes nothing: `l a s t <space>` shows "last ", Delete makes it "lát ". It works in both directions and for any word the app decided (tie words, restored words, and doubled-key escapes such as `ass`). Words the app did not choose between two forms (rules 0, 1, 2 and 4c) do not toggle; Delete removes the boundary as usual. Only the last word, only immediately after a space or punctuation, never after Enter or Tab (D32). A second Delete right after is a normal delete.
 
-**Learning.** When the user toggles the same tie word twice, the app flips that word's default (and treats a "rare" word as "both common" from then on). Context in rule 3d still applies; learning only changes what happens when context does not decide. The app stores the word and its preferred form only, locally, editable and clearable from the menu. This is the only thing the app ever writes about typing.
+**Learning.** When the user toggles the same tie word twice in the same direction, the app flips that word's default (and treats a "rare" word as "both common" from then on). Context in rule 3d still applies; learning only changes what happens when context does not decide. The app stores the word and its preferred form only, locally, editable and clearable from the menu. This is the only thing the app ever writes about typing. Words that are always English by rule 3a or 3b are not learned; toggling twice back undoes the learning (D32). The engine keeps the list in memory and the platform shell saves it.
 
 **Rule 4. Output is not a valid syllable.**
 - 4a. Raw keys are an English word (`meeting`, `for`, `with`, `off`): restore raw keys.
@@ -87,13 +87,13 @@ Tie words never count as evidence for later words, so one wrong call cannot spre
 
 ## 5. Known limits (accepted for v1)
 
-All of these are fixed with one press of the Delete toggle.
+All of these except proper names are fixed with one press of the Delete toggle.
 
 - A "both common" tie word used as English inside a Vietnamese sentence stays Vietnamese ("giá max" gives "giá mã").
 - A "both common" tie word at the start of a sentence, or after only one English word, follows its default, which may be the wrong language.
 - A real Vietnamese word with a rare syllable (`bú`, `tã`, `lơ`) comes out English until the user toggles it twice and the app learns it.
-- Proper names that happen to be valid syllables stay Vietnamese.
-- The toggle is not available after Enter in apps that send on Enter.
+- Proper names that happen to be valid syllables stay Vietnamese, and the toggle does not switch them (D32).
+- The toggle is not available after Enter or Tab (D32).
 
 ## 6. Safety rules for the platform layer
 
