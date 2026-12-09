@@ -304,10 +304,11 @@ impl Engine {
         let valid = is_valid_syllable(out);
         let raw_en = is_english_chars(raw);
 
-        // Rule 1: Telex changed nothing. A word that reads the same in both
-        // languages is a tie word and is no evidence (SPEC section 2, D30).
+        // Rule 1: Telex changed nothing. An English word counts as English
+        // context, unless it is also an everyday Vietnamese word (`con`,
+        // `hay`), which is no evidence for either language (D31).
         if w.output_equals_raw() {
-            let ev = (raw_en && !valid).then_some(Lang::English);
+            let ev = (raw_en && !(valid && is_common_vietnamese(raw))).then_some(Lang::English);
             return (false, ev);
         }
         // Rule 2: a valid syllable whose keys are not English.
@@ -406,6 +407,33 @@ fn ascii_word<'a>(chars: &[char], buf: &'a mut [u8; MAX_WORD_LEN]) -> Option<&'a
     std::str::from_utf8(&buf[..chars.len()]).ok()
 }
 
+/// Unmarked Vietnamese syllables that are also English dictionary words and
+/// are common in Vietnamese text. Typed as they are, they are no evidence for
+/// either language (rule 3d, D31). Hand-picked for this project from the 130
+/// dictionary words that are unmarked valid syllables. Sorted, lowercase.
+const COMMON_VIETNAMESE: [&str; 53] = [
+    "an", "ban", "bang", "bay", "bung", "cam", "can", "chi", "con", "do", "dung", "em", "gang",
+    "gay", "ham", "hang", "hay", "hem", "hen", "ho", "hung", "in", "lay", "long", "lung", "ma",
+    "may", "men", "mi", "nan", "nay", "no", "non", "pin", "qua", "quay", "rang", "ray", "run",
+    "rung", "sang", "say", "so", "son", "song", "sum", "sung", "tan", "tang", "than", "tin", "to",
+    "van",
+];
+
+fn is_common_vietnamese(raw: &[char]) -> bool {
+    let mut buf = [0u8; MAX_WORD_LEN];
+    let Some(word) = ascii_word(raw, &mut buf) else {
+        return false;
+    };
+    let mut lower = [0u8; MAX_WORD_LEN];
+    for (d, s) in lower.iter_mut().zip(word.bytes()) {
+        *d = s.to_ascii_lowercase();
+    }
+    let key = &lower[..word.len()];
+    COMMON_VIETNAMESE
+        .binary_search_by(|w| w.as_bytes().cmp(key))
+        .is_ok()
+}
+
 fn is_english_chars(chars: &[char]) -> bool {
     let mut buf = [0u8; MAX_WORD_LEN];
     ascii_word(chars, &mut buf).is_some_and(english::is_english)
@@ -458,6 +486,19 @@ mod tests {
         let (n, t) = edit(&old, &new).unwrap();
         assert_eq!(n, 3);
         assert_eq!(t.as_str(), "eeti");
+    }
+
+    #[test]
+    fn common_vietnamese_list_is_sorted_english_and_unmarked_syllables() {
+        assert!(COMMON_VIETNAMESE.windows(2).all(|p| p[0] < p[1]));
+        for w in COMMON_VIETNAMESE {
+            let c: Vec<char> = w.chars().collect();
+            assert!(english::is_english(w), "{w}");
+            assert!(is_valid_syllable(&c), "{w}");
+            assert!(crate::telex::Word::from_keys(w).output_equals_raw(), "{w}");
+        }
+        let k = |s: &str| is_common_vietnamese(&s.chars().collect::<Vec<_>>());
+        assert!(k("Con") && k("HAY") && !k("a") && !k("I") && !k("need"));
     }
 
     #[test]

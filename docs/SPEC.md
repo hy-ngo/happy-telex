@@ -20,7 +20,7 @@ Non-goals for v1: VNI/VIQR input, macro/shortcut expansion, per-app language mem
 | English word | Raw keys found in the built-in English dictionary |
 | Tie word | Output is a valid syllable AND raw keys are an English word (`this`/thí, `car`/cả) |
 | Certain Vietnamese | A previous word that was kept, has a Vietnamese mark, and is not a tie word |
-| Certain English | A previous word whose raw keys are in the English dictionary and is not a tie word |
+| Certain English | A previous word whose raw keys are in the English dictionary, is not a tie word, and is not an everyday Vietnamese word written without marks (D31) |
 | Boundary | Space, Enter, Tab, or punctuation that ends a word |
 
 ### Telex details
@@ -71,7 +71,7 @@ Words skipped by rule 0 are not context for later words.
 | Two English in a row | Restore English |
 | One English, or none (start of sentence) | The word's default |
 
-Tie words never count as evidence for later words, so one wrong call cannot spread. This includes words Telex did not change that are valid syllables (`the`, `con`): they read the same in both languages (D30). The context is cleared at `. ! ?`, `…`, Enter and on reset, not at a comma. Each word's default comes from the tie table (the more frequent reading; for example `last`, `this`, `as` default to English, `car`, `been`, `its` default to Vietnamese) unless the user has taught the app otherwise.
+Tie words never count as evidence for later words, so one wrong call cannot spread. A word Telex did not change counts as certain English when its keys are an English word (`I`, `a`, `need`), unless it is an everyday Vietnamese word written without marks (`con`, `hay`, `do`, `to`); those count for neither language (D31). So "I need a car" gives English, while "meeting car ngayf" still gives "meeting cả ngày". The context is cleared at `. ! ?`, `…`, Enter and on reset, not at a comma. Each word's default comes from the tie table (the more frequent reading; for example `last`, `this`, `as` default to English, `car`, `been`, `its` default to Vietnamese) unless the user has taught the app otherwise.
 
 **Delete toggle.** After the app has decided a word at a boundary, pressing Delete (the Backspace key on a Mac keyboard) immediately switches that word to its other form and removes nothing: `l a s t <space>` shows "last ", Delete makes it "lát ". It works in both directions and for any word the app decided (tie words and restored words). Only the last word, only immediately after the boundary. A second Delete right after is a normal delete.
 

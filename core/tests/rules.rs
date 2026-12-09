@@ -180,6 +180,27 @@ fn rule3d_tie_words_are_not_evidence() {
 }
 
 #[test]
+fn rule3d_unchanged_english_words_are_evidence() {
+    // Owner decision (D31): `I` and `a` count as English, so `need` is not
+    // alone. A single English noun still leaves `car` to its default (D9).
+    check(&[
+        ("I need a car", "I need a car"),
+        ("give me the car", "give me the car"),
+        ("meeting car ngayf", "meeting cả ngày"),
+        ("tooi cos meeting car ngayf", "tôi có meeting cả ngày"),
+    ]);
+}
+
+#[test]
+fn rule3d_everyday_vietnamese_words_are_not_english_evidence() {
+    // `con` and `hay` are English words too, but count for neither language.
+    check(&[
+        ("con hay car", "con hay cả"),
+        ("em ddi to car", "em đi to cả"),
+    ]);
+}
+
+#[test]
 fn rule3d_names_are_not_evidence() {
     check(&[("Jeff Wilson car", "Jeff Wilson cả")]);
 }
