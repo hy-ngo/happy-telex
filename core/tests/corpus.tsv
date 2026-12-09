@@ -1,0 +1,322 @@
+# Mixed corpus snapshot (gate 5, SPEC section 8): about 300 realistic mixed
+# Vietnamese/English sentences (office chat, tech, everyday life, names, numbers).
+# Written for this project; no text copied from other sources.
+#
+# Columns, separated by ONE TAB character:
+#   1 keys      what the user types, raw Telex keys (end of line = Enter)
+#   2 expected  the text the user MEANS to get (what should appear on screen)
+#   3 status    empty: the engine must give exactly this.
+#               known: the engine gives something else for a reason in SPEC
+#               section 4 or 5. The test fails if a known line starts passing.
+#   4 note      the rule responsible, in plain words
+#
+# This is a SNAPSHOT: if an engine change alters any output, the test fails and
+# the change must be reviewed line by line before this file is edited.
+# To add sentences: write them in tools/corpus/sentences.txt and run
+# tools/corpus/make_keys.py (see the top of that file), or type the keys by hand.
+Chij owi, em guwir baso caos tuaafn nayf roofi nhes.	Chị ơi, em gửi báo cáo tuần này rồi nhé.
+Anh check giups em file Excel trong folder chung vowsi.	Anh check giúp em file Excel trong folder chung với.
+Chieeuf nay 3 giowf minhf cos meeting vowis team marketing.	Chiều nay 3 giờ mình có meeting với team marketing.
+Em xin looix, hoom nay em ddeens muoojn vif kejt xe.	Em xin lỗi, hôm nay em đến muộn vì kẹt xe.
+Hopj xong anh guwri minutes cho car nhosm nhes.	Họp xong anh gửi minutes cho cả nhóm nhé.
+Mai em nghir phesp, cos vieejc gif gaasp thif nhawsn Zalo cho em.	Mai em nghỉ phép, có việc gì gấp thì nhắn Zalo cho em.
+Deadline cuar duwj ans nafy laf thuws Saus tuaafn sau.	Deadline của dự án này là thứ Sáu tuần sau.
+Chij Lan ddax approve ngaan sasch quys nafy chuwa aj?	Chị Lan đã approve ngân sách quý này chưa ạ?
+Em ddang lafm dowr slide, toosi nay em guwir anh review.	Em đang làm dở slide, tối nay em gửi anh review.
+Anh Nam baor mai ddi gawpj khasch hangf owr quaanj Bifnh Thanhj.	Anh Nam bảo mai đi gặp khách hàng ở quận Bình Thạnh.
+Car nhosm caanf thoosng nhaats laji timeline truwowcs khi baso seeps.	Cả nhóm cần thống nhất lại timeline trước khi báo sếp.	known	3c: `seeps` (sếp) has a rare Vietnamese reading, so English wins; type `seefp` or Delete twice to teach it
+Em queen mang laptop neen phair muwowjn mays cura chij Hoa.	Em quên mang laptop nên phải mượn máy của chị Hoa.	known	BUG (validator, P1-03): `quên` is missing from the syllable rules, so queen is never read as Vietnamese
+Nhowf anh forward email ddos cho em vowis.	Nhờ anh forward email đó cho em với.
+Seeps muoosn xem banr demo vafo sangs thuws Hai.	Sếp muốn xem bản demo vào sáng thứ Hai.	known	3c: `seeps` (sếp) has a rare Vietnamese reading, so English wins; type `seefp` or Delete twice to teach it
+Em ddax caajp nhaatj soos lieeuj doanh thu vafo bangr tisnh rooif.	Em đã cập nhật số liệu doanh thu vào bảng tính rồi.
+Hoom nay vawn phongf maast ddieenj neen moij nguwowfi lamf vieejc owr nhaf.	Hôm nay văn phòng mất điện nên mọi người làm việc ở nhà.
+Minhf book phofng hopj taafng nawm cho buoori workshop nhes.	Mình book phòng họp tầng năm cho buổi workshop nhé.
+Anh Tuaans nghir vieecj tuwf thangs truwowsc rooif em aj.	Anh Tuấn nghỉ việc từ tháng trước rồi em ạ.
+Em guwir laji invoice cho been kees toans sasng nay.	Em gửi lại invoice cho bên kế toán sáng nay.
+Khachs hafng phanr hoofi rawngf gias howi cao so vowsi thij truwowfng.	Khách hàng phản hồi rằng giá hơi cao so với thị trường.
+Chij nhows nhawcs em noojp timesheet truwowcs 5 giowf chieeuf nhes.	Chị nhớ nhắc em nộp timesheet trước 5 giờ chiều nhé.
+Cuoocj hojp bij dowfi sang thuws Tuw vif seesp ddi coong tacs.	Cuộc họp bị dời sang thứ Tư vì sếp đi công tác.
+Em ddang chowf feedback tuwf phisa ddoois tasc.	Em đang chờ feedback từ phía đối tác.
+Anh Binhf sex lamf presentation phaafn mowr ddaafu.	Anh Bình sẽ làm presentation phần mở đầu.
+Moij nguwowfi vui longf ddieefn form khaor sast truwowcs cuoosi tuaanf.	Mọi người vui lòng điền form khảo sát trước cuối tuần.
+Coong ty toor chuwcs team building owr Vungx Tafu vaof thasng sau.	Công ty tổ chức team building ở Vũng Tàu vào tháng sau.
+Em chuwa nhaajn dduwowcj luwowng thangs nafy, chij kieerm tra giups em nhes.	Em chưa nhận được lương tháng này, chị kiểm tra giúp em nhé.
+Tuaanf sau phofng minhf cos theem hai bajn intern mowis.	Tuần sau phòng mình có thêm hai bạn intern mới.
+Anh ddax guwri calendar invite cho car team roofi.	Anh đã gửi calendar invite cho cả team rồi.	known	3d: two English words (calendar invite) before `car`; `cho` has no Vietnamese mark so it is not evidence (SPEC 5)
+Chij Mai laf manager mowis cura booj phaajn chawm sosc khachs hafng.	Chị Mai là manager mới của bộ phận chăm sóc khách hàng.
+Em lamf xong task nafy thif nghir truwa nhes anh.	Em làm xong task này thì nghỉ trưa nhé anh.
+Howpj ddoofng ddax dduwowjc kys vaf guwir barn scan qua email.	Hợp đồng đã được ký và gửi bản scan qua email.
+Anh owi, masy in owr taafng ba heets giaasy rooif.	Anh ơi, máy in ở tầng ba hết giấy rồi.
+Nhowf chij guwir laji link hopj online vif em khoong vafo dduwowcj.	Nhờ chị gửi lại link họp online vì em không vào được.
+Tuij em sex present kees hoajch quys boosn vaof thuws Nawm.	Tụi em sẽ present kế hoạch quý bốn vào thứ Năm.
+Minhf caafn theem hai nguwowfi nuwax ddeer kipj tieesn ddooj.	Mình cần thêm hai người nữa để kịp tiến độ.
+Em ddax nhawsn tin nhuwng been kia chuwa trar lowif.	Em đã nhắn tin nhưng bên kia chưa trả lời.
+Camr own anh ddax hoox trowj em trong duwj ans vuwfa rooif.	Cảm ơn anh đã hỗ trợ em trong dự án vừa rồi.
+Sangs mai mifnh hopj nhanh muwowfi lawm phust thooi nhes.	Sáng mai mình họp nhanh mười lăm phút thôi nhé.
+Chij guwri em taif lieeju onboarding cho nhaan vieen mowis vowsi.	Chị gửi em tài liệu onboarding cho nhân viên mới với.
+Quys nafy coong ty ddajt hown chisn muwowi phaafn trawm mujc tieeu.	Quý này công ty đạt hơn chín mươi phần trăm mục tiêu.
+Em xin pheps veef sowms vif con bij oosm.	Em xin phép về sớm vì con bị ốm.
+Anh Khoa ddang owr phongf hojp vowis khasch neen chuwa trar lowfi dduwowcj.	Anh Khoa đang ở phòng họp với khách nên chưa trả lời được.
+Moij nguwowfi nhows backup duwx lieeuj truwowsc khi nghir leex.	Mọi người nhớ backup dữ liệu trước khi nghỉ lễ.
+Lichj nghir Teets nawm nay coong ty thoong baos vafo tuaanf sau.	Lịch nghỉ Tết năm nay công ty thông báo vào tuần sau.
+Chij Tharo vuwaf guwri banr draft howjp ddoongf cho phasp chees.	Chị Thảo vừa gửi bản draft hợp đồng cho pháp chế.
+Em sex follow up vowsi khachs hafng vaof ddaafu tuaanf.	Em sẽ follow up với khách hàng vào đầu tuần.
+Duwj asn nayf caafn review laij ngaan sachs truwowsc khi tieeps tujc.	Dự án này cần review lại ngân sách trước khi tiếp tục.
+Anh cos theer share manf hifnh ddeer em xem khoong aj?	Anh có thể share màn hình để em xem không ạ?
+Nhoms thieest kees ddax hoanf thafnh mockup cho trang chur.	Nhóm thiết kế đã hoàn thành mockup cho trang chủ.
+Em vuwaf push code leen branch mowis ddeer anh review.	Em vừa push code lên branch mới để anh review.
+Looix nafy xayr ra khi nguwowfi dungf baasm nuts login hai laafn.	Lỗi này xảy ra khi người dùng bấm nút login hai lần.
+Server bij quas tair vafo giowf cao ddieerm neen caafn theem cache.	Server bị quá tải vào giờ cao điểm nên cần thêm cache.
+Minhf neen vieets unit test cho hafm nayf truwowsc khi merge.	Mình nên viết unit test cho hàm này trước khi merge.
+Anh ddax fix bug ddawng nhaapj vaf deploy leen staging.	Anh đã fix bug đăng nhập và deploy lên staging.
+Database caanf dduwowjc backup mooix ddeem lucs hai giowf sangs.	Database cần được backup mỗi đêm lúc hai giờ sáng.
+API trar veef looix 404 vif dduwowngf daaxn bij sai.	API trả về lỗi 404 vì đường dẫn bị sai.
+Em chayj leejnh git pull rooif maf vaanx bij conflict.	Em chạy lệnh git pull rồi mà vẫn bị conflict.
+Phieen barn mowis cura uwngs dujng sex release vafo thuws Hai.	Phiên bản mới của ứng dụng sẽ release vào thứ Hai.
+Chij caafn caif laji driver vif masy khoong nhaajn mays in.	Chị cần cài lại driver vì máy không nhận máy in.
+Em dungf Python ddeer xuwr lys file duwx lieeju lowns.	Em dùng Python để xử lý file dữ liệu lớn.
+Trang web load chaamj do hifnh anhr chuwa dduwowcj nesn.	Trang web load chậm do hình ảnh chưa được nén.
+Hayx kieerm tra log cuar server ddeer timf nguyeen nhaan looxi.	Hãy kiểm tra log của server để tìm nguyên nhân lỗi.
+Minhf caafn refactor laij module thanh toasn cho gonj hown.	Mình cần refactor lại module thanh toán cho gọn hơn.
+Anh vui longf reset password giusp em, em queen maast rooif.	Anh vui lòng reset password giúp em, em quên mất rồi.	known	BUG (validator, P1-03): `quên` is missing from the syllable rules, so queen is never read as Vietnamese
+Em caif extension mowsi cho trinhf duyeejt nhuwng bij looix.	Em cài extension mới cho trình duyệt nhưng bị lỗi.
+Heej thoosng sex baro trif tuwf muwowif giowf ddeem ddeesn sangs mai.	Hệ thống sẽ bảo trì từ mười giờ đêm đến sáng mai.
+Pull request cuar em ddang chowf anh approve.	Pull request của em đang chờ anh approve.
+Duwx lieeju nguwowif dufng dduwowcj max hoas truwowsc khi luwu vafo database.	Dữ liệu người dùng được mã hóa trước khi lưu vào database.
+Em gox leejnh npm install nhuwng bij baos looxi permission.	Em gõ lệnh npm install nhưng bị báo lỗi permission.
+Nhows ddawjt bieens mooi truwowngf truwowsc khi chayj uwsng dungj.	Nhớ đặt biến môi trường trước khi chạy ứng dụng.
+UWngs dujng di ddoongj bij crash khi mowr camera.	Ứng dụng di động bị crash khi mở camera.
+Minhf dufng Docker ddeer ddosng gois uwsng dungj cho deex deploy.	Mình dùng Docker để đóng gói ứng dụng cho dễ deploy.
+Anh thuwr clear cache roofi refresh laij trang xem sao.	Anh thử clear cache rồi refresh lại trang xem sao.
+Code nayf chuwa cos comment neen raats khos ddocj.	Code này chưa có comment nên rất khó đọc.
+Tuij em ddang migrate heej thoosng sang cloud.	Tụi em đang migrate hệ thống sang cloud.
+Caanf theem validation cho form ddawng kys.	Cần thêm validation cho form đăng ký.
+Banr build toosi qua bij fail owr buwowcs test.	Bản build tối qua bị fail ở bước test.
+Em ddax tajo ticket treen Jira cho looxi ddos.	Em đã tạo ticket trên Jira cho lỗi đó.
+Anh neen update thuw vieenj leen phieen barn mowis nhaast.	Anh nên update thư viện lên phiên bản mới nhất.
+Token heets hajn neen nguwowfi dungf phari ddawng nhaajp laij.	Token hết hạn nên người dùng phải đăng nhập lại.
+Em vieets script ddeer tuwj ddoojng hoas vieejc baos caso hangf ngafy.	Em viết script để tự động hóa việc báo cáo hàng ngày.
+Mays chur ddawtj owr Singapore neen toosc ddooj khas oonr.	Máy chủ đặt ở Singapore nên tốc độ khá ổn.
+Chungs ta caafn monitor heej thoosng suoots hai muwowi boons giowf.	Chúng ta cần monitor hệ thống suốt hai mươi bốn giờ.
+Giao dieenj mowsi dungf React neen toocs ddooj nhanh hown nhieefu.	Giao diện mới dùng React nên tốc độ nhanh hơn nhiều.
+Em chuwa hieeru cachs hoajt ddoongj cura middleware nayf.	Em chưa hiểu cách hoạt động của middleware này.
+Anh nhows commit truwowsc khi chuyeenr sang branch khasc.	Anh nhớ commit trước khi chuyển sang branch khác.
+Looix timeout xary ra khi mangj chaajp chownf.	Lỗi timeout xảy ra khi mạng chập chờn.
+Minhf sex theem log ddeer deex debug hown.	Mình sẽ thêm log để dễ debug hơn.
+Em caanf quyeefn truy caapj vafo repo cuar duwj ans.	Em cần quyền truy cập vào repo của dự án.
+UWngs dujng nayf hoox trowj car iOS laanx Android.	Ứng dụng này hỗ trợ cả iOS lẫn Android.
+Hayx dufng HTTPS ddeer baro maatj dduwowfng truyeenf.	Hãy dùng HTTPS để bảo mật đường truyền.
+Chij thuwr tawts VPN roofi keets noosi laij xem sao.	Chị thử tắt VPN rồi kết nối lại xem sao.
+Em ddax caasu hinhf xong pipeline CI cho duwj ans mowsi.	Em đã cấu hình xong pipeline CI cho dự án mới.
+Dung luwowngj oor ddiax cofn its neen caanf dojn depj.	Dung lượng ổ đĩa còn ít nên cần dọn dẹp.
+Caanf toosi uwu caau truy vaans nafy vif chajy raats chaajm.	Cần tối ưu câu truy vấn này vì chạy rất chậm.
+Minhf hojp sprint planning vaof sasng thuws Hai.	Mình họp sprint planning vào sáng thứ Hai.
+Anh Hair ddang review code cuar em.	Anh Hải đang review code của em.
+Em gawpj looxi null pointer khi chayj thuwr.	Em gặp lỗi null pointer khi chạy thử.
+Banr vas baor maajt phair dduwowjc caif ddawjt ngay hoom nay.	Bản vá bảo mật phải được cài đặt ngay hôm nay.
+Hayx guwri screenshot cuar looxi ddeer em xem giusp.	Hãy gửi screenshot của lỗi để em xem giúp.
+Giao dieenj admin chuwa cos tisnh nawng export duwx lieeuj.	Giao diện admin chưa có tính năng export dữ liệu.
+Nhowf anh restart server giusp em nhes.	Nhờ anh restart server giúp em nhé.
+Hoom nay trowfi ddepj neen minhf ddi daoj coong vieen.	Hôm nay trời đẹp nên mình đi dạo công viên.
+Mej naasu cowm xong roofi, moij nguwowfi awn thooi.	Mẹ nấu cơm xong rồi, mọi người ăn thôi.
+Cuoois tuaafn nayf car nhaf veef quee thawm oong baf.	Cuối tuần này cả nhà về quê thăm ông bà.
+Em muoons mua moojt chieecs ddieejn thoaij mowsi.	Em muốn mua một chiếc điện thoại mới.
+Anh ddang ddowji xe buyts owr tramj gaafn nhaf.	Anh đang đợi xe buýt ở trạm gần nhà.
+Toois nay mifnh ddi awn phowr nhes?	Tối nay mình đi ăn phở nhé?
+Caf phee suwax ddas owr quasn nayf raast ngon.	Cà phê sữa đá ở quán này rất ngon.
+Con meof nhaf em thichs nawfm canhj cuwra soor.	Con mèo nhà em thích nằm cạnh cửa sổ.
+Trowif muwa to quas, em khoong ddi dduwowjc rooif.	Trời mưa to quá, em không đi được rồi.
+Chieeuf mai em cos henj ddi nha six lusc hai giowf.	Chiều mai em có hẹn đi nha sĩ lúc hai giờ.
+Coo giaso dawnj casc con lamf bafi taapj veef nhaf.	Cô giáo dặn các con làm bài tập về nhà.
+Boos mua cho em moojt quyeenr sasch raats hay.	Bố mua cho em một quyển sách rất hay.
+Minhf ddi chowj mua rau vaf cas cho buwxa toois.	Mình đi chợ mua rau và cá cho bữa tối.
+Cuoois nawm em ddinhj ddi du lichj Ddaf Nawngx.	Cuối năm em định đi du lịch Đà Nẵng.
+Tieemj basnh mif ddaafu ngox lusc naof cuxng ddoong khasch.	Tiệm bánh mì đầu ngõ lúc nào cũng đông khách.
+Baf ngoaji keer chuyeejn coor tisch cho cacs chasu nghe.	Bà ngoại kể chuyện cổ tích cho các cháu nghe.
+Em chayj booj mooix sasng ddeer giuwx ginf suwsc khoer.	Em chạy bộ mỗi sáng để giữ gìn sức khỏe.
+Anh trai em lamf vieejc owr thafnh phoos Hoof Chis Minh.	Anh trai em làm việc ở thành phố Hồ Chí Minh.
+Trowif hoom nay nongs quas, baatj quajt leen ddi.	Trời hôm nay nóng quá, bật quạt lên đi.
+Nhaf hafng nayf phujc vuj raast toots vaf gias howjp lys.	Nhà hàng này phục vụ rất tốt và giá hợp lý.
+Con nhows ddosng cuwar truwowsc khi ddi ngur nhes.	Con nhớ đóng cửa trước khi đi ngủ nhé.
+Hoom qua mifnh xem mootj booj phim raats carm ddoongj.	Hôm qua mình xem một bộ phim rất cảm động.
+Toois nay muwa neen chawsc khoong ddi chowi dduwowjc.	Tối nay mưa nên chắc không đi chơi được.
+Chungs ta cufng ddi uoosng traf suwxa nhes.	Chúng ta cùng đi uống trà sữa nhé.
+Em ddang hojc tieengs Anh vafo buooir toosi.	Em đang học tiếng Anh vào buổi tối.
+Quans busn char nafy nooir tieesng khawps Haf Nooij.	Quán bún chả này nổi tiếng khắp Hà Nội.
+Mej dawjn minhf mang oo vif trowfi sawps muwa.	Mẹ dặn mình mang ô vì trời sắp mưa.
+Chur nhaajt nayf nhaf minhf ddi picnic owr ngoaji oo.	Chủ nhật này nhà mình đi picnic ở ngoại ô.
+Em bes ddax bieets ddi nhuwngx buwowsc ddaauf tieen.	Em bé đã biết đi những bước đầu tiên.
+Anh nhows mua suwxa treen dduwowfng veef nhes.	Anh nhớ mua sữa trên đường về nhé.
+Gias xawng tuaanf nafy laij tawng theem moojt chuts.	Giá xăng tuần này lại tăng thêm một chút.
+Teets nawm nay car hoj sex tuj hopj owr nhaf ngoaji.	Tết năm nay cả họ sẽ tụ họp ở nhà ngoại.
+Con chos nhor chayj quanh saan suoots buoori sangs.	Con chó nhỏ chạy quanh sân suốt buổi sáng.
+Hangf xosm mowis chuyeern ddeens raast thaan thieejn.	Hàng xóm mới chuyển đến rất thân thiện.
+Minhf hejn nhau owr quasn caf phee gaanf coong vieen.	Mình hẹn nhau ở quán cà phê gần công viên.
+Em thichs nghe nhajc nhej truwowsc khi ddi ngur.	Em thích nghe nhạc nhẹ trước khi đi ngủ.
+Muaf nafy hoa mai nowr rooj khawps nowi.	Mùa này hoa mai nở rộ khắp nơi.
+Baf basn hangf owr chowj luoon cuwowif thaajt tuwowi.	Bà bán hàng ở chợ luôn cười thật tươi.
+Car nhaf cungf lafm banhs chuwng vaof dijp Teets.	Cả nhà cùng làm bánh chưng vào dịp Tết.
+Dduwowngf phoos Saif Gofn hoom nay kejt xe raats nawjng.	Đường phố Sài Gòn hôm nay kẹt xe rất nặng.
+Chieeuf nay em ddosn con owr truwowfng lucs boosn giowf.	Chiều nay em đón con ở trường lúc bốn giờ.
+Anh thichs uoosng traf nosng vaof buoori sangs.	Anh thích uống trà nóng vào buổi sáng.
+Minhf neen ddi ngur sowms ddeer mai daayj sowsm.	Mình nên đi ngủ sớm để mai dậy sớm.
+Cuoois tuaafn truwowcs tuji em ddi bieern Nha Trang.	Cuối tuần trước tụi em đi biển Nha Trang.
+Hoom nay laf sinh nhaatj cura chij gasi em.	Hôm nay là sinh nhật của chị gái em.
+Mons canh chua mej naaus thowm luwngf car nhaf.	Món canh chua mẹ nấu thơm lừng cả nhà.
+Anh aays chowi ddanf guitar raast hay.	Anh ấy chơi đàn guitar rất hay.
+Em queen mang chifa khoas neen phair ddowji mej veef.	Em quên mang chìa khóa nên phải đợi mẹ về.	known	BUG (validator, P1-03): `quên` is missing from the syllable rules, so queen is never read as Vietnamese
+Nhaf em owr taangf bary cuar chung cuw.	Nhà em ở tầng bảy của chung cư.
+Tuaanf sau em sex ddi khasm suwcs khore ddinhj kyf.	Tuần sau em sẽ đi khám sức khỏe định kỳ.
+Trowif lajnh neen moji nguwowif mawjc aos aasm.	Trời lạnh nên mọi người mặc áo ấm.
+Con bes raast thichs vex tranh mauf nuwowsc.	Con bé rất thích vẽ tranh màu nước.
+Hoom nay mifnh xem game, toois nay ddi awn.	Hôm nay mình xem game, tối nay đi ăn.
+Em caanf theem mootj list ddaafy ddur casc khachs hafng.	Em cần thêm một list đầy đủ các khách hàng.
+Anh xem test giups em vowsi.	Anh xem test giúp em với.
+Chij guwri post leen fanpage lusc tams giowf nhes.	Chị gửi post lên fanpage lúc tám giờ nhé.
+Em ddi bus ddeesn coong ty mooxi ngayf.	Em đi bus đến công ty mỗi ngày.
+Xem list nayf roofi baos laji cho em.	Xem list này rồi báo lại cho em.
+Chij guwri taif lieeju nayf cho em nhes.	Chị gửi tài liệu này cho em nhé.
+Hayx ddojc kyx the report truwowsc khi hopj.	Hãy đọc kỹ the report trước khi họp.
+We need to finish this before Friday.	We need to finish this before Friday.
+I think this is the best option for us.	I think this is the best option for us.
+Please send me the latest version of the file.	Please send me the latest version of the file.
+Can you join the call at three o'clock?	Can you join the call at three o'clock?
+Thanks for your help, I really appreciate it.	Thanks for your help, I really appreciate it.
+Let me know if you have any questions.	Let me know if you have any questions.
+The meeting has been moved to next Monday.	The meeting has been moved to next Monday.
+I will be out of office until Wednesday.	I will be out of office until Wednesday.
+Could you review my pull request when you have time?	Could you review my pull request when you have time?
+Great job on the presentation yesterday!	Great job on the presentation yesterday!
+It was a long day, but we got it done.	It was a long day, but we got it done.
+Please find the attached document for your reference.	Please find the attached document for your reference.
+See you at the office tomorrow morning.	See you at the office tomorrow morning.
+What time is the standup tomorrow?	What time is the standup tomorrow?
+I just pushed the fix to the main branch.	I just pushed the fix to the main branch.
+Let's schedule a quick sync after lunch.	Let's schedule a quick sync after lunch.
+The client has been waiting for our reply since Monday.	The client has been waiting for our reply since Monday.
+This feature is already in production.	This feature is already in production.
+Our server has been running without errors for a week.	Our server has been running without errors for a week.
+Can we move the deadline to next week?	Can we move the deadline to next week?
+She is the new product manager of our team.	She is the new product manager of our team.
+The last update fixed most of the bugs.	The last update fixed most of the bugs.
+It has been a pleasure working with you.	It has been a pleasure working with you.	known	3d: only one certain English word (It) before `been`, so its default (bên) wins (SPEC 5)
+How are you doing today?	How are you doing today?
+Don't forget to submit your timesheet by Friday.	Don't forget to submit your timesheet by Friday.
+We are looking for a senior backend engineer.	We are looking for a senior backend engineer.
+Welcome to the team, we are glad to have you.	Welcome to the team, we are glad to have you.
+The budget for this quarter has been approved.	The budget for this quarter has been approved.
+I'm sorry for the late reply.	I'm sorry for the late reply.
+We should test it again before the release.	We should test it again before the release.
+Happy birthday! Have a wonderful day.	Happy birthday! Have a wonderful day.
+Good morning everyone, let's get started.	Good morning everyone, let's get started.
+Anh Jeff guwir email cho em lusc sangs.	Anh Jeff gửi email cho em lúc sáng.
+Chij Linda tuwf Singapore sex ghes vawn phofng vaof thuws Ba.	Chị Linda từ Singapore sẽ ghé văn phòng vào thứ Ba.
+Em ddang ddojc cuoons Harry Potter barn tieengs Vieejt.	Em đang đọc cuốn Harry Potter bản tiếng Việt.	known	3d: `Harry Potter` are English dictionary words, so two English words in a row make `barn` English (SPEC 5)
+Anh Michael baor meeting nafy raats quan trojng.	Anh Michael bảo meeting này rất quan trọng.
+Minhf gawjp nhau owr Starbucks lusc chins giowf nhes.	Mình gặp nhau ở Starbucks lúc chín giờ nhé.
+Em mowis mua casi iPhone mowis hoom qua.	Em mới mua cái iPhone mới hôm qua.
+Chij dufng Google Docs ddeer soajn thaor cho tieejn.	Chị dùng Google Docs để soạn thảo cho tiện.	known	2: `docs` is not in the English dictionary and Dóc is a valid syllable, so Vietnamese is kept
+Coong ty ddang tuyeenr dujng nhieeuf vij tris treen LinkedIn.	Công ty đang tuyển dụng nhiều vị trí trên LinkedIn.
+Anh nhawns tin qua Telegram cho em nhes.	Anh nhắn tin qua Telegram cho em nhé.
+Cuoois tuaafn minhf xem Netflix owr nhaf.	Cuối tuần mình xem Netflix ở nhà.
+Em ddawtj ves mays bay qua Traveloka cho chuyeesn ddi Huees.	Em đặt vé máy bay qua Traveloka cho chuyến đi Huế.
+Chij Sarah vuwfa guwir proposal cho khasch hangf been Myx.	Chị Sarah vừa gửi proposal cho khách hàng bên Mỹ.	known	4c: Sarah has a split double (a..a) and one vowel group, so the name is kept as Telex made it (Sẩh)
+Tuij em dufng Slack ddeer trao ddoori coong vieejc hangf ngafy.	Tụi em dùng Slack để trao đổi công việc hàng ngày.
+Minhf hojp qua Zoom vif anh Nam ddang owr Haf Nooij.	Mình họp qua Zoom vì anh Nam đang ở Hà Nội.
+Em thichs dufng Notion ddeer ghi chus vaf laajp kees hoajch.	Em thích dùng Notion để ghi chú và lập kế hoạch.
+Hoom nay laf ngayf 15 thasng 3 nawm 2025.	Hôm nay là ngày 15 tháng 3 năm 2025.
+Henj gawjp lucs 9h30 sasng mai owr sarnh chinhs.	Hẹn gặp lúc 9h30 sáng mai ở sảnh chính.
+Anh chuyeenr khoarn 500.000 ddoongf cho em roofi nhes.	Anh chuyển khoản 500.000 đồng cho em rồi nhé.
+Soos ddieejn thoaij cura em laf 0901234567.	Số điện thoại của em là 0901234567.
+Email cuar em laf minh.nguyen@example.com nhes.	Email của em là minh.nguyen@example.com nhé.
+Maatj khaaru wifi cuar vawn phongf laf Welcome2025.	Mật khẩu wifi của văn phòng là Welcome2025.	known	4c: `wifi` is not in the English dictionary; w gives ư and rule 4c keeps it (ừii)
+Em owr phofng 402, toaf nhaf B2 cuar khu chung cuw.	Em ở phòng 402, tòa nhà B2 của khu chung cư.
+Chuyeens bay VN123 haj canhs lusc 14h45.	Chuyến bay VN123 hạ cánh lúc 14h45.
+Gias ves laf 1.200.000 ddoofng cho mooix nguwowfi.	Giá vé là 1.200.000 đồng cho mỗi người.
+Truy caapj https://example.com/docs ddeer xem huwowngs daaxn.	Truy cập https://example.com/docs để xem hướng dẫn.
+File baos caso nawmf trong thuw mucj reports/2025/q1.	File báo cáo nằm trong thư mục reports/2025/q1.
+Teen file laf final_v2.docx, anh mowr thuwr xem.	Tên file là final_v2.docx, anh mở thử xem.
+Duwj asn cos teen laf Happy Telex, em ghi chus laij roofi.	Dự án có tên là Happy Telex, em ghi chú lại rồi.
+Anh Wilson nois ddax guwir howjp ddoongf roofi, em kieemr tra laji nhes.	Anh Wilson nói đã gửi hợp đồng rồi, em kiểm tra lại nhé.
+Cuoocj thi do coong ty ABC toor chuwsc, phaanf thuwowrng raats lowsn.	Cuộc thi do công ty ABC tổ chức, phần thưởng rất lớn.
+Em laf sinh vieen nawm ba owr truwowngf Ddaji hocj Basch Khoa.	Em là sinh viên năm ba ở trường Đại học Bách Khoa.
+Anh baor: "Mai mifnh hopj lusc chins giowf nhes!"	Anh bảo: "Mai mình họp lúc chín giờ nhé!"
+Em hoir: ai laf nguwowif phuj trachs phaafn nayf vaajy?	Em hỏi: ai là người phụ trách phần này vậy?
+Car nhaf owi, awn cowm thooi!	Cả nhà ơi, ăn cơm thôi!
+Thaatj khoong? Em khoong tin noori luoon ddaasy.	Thật không? Em không tin nổi luôn đấy.
+Xong rooif... mifnh ddi veef thooi.	Xong rồi... mình đi về thôi.
+Chij owi, cho em hoir: bao giowf cos keest quar aj?	Chị ơi, cho em hỏi: bao giờ có kết quả ạ?
+Tuij mifnh ddi awn, rooif ddi xem phim, rooif veef nhaf.	Tụi mình đi ăn, rồi đi xem phim, rồi về nhà.
+Anh Taam (truwowrng phongf) sex chur trif cuoocj hojp.	Anh Tâm (trưởng phòng) sẽ chủ trì cuộc họp.	known	0: no Telex after `(` with no space, so Vietnamese typed right after a bracket stays raw
+Mons nafy ngon lawms; em awn heets car ddiax.	Món này ngon lắm; em ăn hết cả đĩa.
+Vaayj laf xong, camr own moij nguwowfi nhieeuf nhes.	Vậy là xong, cảm ơn mọi người nhiều nhé.
+Chaof anh, em laf Lan been phofng nhaan suwj. Anh cos theer guwir barn CV caapj nhaajt cho em truwowcs thuws Saus dduwowjc khoong aj?	Chào anh, em là Lan bên phòng nhân sự. Anh có thể gửi bản CV cập nhật cho em trước thứ Sáu được không ạ?
+Hoom qua em ddax thuwr cafi ddawtj uwsng dungj nhuwng bij baso looix, em ddax guwir screenshot qua email cho anh roofi.	Hôm qua em đã thử cài đặt ứng dụng nhưng bị báo lỗi, em đã gửi screenshot qua email cho anh rồi.
+Anh owi, cuoojc hopj chieefu nay dowif sang boosn giowf nhes, em ddax caajp nhaatj laji calendar rooif.	Anh ơi, cuộc họp chiều nay dời sang bốn giờ nhé, em đã cập nhật lại calendar rồi.
+Neeus anh cos thowif gian thif minhf gawjp nhau uoongs caf phee, em muoosn trao ddooir theem veef kees hoachj nawm sau.	Nếu anh có thời gian thì mình gặp nhau uống cà phê, em muốn trao đổi thêm về kế hoạch năm sau.
+Em xin guwir anh baso caos thasng nayf, trong file cos soos lieeju chi tieets cura tuwngf khu vuwjc.	Em xin gửi anh báo cáo tháng này, trong file có số liệu chi tiết của từng khu vực.
+Daj em carm own chij, em sex chirnh suwar laji slide theo gops ys vaf guwri laij trong chieefu nay.	Dạ em cảm ơn chị, em sẽ chỉnh sửa lại slide theo góp ý và gửi lại trong chiều nay.
+Toois qua mifnh dungf thuwr tinhs nawng mowis vaf thaays raast tieenj, nhaast laf phaafn timf kieesm.	Tối qua mình dùng thử tính năng mới và thấy rất tiện, nhất là phần tìm kiếm.
+Chij yeen taam, em sex theo doix sast tieens ddooj vaf baso caos hawfng ngayf cho chij.	Chị yên tâm, em sẽ theo dõi sát tiến độ và báo cáo hằng ngày cho chị.
+Truwowcs khi deploy, anh nhows chayj toafn booj test vaf kieemr tra laji caaus hifnh treen staging.	Trước khi deploy, anh nhớ chạy toàn bộ test và kiểm tra lại cấu hình trên staging.
+Minhf caafn its nhaast ba nguwowif ddeer lamf xong phaafn nayf truwowsc ngayf hai muwowi, neeus khoong sex treex hanj.	Mình cần ít nhất ba người để làm xong phần này trước ngày hai mươi, nếu không sẽ trễ hạn.
+Em ddax guwri lowif mowfi hopj cho moji nguwowif, nhowf moij nguwowfi xacs nhaajn tham duwj giusp em.	Em đã gửi lời mời họp cho mọi người, nhờ mọi người xác nhận tham dự giúp em.
+Cuoois cufng thif duwj ans cuxng hoanf thafnh, camr own car nhosm ddax coos gawngs suoost ba thangs qua.	Cuối cùng thì dự án cũng hoàn thành, cảm ơn cả nhóm đã cố gắng suốt ba tháng qua.
+Sangs nay em ddeesn vawn phofng sowms ddeer chuaanr bij cho buooir demo vowsi khachs hafng.	Sáng nay em đến văn phòng sớm để chuẩn bị cho buổi demo với khách hàng.
+Neeus cos vaans ddeef gif thif anh cuws goji cho em baats cuws lucs nafo nhes.	Nếu có vấn đề gì thì anh cứ gọi cho em bất cứ lúc nào nhé.
+Chungs em ddax thoongs nhaast phuwowng asn nayf sau khi trao ddoori vowis been kyx thuaajt.	Chúng em đã thống nhất phương án này sau khi trao đổi với bên kỹ thuật.
+Em chuwa quen vowsi heej thoosng mowis neen nhowf anh huwowsng daanx giusp mootj chust.	Em chưa quen với hệ thống mới nên nhờ anh hướng dẫn giúp một chút.
+Hoom nay em howi meetj neen xin pheps lafm vieecj tuwf xa, moij vieejc em vaanx theo doxi qua Slack.	Hôm nay em hơi mệt nên xin phép làm việc từ xa, mọi việc em vẫn theo dõi qua Slack.
+Phaanf meefm nayf mieexn phis cho cas nhaan nhuwng phair trar phis neesu dungf cho doanh nghieejp.	Phần mềm này miễn phí cho cá nhân nhưng phải trả phí nếu dùng cho doanh nghiệp.
+Chij dduwfng lo, looix nafy nhor thooi, anh ddax suwra xong vaf test laji rooif.	Chị đừng lo, lỗi này nhỏ thôi, anh đã sửa xong và test lại rồi.
+Nhowf casc banj nhows guwir feedback truwowsc cuoois ngafy ddeer mifnh toongr howjp.	Nhờ các bạn nhớ gửi feedback trước cuối ngày để mình tổng hợp.
+Hoom nay car nhaf ddi chowi vui lawsm.	Hôm nay cả nhà đi chơi vui lắm.
+Em ddang ddowji anh owr truwowsc coongr truwowfng.	Em đang đợi anh ở trước cổng trường.
+Mays nafy chayj dduwowjc rooif, em carm own anh.	Máy này chạy được rồi, em cảm ơn anh.
+Nhows tawst ddenf truwowsc khi ra khoir phofng nhes.	Nhớ tắt đèn trước khi ra khỏi phòng nhé.
+Toois nay em sex goij ddieejn cho mej.	Tối nay em sẽ gọi điện cho mẹ.
+Nos ddax ddi tuwf sangs sowsm.	Nó đã đi từ sáng sớm.
+Quyeenr sasch nayf raast hay.	Quyển sách này rất hay.
+Hayx cho mifnh bieets neesu cos gif thay ddooir.	Hãy cho mình biết nếu có gì thay đổi.
+Anh aays nosi rawngf sex ddeens muoojn mootj chust.	Anh ấy nói rằng sẽ đến muộn một chút.
+Mooix buoori sangs em ddeefu uoongs moojt ly nuwowcs aasm.	Mỗi buổi sáng em đều uống một ly nước ấm.
+Dduwngf queen mang theo aos muwa.	Đừng quên mang theo áo mưa.	known	BUG (validator, P1-03): `quên` is missing from the syllable rules, so queen is never read as Vietnamese
+Cais bafn nayf lafm bawngf goox raats chawsc chawns.	Cái bàn này làm bằng gỗ rất chắc chắn.
+Coo aasy hats raast hay trong buooir tieejc.	Cô ấy hát rất hay trong buổi tiệc.
+Trowif sawsp toois roofi, minhf veef thooi.	Trời sắp tối rồi, mình về thôi.
+Tuij nos chowi ddas bongs owr saan sau.	Tụi nó chơi đá bóng ở sân sau.
+Bonj mifnh sex gawjp nhau owr saan bay.	Bọn mình sẽ gặp nhau ở sân bay.
+Em conf nhows laanf ddaafu minhf gawjp nhau khoong?	Em còn nhớ lần đầu mình gặp nhau không?
+Nuwowcs owr ddaay trong vaf mats lawsm.	Nước ở đây trong và mát lắm.
+Anh dduwngf lo, moji chuyeenj sex oonr thooi.	Anh đừng lo, mọi chuyện sẽ ổn thôi.
+Gios thoori manhj lafm canhs cuwra ddongs saafm laij.	Gió thổi mạnh làm cánh cửa đóng sầm lại.
+Em ddax ddojc kyx tafi lieeuj vaf ghi chus casc ddieemr chuwa rox.	Em đã đọc kỹ tài liệu và ghi chú các điểm chưa rõ.
+Chij Huwowng sex guwri agenda cho buooir hojp ngayf mai.	Chị Hương sẽ gửi agenda cho buổi họp ngày mai.
+Minhf caafn theem thowfi gian ddeer test tisnh nawng thanh toasn.	Mình cần thêm thời gian để test tính năng thanh toán.
+Anh Long vuwaf merge nhasnh chinhs vafo nhanhs phast trieenr.	Anh Long vừa merge nhánh chính vào nhánh phát triển.
+Em baos caso tieens ddooj cho seeps vafo cuoois ngafy nhes.	Em báo cáo tiến độ cho sếp vào cuối ngày nhé.	known	3c: `seeps` (sếp) has a rare Vietnamese reading, so English wins; type `seefp` or Delete twice to teach it
+Nhowf chij check laij soos lieeuj trong barng truwowcs khi guwri khachs.	Nhờ chị check lại số liệu trong bảng trước khi gửi khách.
+Heej thoosng thoong baso sex guwri email khi ddown hafng dduwowcj giao.	Hệ thống thông báo sẽ gửi email khi đơn hàng được giao.
+Em dungf Figma ddeer thieets kees giao dieenj cho uwsng dungj mowsi.	Em dùng Figma để thiết kế giao diện cho ứng dụng mới.
+Been mifnh vuwaf kys howpj ddoofng vowis moojt ddoois tasc mowis owr Nhaatj.	Bên mình vừa ký hợp đồng với một đối tác mới ở Nhật.
+Anh guwir em link tari banr cafi ddawtj vowsi, em chuwa tifm thaays.	Anh gửi em link tải bản cài đặt với, em chưa tìm thấy.
+Caanf kieerm tra laij quyeefn truy caapj cura tuwngf nguwowfi dungf.	Cần kiểm tra lại quyền truy cập của từng người dùng.
+Quanr trij vieen cos theer thay ddoori caaus hifnh trong trang admin.	Quản trị viên có thể thay đổi cấu hình trong trang admin.
+Nhaan vieen mowis sex dduwowcj huwowsng daanx trong tuaafn ddaauf tieen.	Nhân viên mới sẽ được hướng dẫn trong tuần đầu tiên.
+Tuij em ddax choots xong phuwowng ans thieest kees vowsi khachs hafng.	Tụi em đã chốt xong phương án thiết kế với khách hàng.
+Em sex caajp nhaatj tieesn ddooj leen board mooix sasng.	Em sẽ cập nhật tiến độ lên board mỗi sáng.
+Ddooij kyx thuaatj ddang ddieeuf tra nguyeen nhaan gaay ra suwj coos toois qua.	Đội kỹ thuật đang điều tra nguyên nhân gây ra sự cố tối qua.
+Minhf luwu taif lieeju vaof Google Drive cho deex chia ser.	Mình lưu tài liệu vào Google Drive cho dễ chia sẻ.
+Camr own moij nguwowfi ddax tham gia buoori hopj hoom nay.	Cảm ơn mọi người đã tham gia buổi họp hôm nay.
+Em caanf anh duyeejt ddeef xuaast nayf truwowsc khi guwir leen ban giams ddoosc.	Em cần anh duyệt đề xuất này trước khi gửi lên ban giám đốc.
+Anh muoons ddoori lichj phorng vaans sang chieefu thuws Nawm dduwowcj khoong?	Anh muốn đổi lịch phỏng vấn sang chiều thứ Năm được không?
+Nhaf cung caasp henj giao hafng vaof ddaafu thangs sau.	Nhà cung cấp hẹn giao hàng vào đầu tháng sau.
+Chij vui lofng xacs nhaajn laij ddija chir giao hafng giups em.	Chị vui lòng xác nhận lại địa chỉ giao hàng giúp em.
+Em ddang chuaarn bij tafi lieeuj cho buoori training sangs mai.	Em đang chuẩn bị tài liệu cho buổi training sáng mai.
+Phongf kinh doanh ddax vuwowtj chir tieeu doanh soos thangs nafy.	Phòng kinh doanh đã vượt chỉ tiêu doanh số tháng này.
+Minhf sex hopj laji vaof thuws Saus ddeer choots kees hoachj cuoosi cungf.	Mình sẽ họp lại vào thứ Sáu để chốt kế hoạch cuối cùng.
+Hoom nay em awn truwa vowsi ddoongf nghieejp owr quasn cowm gaafn coong ty.	Hôm nay em ăn trưa với đồng nghiệp ở quán cơm gần công ty.
+Em hay ddi lafm bawngf xe masy vif dduwowfng khoong xa.	Em hay đi làm bằng xe máy vì đường không xa.
+Muwa to quas neen em ddawjt Grab veef nhaf.	Mưa to quá nên em đặt Grab về nhà.
+Con trai em vuwaf ddajt giair nhaast cuoocj thi vex tranh.	Con trai em vừa đạt giải nhất cuộc thi vẽ tranh.
+Toois nay nhaf em cos khasch neen mej naaus nhieefu mons lawsm.	Tối nay nhà em có khách nên mẹ nấu nhiều món lắm.
