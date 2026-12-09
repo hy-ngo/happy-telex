@@ -8,6 +8,7 @@ description = "Portable Telex engine for Happy Telex (no OS calls, no allocation
 [lib]
 name = "happy_telex_core"
 path = "src/lib.rs"
+crate-type = ["lib", "staticlib"]
 
 [[bin]]
 name = "ht"

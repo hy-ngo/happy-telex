@@ -7,6 +7,8 @@
 mod engine;
 pub mod english;
 mod english_data;
+#[allow(unsafe_code)]
+pub mod ffi;
 mod learn;
 pub mod syllable;
 pub mod telex;

@@ -59,3 +59,52 @@ fn typing_path_does_not_allocate() {
     assert_eq!(after, before, "the engine allocated on the typing path");
     assert_eq!(e.learned().len(), 1);
 }
+
+/// The same, through the C interface: events, errors, and the learned-list
+/// calls (the output buffer is made before counting starts).
+#[test]
+fn ffi_typing_path_does_not_allocate() {
+    use happy_telex_core::ffi::*;
+    use happy_telex_core::MAX_LEARNED;
+
+    let e = ht_engine_new();
+    let mut a = HtAction {
+        kind: 0,
+        backspaces: 0,
+        text_len: 0,
+        text: [0; happy_telex_core::MAX_ACTION_BYTES],
+    };
+    let blank = HtLearnedWord {
+        word: [0; HT_MAX_WORD_BYTES],
+        word_len: 0,
+        reading: 0,
+    };
+    let mut list = vec![blank; MAX_LEARNED];
+    let mut n = 0usize;
+    let text = "tooi cos meeting car ngayf neeus reset max@gmail.com bus \u{8}bus \u{8}bus last ";
+    let before = COUNT.with(Cell::get);
+    for c in text.chars() {
+        // SAFETY: `e` is live; `a`, `list` and `n` are valid outputs.
+        unsafe {
+            match c {
+                '\u{8}' => ht_feed_delete(e, &mut a),
+                c if c.is_alphanumeric() => ht_feed_key(e, c as u32, &mut a),
+                c => ht_feed_boundary(e, c as u32, &mut a),
+            };
+            ht_learned_changed(e, list.as_mut_ptr(), MAX_LEARNED, &mut n);
+            ht_learned_get(e, list.as_mut_ptr(), MAX_LEARNED, &mut n);
+            ht_reset(e, &mut a);
+            // Error paths too.
+            ht_feed_key(e, 0xD800, &mut a);
+            ht_feed_key(std::ptr::null_mut(), 'a' as u32, &mut a);
+            ht_learned_load(e, list.as_ptr(), 0, &mut n);
+        }
+    }
+    let after = COUNT.with(Cell::get);
+    // SAFETY: freed once.
+    unsafe { ht_engine_free(e) };
+    assert_eq!(
+        after, before,
+        "the C interface allocated on the typing path"
+    );
+}
