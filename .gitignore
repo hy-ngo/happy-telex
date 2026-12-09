@@ -4,3 +4,4 @@ target/
 *.xcuserstate
 DerivedData/
 __pycache__/
+/target
