@@ -36,7 +36,7 @@ fn gate2_every_non_tie_english_word_is_restored() {
 #[test]
 fn gate3_every_tie_entry_in_three_contexts() {
     let r = gates::gate3_ties();
-    assert_eq!(r.total, 221 * 3);
+    assert_eq!(r.total, 222 * 3);
     assert_gate(&r);
 }
 

@@ -25,7 +25,7 @@ Chij Lan ddax approve ngaan sasch quys nafy chuwa aj?	Chị Lan đã approve ng�
 Em ddang lafm dowr slide, toosi nay em guwir anh review.	Em đang làm dở slide, tối nay em gửi anh review.
 Anh Nam baor mai ddi gawpj khasch hangf owr quaanj Bifnh Thanhj.	Anh Nam bảo mai đi gặp khách hàng ở quận Bình Thạnh.
 Car nhosm caanf thoosng nhaats laji timeline truwowcs khi baso seeps.	Cả nhóm cần thống nhất lại timeline trước khi báo sếp.	known	3c: `seeps` (sếp) has a rare Vietnamese reading, so English wins; type `seefp` or Delete twice to teach it
-Em queen mang laptop neen phair muwowjn mays cura chij Hoa.	Em quên mang laptop nên phải mượn máy của chị Hoa.	known	BUG (validator, P1-03): `quên` is missing from the syllable rules, so queen is never read as Vietnamese
+Em queen mang laptop neen phair muwowjn mays cura chij Hoa.	Em quên mang laptop nên phải mượn máy của chị Hoa.
 Nhowf anh forward email ddos cho em vowis.	Nhờ anh forward email đó cho em với.
 Seeps muoosn xem banr demo vafo sangs thuws Hai.	Sếp muốn xem bản demo vào sáng thứ Hai.	known	3c: `seeps` (sếp) has a rare Vietnamese reading, so English wins; type `seefp` or Delete twice to teach it
 Em ddax caajp nhaatj soos lieeuj doanh thu vafo bangr tisnh rooif.	Em đã cập nhật số liệu doanh thu vào bảng tính rồi.
@@ -78,7 +78,7 @@ Em dungf Python ddeer xuwr lys file duwx lieeju lowns.	Em dùng Python để x�
 Trang web load chaamj do hifnh anhr chuwa dduwowcj nesn.	Trang web load chậm do hình ảnh chưa được nén.
 Hayx kieerm tra log cuar server ddeer timf nguyeen nhaan looxi.	Hãy kiểm tra log của server để tìm nguyên nhân lỗi.
 Minhf caafn refactor laij module thanh toasn cho gonj hown.	Mình cần refactor lại module thanh toán cho gọn hơn.
-Anh vui longf reset password giusp em, em queen maast rooif.	Anh vui lòng reset password giúp em, em quên mất rồi.	known	BUG (validator, P1-03): `quên` is missing from the syllable rules, so queen is never read as Vietnamese
+Anh vui longf reset password giusp em, em queen maast rooif.	Anh vui lòng reset password giúp em, em quên mất rồi.
 Em caif extension mowsi cho trinhf duyeejt nhuwng bij looix.	Em cài extension mới cho trình duyệt nhưng bị lỗi.
 Heej thoosng sex baro trif tuwf muwowif giowf ddeem ddeesn sangs mai.	Hệ thống sẽ bảo trì từ mười giờ đêm đến sáng mai.
 Pull request cuar em ddang chowf anh approve.	Pull request của em đang chờ anh approve.
@@ -164,7 +164,7 @@ Cuoois tuaafn truwowcs tuji em ddi bieern Nha Trang.	Cuối tuần trước tụ
 Hoom nay laf sinh nhaatj cura chij gasi em.	Hôm nay là sinh nhật của chị gái em.
 Mons canh chua mej naaus thowm luwngf car nhaf.	Món canh chua mẹ nấu thơm lừng cả nhà.
 Anh aays chowi ddanf guitar raast hay.	Anh ấy chơi đàn guitar rất hay.
-Em queen mang chifa khoas neen phair ddowji mej veef.	Em quên mang chìa khóa nên phải đợi mẹ về.	known	BUG (validator, P1-03): `quên` is missing from the syllable rules, so queen is never read as Vietnamese
+Em queen mang chifa khoas neen phair ddowji mej veef.	Em quên mang chìa khóa nên phải đợi mẹ về.
 Nhaf em owr taangf bary cuar chung cuw.	Nhà em ở tầng bảy của chung cư.
 Tuaanf sau em sex ddi khasm suwcs khore ddinhj kyf.	Tuần sau em sẽ đi khám sức khỏe định kỳ.
 Trowif lajnh neen moji nguwowif mawjc aos aasm.	Trời lạnh nên mọi người mặc áo ấm.
@@ -280,7 +280,7 @@ Quyeenr sasch nayf raast hay.	Quyển sách này rất hay.
 Hayx cho mifnh bieets neesu cos gif thay ddooir.	Hãy cho mình biết nếu có gì thay đổi.
 Anh aays nosi rawngf sex ddeens muoojn mootj chust.	Anh ấy nói rằng sẽ đến muộn một chút.
 Mooix buoori sangs em ddeefu uoongs moojt ly nuwowcs aasm.	Mỗi buổi sáng em đều uống một ly nước ấm.
-Dduwngf queen mang theo aos muwa.	Đừng quên mang theo áo mưa.	known	BUG (validator, P1-03): `quên` is missing from the syllable rules, so queen is never read as Vietnamese
+Dduwngf queen mang theo aos muwa.	Đừng quên mang theo áo mưa.
 Cais bafn nayf lafm bawngf goox raats chawsc chawns.	Cái bàn này làm bằng gỗ rất chắc chắn.
 Coo aasy hats raast hay trong buooir tieejc.	Cô ấy hát rất hay trong buổi tiệc.
 Trowif sawsp toois roofi, minhf veef thooi.	Trời sắp tối rồi, mình về thôi.

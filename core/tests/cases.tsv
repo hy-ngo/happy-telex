@@ -52,7 +52,7 @@
 2	nguowif	người
 2	thuowr	thuở
 2	nhw	như
-2	tooi queen	tôi quên	known	BUG (validator, P1-03): quên is missing from the syllable rules; fix the validator, then remove `known`
+2	tooi queen	tôi quên
 2	hoaf	hòa
 2	thuyr	thủy
 2	khoer	khỏe

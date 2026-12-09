@@ -327,7 +327,7 @@ pub fn gate2_english() -> GateResult {
 /// context the table default (rare words: English).
 pub fn gate3_ties() -> GateResult {
     let mut r = GateResult {
-        name: "Gate 3  Tie table (221 entries x 3 contexts)",
+        name: "Gate 3  Tie table (222 entries x 3 contexts)",
         ..Default::default()
     };
     for w in tie_words() {
