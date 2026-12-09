@@ -94,6 +94,13 @@ Rejected: requiring `uwow`, which nobody types.
 - Each output letter keeps the case of the key that created it; modifier and tone keys do not change case (`VIEETJ` gives VIỆT, `Vieetj` gives Việt).
 - A word holds at most 32 keys; longer words are reported as overflow.
 
+## D26. Syllable validator and its reference list
+- A syllable is valid when it is a known onset plus a known rhyme that the spelling rules allow together (`k gh ngh` only before `e ê i y`; `c g ng` never before them; `qu` and `gi` take the next vowel; `iê` is written `yê` with no onset), with at most one tone, only sắc or nặng after a final `c ch p t`, and the tone where classic or modern placement puts it (both `hòa` and `hoà` are accepted, as D22 requires). `p` is accepted as an onset for loanwords (`pin`).
+- "Can still become a syllable" (early restore) ignores tones and lets a plain letter match the marked letters Telex can still make from it (`a` to ă or â, `o` to ô or ơ, `e` to ê, `u` to ư, a starting `d` to đ), because those keys may still come later (`nguoi` can still become người). Every prefix of a valid syllable passes.
+- Reference list: no Vietnamese syllable list with a clearly MIT-compatible license was found (the lists on GitHub carry no license; Hunspell vi_VN is GPL; `wordfreq` data is CC BY-SA). The list is therefore generated from the spelling rules by `tools/syllables/generate.py`, written for this project (MIT), and encoded differently from the Rust validator so the two cross-check each other. It holds every spellable syllable (about 16,500), more than the about 7,000 in real use. A hand-written list of about 1,400 real syllables in `core/tests/syllables.rs` checks the rules against real words independently.
+- The widely written variants `khuyếch` (rhyme `uyêch`) and `qu` + `i` rhymes (`quít`, `quìn`, alongside `quýt`) are accepted, so early restore never undoes them.
+Rejected: committing an unlicensed or share-alike list. Cost: the validator also accepts spellable syllables nobody uses (`uýa`, `gieng`); real-usage filtering, if needed, belongs to the tie table (P1-05).
+
 ## D27. English dictionary source and the `ass` / `ddc` cases
 Source: SCOWL (Spell Checker Oriented Word Lists) by Kevin Atkinson, http://wordlist.aspell.net/, with the per-level files taken unchanged from the npm package `wordlist-english` 1.2.1 (MIT). License: SCOWL's own MIT-like permission notice ("permission to use, copy, modify, distribute and sell these word lists ... for any purpose ... without fee, provided that the copyright notice appears in all copies"). The levels used (10, 20, 35, 40) come from public-domain lists (Moby Words II, Brian Kelk's UK wordlist, 12Dicts) and the 1990 Census names are not included at these levels; attribution is required, so the notice is in `NOTICE`. Levels above 40 are not used because they add the UKACD list, which has an extra verbatim-notice condition.
 The SCOWL level is the frequency bucket (1 most common to 4). About 45,000 words, lowercase a-z only, plus about 250 original developer terms (`tools/english/dev_terms.txt`, bucket 1).
@@ -105,4 +112,4 @@ Deliberate entries (rules 4b and 4c):
 Lookup is allocation-free: one sorted blob per word length (binary search), the query is lowercased in a 32-byte stack buffer, and prefix lookup checks each longer length. Linked into a binary it adds about 404 KB.
 
 ## Open questions
-- Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: still open; some frequency datasets are CC BY-SA. Resolve before shipping data.
+- Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26.

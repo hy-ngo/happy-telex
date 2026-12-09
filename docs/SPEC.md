@@ -38,7 +38,7 @@ Standard Telex, with these choices (D22 to D25):
 
 ## 3. Built-in data (compiled into the app, no files read while typing)
 
-1. **Vietnamese syllable validator.** Rule-based (valid onsets, rhymes, tone/final-consonant combinations), checked against a list of about 7,000 real syllables.
+1. **Vietnamese syllable validator.** Rule-based (valid onsets, rhymes, tone/final-consonant combinations; classic and modern tone placement both accepted), checked against a list of every spellable syllable generated from the rules (about 16,500) and a hand-written list of real syllables (D26).
 2. **English dictionary.** About 40,000 words with frequency, plus about 250 developer terms (`var`, `git`, `null`). The word `ass` is deliberately not in it (rule 4b), and `ddc` is not English (rule 4c); see D27.
 3. **Tie table.** Generated once from frequency data: every English word whose spelling is a valid Telex typing (adjacent doubles, tone key anywhere after the vowel) of a real Vietnamese syllable. Each entry is marked "Vietnamese rare" (English wins) or "both common" (context decides) and carries a default reading. Measured size: about 380 entries within the top 40,000 English words, of which about 150 are "both common". Those make up about 2% of English words in everyday text.
 

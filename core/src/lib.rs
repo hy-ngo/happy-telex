@@ -6,6 +6,7 @@
 
 pub mod english;
 mod english_data;
+pub mod syllable;
 pub mod telex;
 
 /// Maximum number of bytes of replacement text in one action.
