@@ -137,13 +137,29 @@ fn toggle_only_right_after_the_boundary() {
 }
 
 #[test]
-fn no_toggle_after_enter_or_tab() {
-    for b in ['\n', '\r', '\t'] {
-        let mut e = Engine::new();
-        let mut out = String::new();
-        feed(&mut e, &mut out, "xem list");
-        e.feed_boundary(b);
-        assert_eq!(e.feed_delete(), Action::PassThrough, "{b:?}");
+fn toggle_works_after_enter_and_tab() {
+    // SPEC section 4: the toggle follows any boundary. In an app that sends
+    // on Enter the text may already be gone (SPEC section 5, known limit).
+    check(&[
+        ("last\n\u{8}", "lát\n"),
+        ("last\t\u{8}", "lát\t"),
+        ("xem list\r\u{8}", "xem lít\r"),
+        ("tooi car\n\u{8}", "tôi car\n"),
+        // A second Delete removes the Enter or Tab.
+        ("last\n\u{8}\u{8}", "lát"),
+        ("last\t\u{8}\u{8}", "lát"),
+    ]);
+    // The boundary key is typed again after the switched word.
+    let mut e = Engine::new();
+    let mut out = String::new();
+    feed(&mut e, &mut out, "last");
+    e.feed_boundary('\n');
+    match e.feed_delete() {
+        Action::Replace { backspaces, text } => {
+            assert_eq!(backspaces, 4);
+            assert_eq!(text.as_str(), "át\n");
+        }
+        other => panic!("{other:?}"),
     }
 }
 

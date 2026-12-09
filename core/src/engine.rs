@@ -203,10 +203,10 @@ impl Engine {
                 Mode::TelexNoDecide | Mode::Literal | Mode::Untracked => {}
             }
         }
+        // Offered after every boundary, Enter and Tab included (SPEC
+        // section 4; owner decision on P1-07).
         if let Some((shows_raw, learnable)) = toggle {
-            if offers_toggle(b) {
-                self.toggle = self.make_toggle(b, shows_raw, learnable);
-            }
+            self.toggle = self.make_toggle(b, shows_raw, learnable);
         }
         self.word.clear();
         self.mode = Mode::Telex;
@@ -625,13 +625,6 @@ fn is_sentence_punctuation(b: char) -> bool {
         b,
         '.' | ',' | ';' | ':' | '!' | '?' | ')' | ']' | '}' | '"' | '”' | '…'
     )
-}
-
-/// Boundaries after which Delete may toggle the last word (D32). Not after
-/// Enter, which may already have sent the text, nor after Tab, which may
-/// have moved the cursor to another field.
-fn offers_toggle(b: char) -> bool {
-    !matches!(b, '\n' | '\r' | '\t')
 }
 
 /// Boundaries that end a sentence and clear the context (D30).
