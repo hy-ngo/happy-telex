@@ -1,0 +1,16 @@
+[package]
+name = "happy_telex_core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Portable Telex engine for Happy Telex (no OS calls, no allocation on the typing path)"
+
+[lib]
+name = "happy_telex_core"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ht"
+path = "src/bin/ht.rs"
+
+[dependencies]
