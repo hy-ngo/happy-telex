@@ -8,6 +8,8 @@ pub mod english;
 mod english_data;
 pub mod syllable;
 pub mod telex;
+pub mod tie;
+mod tie_data;
 
 /// Maximum number of bytes of replacement text in one action.
 pub const MAX_ACTION_BYTES: usize = 64;

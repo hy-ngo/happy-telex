@@ -261,3 +261,20 @@ and Australian word list.  It is under the following copyright:
   LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
   OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
   SUCH DAMAGE.
+
+=== Tie table (core/src/tie_data.rs, data/tie_table.csv) ===
+
+The frequencies in these two files are derived from wordfreq 3.1.1 (build time
+only; wordfreq is not distributed with Happy Telex), https://github.com/rspeer/wordfreq
+by Robyn Speer (Elia Robyn Lake), Apache-2.0 code. wordfreq includes data files
+that may be redistributed under the Creative Commons Attribution-ShareAlike 4.0
+license (https://creativecommons.org/licenses/by-sa/4.0/). The two files above
+are therefore licensed CC BY-SA 4.0, and are marked as such in their headers.
+The rest of Happy Telex, including the generator tools/ties/build_ties.py, is MIT.
+
+wordfreq's data comes from Google Books Ngrams (http://books.google.com/ngrams),
+the Leeds Internet Corpus, Wikipedia, ParaCrawl, OPUS OpenSubtitles 2018
+(http://opus.nlpl.eu/OpenSubtitles.php, originating from OpenSubtitles) and
+other sources listed in the wordfreq README. Suggested citation: Robyn Speer.
+(2022). rspeer/wordfreq: v3.0 (v3.0.2). Zenodo. https://doi.org/10.5281/zenodo.7199437
+
