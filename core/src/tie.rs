@@ -8,8 +8,8 @@
 //!
 //! An English word whose output is a valid syllable but which is NOT in the
 //! table (zero Vietnamese frequency, or a split double) behaves like
-//! "Vietnamese rare": English wins. This is not wired into the decision rules
-//! yet (P1-07).
+//! "Vietnamese rare": English wins. This is applied
+//! by the decision engine (`engine.rs`, rule 3c).
 //!
 //! Lookup is case-insensitive, allocation-free and binary-searched.
 

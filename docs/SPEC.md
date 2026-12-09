@@ -2,7 +2,7 @@
 
 Single-mode Vietnamese Telex with English auto-correction.
 
-Version 0.5, 2026-12-09. Status: design agreed, not yet built. The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
+Version 0.6, 2026-12-09. Status: design agreed, not yet built. The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Goal
 
@@ -46,10 +46,13 @@ Standard Telex, with these choices (D22 to D25):
 
 Evaluated when a boundary key arrives. First matching rule wins.
 
-**Rule 0. Do not touch.** Skip the word entirely if any of these hold:
-- The word was not typed continuously (see section 6, buffer safety).
-- It contains a digit, or two or more capital letters (acronyms).
-- It follows `.` `_` `-` `/` `@` `(` with no space (code, paths, URLs, emails).
+**Rule 0. Do not touch.** Skip the word entirely if any of these hold (D30):
+- The word was not typed continuously (see section 6, buffer safety). The engine forgets a word on reset and never deletes text it did not show for the current word.
+- It contains a digit: from the digit on, the word is shown exactly as typed (`test1`).
+- It has two or more capital letters (acronyms): the Telex output stays (`VIEETJ` gives VIỆT), with no early restore and no decision.
+- It follows `.` `_` `-` `/` `@` `(` with no space (code, paths, URLs, emails): no Telex at all (`file.docx`).
+
+Words skipped by rule 0 are not context for later words.
 
 **Rule 1. Telex changed nothing.** Output equals raw keys (`the`, `man`, `to`). Leave it.
 
@@ -58,7 +61,7 @@ Evaluated when a boundary key arrives. First matching rule wins.
 **Rule 3. Tie word.** Checked in this order:
 
 - 3a. **Split doubles and double tone keys are English.** Vietnamese is accepted only when doubled keys are adjacent (`dd`, `aa`, `ee`, `oo`, `aw`, `ow`, `uw`) and only one tone key acts. If the raw keys spell an English word and reach the syllable through a split double or through two or more tone keys, restore English with no context check: `reset`, `there`, `these`, `did`, `theme`, `cars`, `bars`, `hurts`, `arms`. Vietnamese is typed `reets`, `theer`, `thees`, `ddi`, `theem`, `cas`. The position of the tone key is NOT restricted: `last` and `lats` are both valid typings of lát, so `last` and `lost` are ordinary tie words handled below.
-- 3b. **Boundary.** If the boundary is not whitespace or sentence punctuation (for example `@` in `max@gmail.com`): restore raw keys.
+- 3b. **Boundary.** If the boundary is not whitespace or sentence punctuation (`. , ; : ! ? ) ] } "`), for example `@` in `max@gmail.com` or `'` in `car's`: restore raw keys.
 - 3c. **Rare Vietnamese reading.** If the tie table marks the Vietnamese syllable as rare, or the word is not in the table at all (`test`/tét, `post`/pót, `mix`/mĩ, `list`/lít, `box`/bõ, `tax`/tã, `bus`/bú, `is`/í, `has`/há) and the user has not taught the app otherwise: restore English, even after a Vietnamese word.
 - 3d. **Both readings common** (`last`/lát, `lost`/lót, `max`/mã, `car`/cả, `gif`/gì, `been`/bên, `its`/ít): look back, within the current sentence, at the nearest certain words:
 
@@ -68,7 +71,7 @@ Evaluated when a boundary key arrives. First matching rule wins.
 | Two English in a row | Restore English |
 | One English, or none (start of sentence) | The word's default |
 
-Tie words never count as evidence for later words, so one wrong call cannot spread. Each word's default comes from the tie table (the more frequent reading; for example `last`, `this`, `as` default to English, `car`, `been`, `its` default to Vietnamese) unless the user has taught the app otherwise.
+Tie words never count as evidence for later words, so one wrong call cannot spread. This includes words Telex did not change that are valid syllables (`the`, `con`): they read the same in both languages (D30). The context is cleared at `. ! ?`, `…`, Enter and on reset, not at a comma. Each word's default comes from the tie table (the more frequent reading; for example `last`, `this`, `as` default to English, `car`, `been`, `its` default to Vietnamese) unless the user has taught the app otherwise.
 
 **Delete toggle.** After the app has decided a word at a boundary, pressing Delete (the Backspace key on a Mac keyboard) immediately switches that word to its other form and removes nothing: `l a s t <space>` shows "last ", Delete makes it "lát ". It works in both directions and for any word the app decided (tie words and restored words). Only the last word, only immediately after the boundary. A second Delete right after is a normal delete.
 
@@ -80,7 +83,7 @@ Tie words never count as evidence for later words, so one wrong call cannot spre
 - 4c. Output has a Vietnamese-only letter (đ ă â ê ô ơ ư) and at most one vowel group (`đc`, `đk`, a mistyped `người`): keep the output. This protects abbreviations and Vietnamese typos.
 - 4d. Anything else (names and unknown foreign words such as `Wilson`, `Jeff`): restore raw keys.
 
-**Early restore (mid-word).** While a word is being typed, as soon as the output can no longer grow into any valid syllable and rule 4c does not apply, restore the raw keys immediately and pass the rest of the word through untouched. This makes most English words correct before any boundary, which matters when a message is sent by mouse click or Cmd+Enter.
+**Early restore (mid-word).** While a word is being typed, as soon as the output can no longer grow into any valid syllable and rule 4c does not apply, restore the raw keys immediately and pass the rest of the word through untouched. A word in which a doubled key cancelled a mark (`ass`, `off`) is not restored early; rules 4a and 4b decide it at the boundary (D30). Delete inside a word removes one letter and keeps Telex working; after an early restore it brings the Telex output back if the rest can still become a syllable (`vieetk`, Delete, gives viêt). This makes most English words correct before any boundary, which matters when a message is sent by mouse click or Cmd+Enter.
 
 ## 5. Known limits (accepted for v1)
 
