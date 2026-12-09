@@ -4,6 +4,8 @@
 //! typing path (SPEC section 7). For that reason [`Action`] carries its text in
 //! a fixed-capacity inline buffer ([`ActionText`]) instead of a `String`.
 
+pub mod english;
+mod english_data;
 pub mod syllable;
 pub mod telex;
 
