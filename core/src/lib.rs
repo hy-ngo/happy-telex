@@ -4,6 +4,7 @@
 //! typing path (SPEC section 7). For that reason [`Action`] carries its text in
 //! a fixed-capacity inline buffer ([`ActionText`]) instead of a `String`.
 
+pub mod syllable;
 pub mod telex;
 
 /// Maximum number of bytes of replacement text in one action.
