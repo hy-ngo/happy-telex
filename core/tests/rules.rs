@@ -1,0 +1,408 @@
+//! Rule-tagged cases for the decision engine (SPEC section 4, issue P1-06).
+//! Each line is raw keys; the end of the line acts as Enter.
+
+use happy_telex_core::{apply_action, run_line, Action, Engine};
+
+fn check(cases: &[(&str, &str)]) {
+    let mut failures = Vec::new();
+    for &(keys, want) in cases {
+        let got = run_line(keys);
+        if got != want {
+            failures.push(format!("{keys:?}: got {got:?}, want {want:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "\n{}", failures.join("\n"));
+}
+
+// ----- design review cases (issue P1-06 acceptance) ------------------------
+
+#[test]
+fn design_review_cases() {
+    check(&[
+        ("tooi cos meeting", "tôi có meeting"),
+        ("ddc", "đc"),
+        ("ass", "as"),
+        ("off", "off"),
+        ("max@gmail.com", "max@gmail.com"),
+        ("Jeff Wilson car ngayf", "Jeff Wilson cả ngày"),
+        ("nguwoif", "ngừoi"),
+        (
+            "neeus muoons reset ddieenj thoaij",
+            "nếu muốn reset điện thoại",
+        ),
+        ("ddi bus", "đi bus"),
+        ("xem test", "xem test"),
+        ("last", "last"),
+        ("Last time", "Last time"),
+        ("ddi last", "đi lát"),
+        ("with your last", "with your last"),
+        ("it is there", "it is there"),
+    ]);
+}
+
+// ----- rule 0: do not touch ------------------------------------------------
+
+#[test]
+fn rule0_digits() {
+    // The word is shown exactly as typed once a digit arrives.
+    check(&[
+        ("test1", "test1"),
+        ("mp3", "mp3"),
+        ("base64", "base64"),
+        ("2024", "2024"),
+        ("h2o", "h2o"),
+    ]);
+}
+
+#[test]
+fn rule0_two_capitals_keep_telex_and_decide_nothing() {
+    check(&[
+        ("VIEETJ NAM", "VIỆT NAM"),
+        ("TOOI", "TÔI"),
+        // Spec-literal cost: an all-caps English word is not restored.
+        ("MEETING", "MÊTING"),
+    ]);
+}
+
+#[test]
+fn rule0_after_glue_characters() {
+    check(&[
+        ("file.docx", "file.docx"),
+        ("my_var", "my_var"),
+        ("a-res", "a-res"),
+        ("src/test", "src/test"),
+        ("max@gmail.com", "max@gmail.com"),
+        ("foo(bar)", "foo(bar)"),
+        // A space after the glue character makes the next word normal.
+        ("tooi. Ddi", "tôi. Đi"),
+    ]);
+}
+
+// ----- rule 1 and 2 --------------------------------------------------------
+
+#[test]
+fn rule1_telex_changed_nothing() {
+    check(&[
+        ("the man to", "the man to"),
+        ("xin chao", "xin chao"),
+        ("hello, world!", "hello, world!"),
+    ]);
+}
+
+#[test]
+fn rule2_valid_syllable_not_english() {
+    check(&[
+        ("treen", "trên"),
+        ("dduowcj", "được"),
+        ("Vieetj Nam", "Việt Nam"),
+        ("nguowif", "người"),
+        ("thuowr", "thuở"),
+        ("nhw", "như"),
+    ]);
+}
+
+// ----- rule 3: tie words ---------------------------------------------------
+
+#[test]
+fn rule3a_split_doubles_and_two_tone_keys_are_english() {
+    // Even right after a certain Vietnamese word.
+    check(&[
+        ("tooi reset", "tôi reset"),
+        ("tooi there", "tôi there"),
+        ("tooi these", "tôi these"),
+        ("tooi did", "tôi did"),
+        ("tooi theme", "tôi theme"),
+        ("tooi cars", "tôi cars"),
+        ("tooi hurts", "tôi hurts"),
+        // The standard typings stay Vietnamese.
+        ("reets", "rết"),
+        ("theer", "thể"),
+        ("ddi", "đi"),
+        ("cas", "cá"),
+    ]);
+}
+
+#[test]
+fn rule3b_non_space_boundary_restores() {
+    check(&[
+        ("max@", "max@"),
+        ("tooi car/", "tôi car/"),
+        ("car's", "car's"),
+        // Whitespace and sentence punctuation let context decide.
+        ("tooi car.", "tôi cả."),
+        ("tooi car, ok", "tôi cả, ok"),
+    ]);
+}
+
+#[test]
+fn rule3c_rare_vietnamese_reading_is_english_even_after_vietnamese() {
+    check(&[
+        ("xem test", "xem test"),
+        ("xem post", "xem post"),
+        ("xem mix", "xem mix"),
+        ("xem list", "xem list"),
+        ("xem box", "xem box"),
+        ("ddi bus", "đi bus"),
+        ("tooi is", "tôi is"),
+        ("tooi has", "tôi has"),
+    ]);
+}
+
+#[test]
+fn rule3d_context_table() {
+    check(&[
+        // Nearest certain word Vietnamese: keep Vietnamese.
+        ("ddi last", "đi lát"),
+        ("tooi this", "tôi thí"),
+        ("gias max", "giá mã"),
+        // Two certain English words in a row: English.
+        ("with you car", "with you car"),
+        ("with your been", "with your been"),
+        // One English word: the default.
+        ("ddi with car", "đi with cả"),
+        ("ddi with last", "đi with last"),
+        // No context: the default.
+        ("car", "cả"),
+        ("been", "bên"),
+        ("its", "ít"),
+        ("last", "last"),
+        ("this", "this"),
+        ("as", "as"),
+    ]);
+}
+
+#[test]
+fn rule3d_tie_words_are_not_evidence() {
+    // `car` (kept as cả) must not make `last` Vietnamese.
+    check(&[("car last", "cả last")]);
+    // `this` (restored) must not count as English evidence for `car`.
+    check(&[("with this car", "with this cả")]);
+}
+
+#[test]
+fn rule3d_unchanged_english_words_are_evidence() {
+    // Owner decision (D31): `I` and `a` count as English, so `need` is not
+    // alone. A single English noun still leaves `car` to its default (D9).
+    check(&[
+        ("I need a car", "I need a car"),
+        ("give me the car", "give me the car"),
+        ("meeting car ngayf", "meeting cả ngày"),
+        ("tooi cos meeting car ngayf", "tôi có meeting cả ngày"),
+    ]);
+}
+
+#[test]
+fn rule3d_everyday_vietnamese_words_are_not_english_evidence() {
+    // `con` and `hay` are English words too, but count for neither language.
+    check(&[
+        ("con hay car", "con hay cả"),
+        ("em ddi to car", "em đi to cả"),
+    ]);
+}
+
+#[test]
+fn rule3d_names_are_not_evidence() {
+    check(&[("Jeff Wilson car", "Jeff Wilson cả")]);
+}
+
+#[test]
+fn context_resets_at_sentence_end_but_not_at_comma() {
+    check(&[
+        ("ddi. last", "đi. last"),
+        ("ddi! last", "đi! last"),
+        ("ddi, last", "đi, lát"),
+    ]);
+}
+
+#[test]
+fn context_resets_on_reset() {
+    let mut e = Engine::new();
+    let mut out = String::new();
+    type_keys(&mut e, &mut out, "ddi ");
+    e.reset();
+    out.clear();
+    type_keys(&mut e, &mut out, "last ");
+    assert_eq!(out, "last ");
+}
+
+// ----- rule 4: not a valid syllable ----------------------------------------
+
+#[test]
+fn rule4a_english_words_restore() {
+    check(&[
+        ("meeting", "meeting"),
+        ("for", "for"),
+        ("with", "with"),
+        ("off", "off"),
+        ("tooi cos meeting car ngayf", "tôi có meeting cả ngày"),
+    ]);
+}
+
+#[test]
+fn rule4b_doubled_tone_key_escape() {
+    check(&[("ass", "as"), ("Ass", "As"), ("tooi ass", "tôi as")]);
+}
+
+#[test]
+fn rule4c_vietnamese_fragments_are_kept() {
+    check(&[("ddc", "đc"), ("ddk", "đk"), ("nguwoif", "ngừoi")]);
+}
+
+#[test]
+fn rule4d_names_and_unknown_words_restore() {
+    check(&[
+        ("Jeff", "Jeff"),
+        ("Wilson", "Wilson"),
+        ("Nguyeenx", "Nguyễn"),
+    ]);
+}
+
+// ----- early restore -------------------------------------------------------
+
+#[test]
+fn early_restore_happens_before_the_boundary() {
+    let mut e = Engine::new();
+    let mut out = String::new();
+    type_keys(&mut e, &mut out, "meeti");
+    assert_eq!(out, "meeti");
+    type_keys(&mut e, &mut out, "ng");
+    assert_eq!(out, "meeting");
+}
+
+#[test]
+fn early_restore_spares_escapes_and_fragments() {
+    let mut e = Engine::new();
+    let mut out = String::new();
+    type_keys(&mut e, &mut out, "ass");
+    assert_eq!(out, "as");
+    let mut e = Engine::new();
+    let mut out = String::new();
+    type_keys(&mut e, &mut out, "ddc");
+    assert_eq!(out, "đc");
+}
+
+// ----- delete mid-word -----------------------------------------------------
+
+#[test]
+fn delete_mid_word_keeps_telex_working() {
+    check(&[
+        ("vieet\u{8}tj", "việt"),
+        ("lats\u{8}\u{8}am", "lam"),
+        ("ddi\u{8}a", "đa"),
+        // A typo that caused an early restore can be fixed.
+        ("vieetk\u{8}j", "việt"),
+        ("meeting\u{8}\u{8}\u{8}", "meet"),
+    ]);
+}
+
+// ----- composed letters and backspace counts --------------------------------
+
+#[test]
+fn backspaces_count_visible_letters() {
+    let mut e = Engine::new();
+    let mut out = String::new();
+    // ư ơ and the tone are single precomposed letters on screen.
+    type_keys(&mut e, &mut out, "dduowcj");
+    assert_eq!(out, "được");
+    assert_eq!(out.chars().count(), 4);
+}
+
+#[test]
+fn boundary_correction_comes_before_the_boundary_key() {
+    let mut e = Engine::new();
+    for c in "max".chars() {
+        e.feed_key(c);
+    }
+    match e.feed_boundary('@') {
+        Action::ReplaceThenPass { backspaces, text } => {
+            assert_eq!(backspaces, 1);
+            assert_eq!(text.as_str(), "ax");
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+// ----- long words ----------------------------------------------------------
+
+#[test]
+fn long_words_never_corrupt_text() {
+    let long = "abcdefghijklmnopqrstuvwxyzabcdefghijklmn";
+    assert_eq!(run_line(long), long);
+    let long_vi = "ddddaaaaeeeeoooouwuwuwowowawawddeeaaoooo";
+    let got = run_line(long_vi);
+    assert!(!got.is_empty());
+    // 32 keys of the widest letters still fit in one action.
+    let thirty_two = "aw".repeat(16);
+    let _ = run_line(&thirty_two);
+}
+
+// ----- safety: never backspace into text the engine did not type ----------
+
+#[test]
+fn never_deletes_text_it_did_not_type() {
+    // Deterministic pseudo-random key streams over letters that drive Telex,
+    // spaces, punctuation, Delete and resets.
+    const KEYS: &[u8] = b"aaeeoowwdsfrxjzuinthcmgAEODW  .,@-\x08\x08!";
+    let mut seed: u32 = 0x1234_5678;
+    for _ in 0..3000 {
+        let mut e = Engine::new();
+        let mut out: Vec<char> = "PREFIX ".chars().collect();
+        // Characters at or after `floor` were typed by the engine for the
+        // current word; nothing before it may be removed by an action.
+        let mut floor = out.len();
+        for _ in 0..40 {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            let k = KEYS[(seed >> 16) as usize % KEYS.len()] as char;
+            if (seed >> 8).is_multiple_of(97) {
+                e.reset();
+                floor = out.len();
+                continue;
+            }
+            let (action, key) = if k == '\u{8}' {
+                (e.feed_delete(), None)
+            } else if k.is_alphanumeric() {
+                (e.feed_key(k), Some(k))
+            } else {
+                (e.feed_boundary(k), Some(k))
+            };
+            match action {
+                Action::PassThrough => match key {
+                    Some(c) => out.push(c),
+                    // The user's own Delete may remove anything.
+                    None => {
+                        out.pop();
+                    }
+                },
+                Action::Replace { backspaces, text }
+                | Action::ReplaceThenPass { backspaces, text } => {
+                    assert!(
+                        out.len() - backspaces >= floor,
+                        "action reaches before the word: {action:?}"
+                    );
+                    out.truncate(out.len() - backspaces);
+                    out.extend(text.as_str().chars());
+                    if matches!(action, Action::ReplaceThenPass { .. }) {
+                        out.extend(key);
+                    }
+                }
+            }
+            if key.is_some_and(|c| !c.is_alphanumeric()) {
+                floor = out.len();
+            }
+            if key.is_none() && out.len() < floor {
+                floor = out.len();
+            }
+        }
+    }
+}
+
+fn type_keys(e: &mut Engine, out: &mut String, keys: &str) {
+    for c in keys.chars() {
+        let action = if c.is_alphanumeric() {
+            e.feed_key(c)
+        } else {
+            e.feed_boundary(c)
+        };
+        apply_action(out, action, Some(c));
+    }
+}

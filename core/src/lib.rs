@@ -4,6 +4,7 @@
 //! typing path (SPEC section 7). For that reason [`Action`] carries its text in
 //! a fixed-capacity inline buffer ([`ActionText`]) instead of a `String`.
 
+mod engine;
 pub mod english;
 mod english_data;
 pub mod syllable;
@@ -11,8 +12,12 @@ pub mod telex;
 pub mod tie;
 mod tie_data;
 
-/// Maximum number of bytes of replacement text in one action.
-pub const MAX_ACTION_BYTES: usize = 64;
+pub use engine::Engine;
+
+/// Maximum number of bytes of replacement text in one action. A word holds at
+/// most 32 keys and one letter takes at most 4 bytes in UTF-8, so a whole word
+/// always fits (D29).
+pub const MAX_ACTION_BYTES: usize = 128;
 
 /// Fixed-capacity inline UTF-8 text. Copyable, never allocates.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -78,38 +83,13 @@ impl Default for ActionText {
 pub enum Action {
     /// Let the key through unchanged.
     PassThrough,
-    /// Delete `backspaces` characters, then type `text`.
+    /// Delete `backspaces` characters, then type `text`. The key itself is
+    /// swallowed (its effect is part of `text`).
     Replace { backspaces: usize, text: ActionText },
-}
-
-/// The engine. No logic yet: every event passes through.
-#[derive(Default, Debug)]
-pub struct Engine {}
-
-impl Engine {
-    pub fn new() -> Self {
-        Engine {}
-    }
-
-    /// A non-boundary key was typed.
-    pub fn feed_key(&mut self, _c: char) -> Action {
-        Action::PassThrough
-    }
-
-    /// A boundary key (space, punctuation, Enter) was typed.
-    pub fn feed_boundary(&mut self, _c: char) -> Action {
-        Action::PassThrough
-    }
-
-    /// The Delete (backspace) key was pressed.
-    pub fn feed_delete(&mut self) -> Action {
-        Action::PassThrough
-    }
-
-    /// Clear the word buffer (mouse click, shortcut, focus change, ...).
-    pub fn reset(&mut self) -> Action {
-        Action::PassThrough
-    }
+    /// Delete `backspaces` characters, type `text`, then let the key through.
+    /// Used for boundary keys: the correction must reach the app before the
+    /// boundary key (SPEC section 6, rule 2).
+    ReplaceThenPass { backspaces: usize, text: ActionText },
 }
 
 /// Applies an action to an output buffer, as a platform shell would.
@@ -127,16 +107,35 @@ pub fn apply_action(out: &mut String, action: Action, key: Option<char>) {
             }
             out.push_str(text.as_str());
         }
+        Action::ReplaceThenPass { backspaces, text } => {
+            for _ in 0..backspaces {
+                out.pop();
+            }
+            out.push_str(text.as_str());
+            if let Some(c) = key {
+                out.push(c);
+            }
+        }
     }
 }
 
 /// Runs one line of raw keys through a fresh engine and returns the text.
-/// Boundary keys are space and ASCII punctuation (other than letters/digits).
+/// Letters and digits are keys; every other character is a boundary, except
+/// U+0008 (backspace), which is fed as the Delete key. The end of the line
+/// is fed as Enter (a boundary), so the last word is decided too.
 /// Used by the `ht` command-line runner. Not part of the typing path.
 pub fn run_line(line: &str) -> String {
     let mut engine = Engine::new();
     let mut out = String::new();
     for c in line.chars() {
+        if c == '\u{8}' {
+            let action = engine.feed_delete();
+            apply_action(&mut out, action, None);
+            if action == Action::PassThrough {
+                out.pop();
+            }
+            continue;
+        }
         let action = if c.is_alphanumeric() {
             engine.feed_key(c)
         } else {
@@ -144,6 +143,8 @@ pub fn run_line(line: &str) -> String {
         };
         apply_action(&mut out, action, Some(c));
     }
+    let action = engine.feed_boundary('\n');
+    apply_action(&mut out, action, None);
     out
 }
 
