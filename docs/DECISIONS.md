@@ -74,6 +74,25 @@ MIT license. The app reads every keystroke, so readable source is the answer to 
 ## D21. Name and identity
 The app is named Happy Telex. The menu bar shows the Happy mark as a single-colour template image; the app icon uses the sky-blue favicon. Source artwork is in `assets/logo/`.
 
+## D22. Classic tone placement
+In an open two-vowel group the tone goes on the first vowel: `hoaf` gives hòa, `thuyr` gives thủy, `khoer` gives khỏe. With a final consonant it goes on the second (`hoanf` gives hoàn); a vowel with a mark always takes it (ươ takes it on ơ); three vowels take it in the middle (khoái). Reason: this is the default of the most widely used Vietnamese keyboard and what most people write in chat and news text. The placement lives in one function, so switching to modern placement (hoà, thuý) later is a small change. The syllable validator must accept both placements, since text written by others uses either.
+Rejected: modern placement as the default.
+
+## D23. Standalone `w` gives ư
+A `w` with no vowel before it in the word types ư: `w` gives ư, `wf` gives ừ, `nhw` gives như. `ww` gives a plain `w`. A `w` after a vowel it cannot change (`new`) is a plain `w`. Reason: ừ and như are very common in chat, and the English words this turns into non-syllables (`with` gives ưith) are restored by rule 4a anyway; the validator issue (P1-03) already lists `ưith` as an expected output.
+Rejected: `w` always literal unless it follows a, o or u.
+
+## D24. `uo` shorthand for ươ
+One `w` after `uo` gives ươ: `dduowcj` gives được, `nguowif` gives người, `truowngf` gives trường. `uwow` also works. While the pair ends the word it stays uơ, so `thuowr` gives thuở and `huow` gives huơ; as soon as any letter follows, it becomes ươ. After `qu` the u is part of the onset (`quow` gives quơ). This is a standard typing (the `w` is next to the `o`).
+Rejected: requiring `uwow`, which nobody types.
+
+## D25. Telex transformer details
+- `dd` changes only a `d` at the start of the word (đ is only an onset), so `add` stays `add` while `did` gives đi through a split double.
+- A mark key (`aa`, `ee`, `oo`, `w`, `dd`) acts on the last vowel group even with letters in between (`theme` gives thêm). Such a mark is a split double (D6) and the word is flagged as not a standard typing. A tone key between the vowel and its doubled key also splits it (`asa` gives ấ, split), because the doubled keys are not adjacent.
+- Pressing a mark key again cancels the mark and types the key (`ass` gives `as`, `off` gives `of`, `aaa` gives `aa`, `ddd` gives `dd`). After such a cancel the rest of the word is typed literally, so the user's escape is never undone by a later key.
+- `z` removes the tone; with no tone it is a plain `z`. Tone keys with no vowel before them are plain letters (`xin`, `tra`).
+- Each output letter keeps the case of the key that created it; modifier and tone keys do not change case (`VIEETJ` gives VIỆT, `Vieetj` gives Việt).
+- A word holds at most 32 keys; longer words are reported as overflow.
+
 ## Open questions
 - Licenses of the word lists (English frequency list, Vietnamese syllable list) must be compatible with MIT distribution. Some frequency datasets are CC BY-SA. Resolve before shipping data.
-- Exact Telex details where engines differ (standalone `w`, `uo` shorthand for ươ, modern or classic tone placement).

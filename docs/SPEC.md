@@ -2,7 +2,7 @@
 
 Single-mode Vietnamese Telex with English auto-correction.
 
-Version 0.4, 2026-12-09. Status: design agreed, not yet built. The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
+Version 0.5, 2026-12-09. Status: design agreed, not yet built. The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Goal
 
@@ -22,6 +22,19 @@ Non-goals for v1: VNI/VIQR input, macro/shortcut expansion, per-app language mem
 | Certain Vietnamese | A previous word that was kept, has a Vietnamese mark, and is not a tie word |
 | Certain English | A previous word whose raw keys are in the English dictionary and is not a tie word |
 | Boundary | Space, Enter, Tab, or punctuation that ends a word |
+
+### Telex details
+
+Standard Telex, with these choices (D22 to D25):
+
+- `dd` gives đ (only for a `d` that starts the word). `aa` `ee` `oo` give â ê ô; `aw` `ow` `uw` give ă ơ ư.
+- Standalone `w` (no vowel before it) gives ư: `wf` gives ừ, `nhw` gives như, `ww` gives `w`.
+- `uo` shorthand: `uow` gives ươ (`dduowcj` gives được). While the pair ends the word it stays uơ (`thuowr` gives thuở).
+- Tone keys `s f r x j` work anywhere after a vowel (`last` and `lats` both give lát); `z` removes the tone.
+- Doubled key cancels the mark and types the key (`ass` gives `as`, `off` gives `of`); the rest of that word is then typed literally.
+- Tone placement is classic: hòa, thủy, khỏe; hoàn (final consonant); a marked vowel takes the tone (người).
+- Case is kept per letter: `Vieetj` gives Việt, `VIEETJ` gives VIỆT.
+- A **standard typing** has every doubled key (`dd aa ee oo aw ow uw`) right after the letter it changes; tone keys may be anywhere after the vowel. `reets` is standard, `reset` is a split double (rule 3a).
 
 ## 3. Built-in data (compiled into the app, no files read while typing)
 
