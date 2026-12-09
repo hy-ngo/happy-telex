@@ -59,7 +59,7 @@ Evaluated when a boundary key arrives. First matching rule wins.
 
 - 3a. **Split doubles are English.** Vietnamese is accepted only when doubled keys are adjacent (`dd`, `aa`, `ee`, `oo`, `aw`, `ow`, `uw`). If the raw keys spell an English word and reach the syllable through a split double, restore English with no context check: `reset`, `there`, `these`, `did`, `theme`. Vietnamese is typed `reets`, `theer`, `thees`, `ddi`, `theem`. The position of the tone key is NOT restricted: `last` and `lats` are both valid typings of lát, so `last`, `list`, `lost` are ordinary tie words handled below.
 - 3b. **Boundary.** If the boundary is not whitespace or sentence punctuation (for example `@` in `max@gmail.com`): restore raw keys.
-- 3c. **Rare Vietnamese reading.** If the tie table marks the Vietnamese syllable as rare (`test`/tét, `post`/pót, `mix`/mĩ, `box`/bõ, `tax`/tã, `bus`/bú, `is`/í, `has`/há) and the user has not taught the app otherwise: restore English, even after a Vietnamese word.
+- 3c. **Rare Vietnamese reading.** If the tie table marks the Vietnamese syllable as rare, or the word is not in the table at all (`test`/tét, `post`/pót, `mix`/mĩ, `box`/bõ, `tax`/tã, `bus`/bú, `is`/í, `has`/há) and the user has not taught the app otherwise: restore English, even after a Vietnamese word.
 - 3d. **Both readings common** (`last`/lát, `list`/lít, `lost`/lót, `max`/mã, `car`/cả, `gif`/gì, `been`/bên, `its`/ít): look back, within the current sentence, at the nearest certain words:
 
 | Nearest certain words before it | Decision |
@@ -149,4 +149,4 @@ The engine ships with a command-line test runner. Release gates:
 
 - Vikey (github.com/tonyminibot/Vikey, GPL-3.0, fork of OpenKey): read its DECISIONS.md and test approach for edge cases. No code is copied from it.
 - wordfreq (github.com/rspeer/wordfreq, Apache-2.0 code, CC BY-SA 4.0 data): build-time frequency source for the tie table (D28). Not a runtime dependency.
-- The tie counts in section 3 came from running the top 60,000 English words through an open-source Telex engine (`bogo`) and checking outputs against Vietnamese word frequencies (`wordfreq`). Treat them as approximate until regenerated with this project's own engine.
+- The first tie estimates (D5, D6) came from an open-source Telex engine (`bogo`) and are superseded by the table generated with this project's own engine (D28).
