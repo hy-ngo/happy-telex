@@ -39,6 +39,14 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$OUT/preview"
 
 # 1. Menu bar mark: thicker stroke, pure black (template image).
+# The swaps below are plain text substitutions; stop if the source no longer
+# matches them, instead of silently producing a thin or coloured icon.
+for needle in 'stroke-width="14"' '#0A6EBD'; do
+  if ! grep -q "$needle" "$LOGO/Mark_MonoSky.svg"; then
+    echo "Mark_MonoSky.svg no longer contains $needle; update build_icons.sh." >&2
+    exit 1
+  fi
+done
 sed -e 's/stroke-width="14"/stroke-width="22"/' \
     -e 's/#0A6EBD/#000000/' \
     "$LOGO/Mark_MonoSky.svg" > "$WORK/menubar_black.svg"
