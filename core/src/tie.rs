@@ -147,6 +147,24 @@ mod tests {
     }
 
     #[test]
+    fn two_tone_keys_are_not_in_the_table() {
+        for w in ["cars", "bars", "hurts", "mars", "sorts", "arms"] {
+            assert!(lookup(w).is_none(), "{w}");
+        }
+        for w in ["car", "last"] {
+            assert!(lookup(w).is_some(), "{w}");
+        }
+    }
+
+    #[test]
+    fn list_is_rare_and_defaults_to_english() {
+        let e = lookup("list").unwrap();
+        assert_eq!(e.class, TieClass::VietnameseRare);
+        assert_eq!(e.default, Reading::English);
+        assert_eq!(e.vietnamese, "lít");
+    }
+
+    #[test]
     fn lookup_is_case_insensitive_and_rejects_junk() {
         assert_eq!(lookup("LAST"), lookup("last"));
         assert!(lookup("Last").is_some());

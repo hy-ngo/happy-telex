@@ -4,29 +4,18 @@
 # class: 'rare' (English always wins) or 'both common' (context decides). default: english or vietnamese.
 word,vietnamese,class,default,en_zipf,vi_zipf
 air,ải,rare,english,5.37,3.84
-airs,ái,both common,vietnamese,3.51,4.84
-arcs,ác,both common,vietnamese,3.26,4.99
 arm,ảm,rare,english,4.73,3.58
-arms,ám,both common,vietnamese,4.82,4.85
-arts,át,rare,english,4.70,3.85
 as,á,both common,english,6.77,5.34
-axis,ái,both common,vietnamese,4.02,4.84
 bangs,báng,rare,english,3.45,3.93
 bans,bán,both common,vietnamese,3.69,5.72
 bar,bả,rare,english,4.94,4.02
-barf,bà,both common,vietnamese,2.74,5.90
-barfs,bá,both common,vietnamese,1.58,4.97
 barn,bản,both common,vietnamese,3.99,6.22
-barns,bán,both common,vietnamese,3.14,5.72
-bars,bá,both common,vietnamese,4.45,4.97
 bats,bát,both common,vietnamese,3.82,4.81
 bee,bê,both common,vietnamese,4.09,4.60
 beef,bề,both common,vietnamese,4.29,5.01
-beefs,bế,rare,english,2.37,4.17
 been,bên,both common,vietnamese,6.27,5.93
 beeps,bếp,both common,vietnamese,2.73,4.83
 beer,bể,rare,english,4.70,4.50
-beers,bế,rare,english,3.90,4.17
 bees,bế,rare,english,3.96,4.17
 beets,bết,rare,english,3.07,3.24
 best,bét,rare,english,5.84,3.46
@@ -36,7 +25,6 @@ boo,bô,rare,english,3.92,3.86
 boon,bôn,rare,english,3.45,3.60
 boons,bốn,both common,vietnamese,2.20,5.09
 boor,bổ,both common,vietnamese,2.12,5.43
-boors,bố,both common,vietnamese,1.58,5.93
 boos,bố,both common,vietnamese,3.03,5.93
 boost,bốt,rare,english,4.41,3.62
 boots,bốt,rare,english,4.33,3.62
@@ -46,34 +34,23 @@ bows,bớ,rare,english,3.50,3.34
 box,bõ,rare,english,5.04,3.13
 buns,bún,rare,english,3.39,3.86
 burn,bủn,rare,english,4.53,3.06
-burns,bún,rare,english,4.24,3.86
-burps,búp,rare,english,2.26,4.34
-bursars,búa,rare,english,1.15,4.11
-burst,bút,both common,vietnamese,4.15,4.68
 bus,bú,rare,english,4.83,3.96
 bust,bút,both common,vietnamese,4.04,4.68
 buts,bút,both common,vietnamese,2.64,4.68
 cans,cán,both common,vietnamese,3.80,4.84
 caps,cáp,both common,vietnamese,4.15,4.66
 car,cả,both common,vietnamese,5.45,6.30
-carps,cáp,both common,vietnamese,1.85,4.66
-cars,cá,both common,vietnamese,4.89,5.87
-carts,cát,both common,vietnamese,3.45,5.09
 cast,cát,both common,vietnamese,4.79,5.09
 cats,cát,both common,vietnamese,4.46,5.09
 chair,chải,rare,english,4.69,4.09
 chaos,cháo,rare,english,4.27,3.88
 char,chả,both common,vietnamese,3.47,4.71
-charts,chát,rare,english,4.16,3.32
 chats,chát,rare,english,3.37,3.32
-cheers,chế,both common,vietnamese,4.13,5.85
 chef,chè,rare,english,4.23,4.11
 chest,chét,rare,english,4.52,3.57
 chins,chín,both common,vietnamese,2.69,4.84
 chips,chíp,rare,english,4.21,3.61
-chirps,chíp,rare,english,2.31,3.61
 chits,chít,rare,english,1.86,3.42
-choirs,chói,rare,english,2.96,4.00
 chops,chóp,rare,english,3.38,3.81
 chow,chơ,rare,english,3.43,3.04
 chown,chơn,rare,english,1.81,3.60
@@ -81,7 +58,6 @@ chows,chớ,rare,english,1.87,4.39
 coo,cô,both common,vietnamese,3.30,6.06
 coops,cốp,rare,english,2.46,3.88
 coos,cố,both common,vietnamese,2.74,5.68
-cors,có,both common,vietnamese,1.96,7.13
 cost,cót,rare,english,5.24,3.08
 cots,cót,rare,english,2.70,3.08
 cow,cơ,both common,vietnamese,4.14,6.13
@@ -92,15 +68,11 @@ cur,củ,rare,english,2.92,4.44
 cuts,cút,rare,english,4.42,3.80
 dais,dái,rare,english,2.62,3.16
 dams,dám,both common,vietnamese,3.52,4.99
-darns,dán,rare,english,1.03,4.33
-darts,dát,rare,english,3.41,3.28
 deer,dể,rare,english,4.12,3.50
 def,dè,rare,english,3.91,3.69
 dis,dí,rare,english,3.73,3.70
 dorm,dỏm,rare,english,3.58,3.57
 dos,dó,rare,english,3.69,3.48
-dwarf,dừa,rare,english,3.75,4.24
-dwarfs,dứa,rare,english,3.17,4.04
 gaps,gáp,rare,english,3.86,3.27
 gasp,gáp,rare,english,3.45,3.27
 gays,gáy,rare,english,3.70,3.97
@@ -111,31 +83,24 @@ goon,gôn,rare,english,3.11,3.55
 gust,gút,rare,english,3.10,3.42
 guts,gút,rare,english,3.77,3.42
 hair,hải,both common,vietnamese,5.08,5.68
-hairs,hái,rare,english,3.77,4.30
 hams,hám,rare,english,2.87,3.38
 hangs,háng,rare,english,3.70,3.53
-harms,hám,rare,english,3.29,3.38
-harts,hát,both common,vietnamese,2.27,5.47
 has,há,rare,english,6.37,4.05
 hats,hát,both common,vietnamese,4.01,5.47
 hero,hẻo,rare,english,4.68,3.59
-hers,hé,rare,english,3.97,3.94
 hes,hé,rare,english,3.96,3.94
 his,hí,rare,english,6.51,3.78
 hits,hít,rare,english,4.65,4.42
 hoof,hồ,both common,vietnamese,3.06,5.75
-hoofs,hố,rare,english,2.19,4.45
 hoots,hốt,rare,english,2.45,4.02
 host,hót,rare,english,4.77,3.83
 how,hơ,rare,english,6.24,3.32
 hows,hớ,rare,english,2.76,3.28
-hurts,hút,both common,vietnamese,4.30,5.09
 huts,hút,both common,vietnamese,3.27,5.09
 if,ì,rare,english,6.47,3.13
 is,í,rare,english,7.07,3.65
 its,ít,both common,vietnamese,6.14,5.66
 lair,lải,rare,english,3.23,3.37
-lairs,lái,both common,vietnamese,2.15,5.25
 laps,láp,rare,english,3.66,3.16
 last,lát,both common,english,5.86,4.78
 lawn,lăn,rare,english,3.98,4.45
@@ -143,29 +108,22 @@ lax,lã,rare,english,3.54,3.88
 lays,láy,rare,english,3.67,3.04
 lee,lê,both common,vietnamese,4.73,5.46
 leer,lể,rare,english,2.59,3.30
-lefts,lét,rare,english,2.40,3.19
 lens,lén,rare,english,4.17,4.21
 lest,lét,rare,english,3.54,3.19
 lets,lét,rare,english,4.51,3.19
-lifts,lít,rare,english,3.76,3.91
 list,lít,rare,english,5.28,3.91
 loaf,lòa,rare,english,3.49,3.27
-loafs,lóa,rare,english,1.74,3.30
-lofts,lót,both common,vietnamese,2.64,4.55
 longs,lóng,rare,english,3.02,3.69
 loon,lôn,rare,english,2.99,3.32
 loops,lốp,rare,english,3.65,4.01
 loots,lốt,rare,english,2.08,3.31
 lose,lóe,rare,english,5.08,3.39
-losers,lóe,rare,english,3.82,3.39
 lost,lót,both common,english,5.39,4.55
 lots,lót,both common,vietnamese,4.88,4.55
 low,lơ,rare,english,5.33,4.26
 lungs,lúng,rare,english,3.97,3.69
 lust,lút,rare,english,3.72,3.74
 mar,mả,rare,english,4.19,3.41
-mars,má,both common,vietnamese,4.27,4.63
-marts,mát,both common,vietnamese,2.27,4.85
 mas,má,both common,vietnamese,3.53,4.63
 mast,mát,both common,vietnamese,3.52,4.85
 mats,mát,both common,vietnamese,3.57,4.85
@@ -176,7 +134,6 @@ moo,mô,both common,vietnamese,3.15,5.59
 moon,môn,both common,vietnamese,4.70,5.45
 moor,mổ,rare,english,3.35,4.49
 moots,mốt,rare,english,1.75,3.82
-morns,món,both common,vietnamese,1.24,5.39
 mow,mơ,both common,vietnamese,3.10,5.26
 mows,mớ,rare,english,2.01,3.88
 must,mút,rare,english,5.68,3.95
@@ -193,10 +150,7 @@ oops,ốp,rare,english,3.73,3.45
 ow,ơ,rare,english,3.64,4.10
 own,ơn,both common,vietnamese,5.74,5.29
 owns,ớn,rare,english,4.21,3.36
-quarts,quát,both common,vietnamese,2.64,4.60
-queers,quế,both common,vietnamese,2.58,4.53
 quest,quét,both common,vietnamese,4.27,4.66
-rafts,rát,rare,english,2.88,3.58
 rams,rám,rare,english,3.74,3.11
 raps,ráp,rare,english,3.10,4.14
 rasp,ráp,rare,english,2.40,4.14
@@ -204,7 +158,6 @@ rats,rát,rare,english,4.05,3.58
 rays,ráy,rare,english,4.03,3.27
 ref,rè,rare,english,3.95,3.56
 rest,rét,rare,english,5.23,3.96
-rifts,rít,rare,english,2.75,3.62
 roof,rồ,rare,english,4.55,3.74
 roost,rốt,both common,vietnamese,3.00,4.58
 roots,rốt,both common,vietnamese,4.34,4.58
@@ -217,39 +170,29 @@ sacs,sác,rare,english,2.74,3.12
 sangs,sáng,both common,vietnamese,1.37,5.82
 saps,sáp,rare,english,2.67,4.50
 sari,sải,rare,english,3.06,3.64
-saris,sái,rare,english,2.40,3.37
 secs,séc,rare,english,3.12,4.15
 see,sê,rare,english,6.10,4.21
 seen,sên,rare,english,5.52,3.62
 seeps,sếp,rare,english,2.67,4.30
 sets,sét,rare,english,4.69,4.43
 sex,sẽ,both common,vietnamese,5.22,6.60
-sifts,sít,rare,english,1.85,3.08
 sips,síp,rare,english,2.99,3.26
 sir,sỉ,rare,english,5.06,4.18
 sits,sít,rare,english,4.18,3.08
 six,sĩ,both common,vietnamese,5.29,5.94
 songs,sóng,both common,vietnamese,4.84,5.23
-sorts,sót,both common,vietnamese,4.21,4.84
 sow,sơ,both common,vietnamese,3.38,5.33
 sown,sơn,both common,vietnamese,2.95,5.68
 sows,sớ,rare,english,2.59,3.53
-surfs,sú,rare,english,2.22,3.12
 tangs,táng,rare,english,1.93,4.16
 tans,tán,both common,vietnamese,2.66,5.00
 taps,táp,rare,english,3.56,3.41
 tar,tả,both common,vietnamese,3.63,5.16
-tarps,táp,rare,english,2.36,3.41
-tars,tá,both common,vietnamese,2.47,5.13
-tarts,tát,rare,english,2.98,4.38
 tax,tã,rare,english,5.14,3.87
-taxis,tái,both common,vietnamese,3.44,5.28
 tee,tê,rare,english,3.82,4.48
 teen,tên,both common,vietnamese,4.33,6.18
 tees,tế,both common,vietnamese,3.32,6.08
 thee,thê,rare,english,4.04,4.25
-thefts,thét,rare,english,2.94,3.97
-thirst,thít,rare,english,3.64,3.17
 this,thí,both common,english,6.82,5.23
 thus,thú,both common,vietnamese,4.91,5.44
 tins,tín,both common,vietnamese,3.06,5.32
@@ -259,7 +202,6 @@ toast,toát,rare,english,3.96,3.54
 toes,tóe,rare,english,3.96,3.36
 too,tô,both common,english,5.95,5.05
 toots,tốt,both common,vietnamese,2.61,6.18
-torts,tót,rare,english,2.66,3.51
 tots,tót,rare,english,3.00,3.51
 tow,tơ,rare,english,3.72,4.44
 tows,tớ,both common,vietnamese,2.27,4.64
@@ -267,9 +209,6 @@ traps,tráp,rare,english,3.76,3.17
 tree,trê,rare,english,4.85,3.30
 trots,trót,rare,english,2.42,3.18
 trust,trút,rare,english,5.13,4.02
-tufts,tút,rare,english,3.10,3.13
-turf,tù,both common,vietnamese,3.76,5.09
-turfs,tú,both common,vietnamese,1.70,4.79
 ups,úp,rare,english,4.41,3.98
 uri,ủi,rare,english,3.26,4.32
 us,ú,rare,english,6.04,3.56
@@ -279,11 +218,9 @@ vary,vảy,rare,english,4.25,4.00
 vast,vát,rare,english,4.49,3.47
 vats,vát,rare,english,2.71,3.47
 veer,vể,rare,english,3.02,3.17
-veers,vế,rare,english,2.54,3.74
 vest,vét,rare,english,3.73,3.94
 vets,vét,rare,english,3.51,3.94
 vex,vẽ,both common,vietnamese,2.85,4.96
-virus,víu,rare,english,4.42,3.45
 visa,vía,rare,english,4.13,3.38
 vow,vơ,rare,english,3.56,3.73
 vows,vớ,rare,english,3.70,3.98

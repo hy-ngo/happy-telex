@@ -4,7 +4,8 @@
 //! is printed when Telex changed the word and the output is a valid Vietnamese
 //! syllable (the word is then a tie candidate). Columns:
 //!
-//!     word <TAB> output <TAB> standard (1 = standard typing, 0 = split double)
+//!     word <TAB> output <TAB> typing (standard, split = split double,
+//!     tones = two or more tone keys, D28)
 //!
 //! Build-time tool only. Run: `cargo run -q --example tie_candidates`.
 
@@ -28,7 +29,13 @@ fn main() {
             "{}\t{}\t{}",
             w,
             text,
-            u8::from(word.is_standard_typing())
+            if word.has_split_double() {
+                "split"
+            } else if word.tone_key_count() > 1 {
+                "tones"
+            } else {
+                "standard"
+            }
         ));
     }
     rows.sort();

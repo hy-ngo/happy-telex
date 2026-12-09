@@ -4,7 +4,8 @@
 A tie word is an English dictionary word whose Telex output (this project's own
 engine, core/src/telex.rs) is a valid Vietnamese syllable (core/src/syllable.rs)
 and whose raw keys are a standard typing (SPEC section 2): split doubles such as
-`there`, `reset`, `did` are always English and are not in the table.
+`there`, `reset`, `did`, and words typed with two or more tone keys such as `cars`
+(r then s), `hurts`, `bars` are always English and are not in the table (D28).
 
 License: this script is MIT. Its OUTPUT files embed frequencies derived from the
 `wordfreq` data (CC BY-SA 4.0) and are licensed CC BY-SA 4.0 (DECISIONS.md D28).
@@ -106,12 +107,15 @@ def from_wordfreq():
         ["cargo", "run", "-q", "--example", "tie_candidates"],
         cwd=os.path.join(ROOT, "core"), check=True, capture_output=True, text=True,
     ).stdout
-    rows, total, split, dropped = [], 0, 0, []
+    rows, total, split, tones, dropped = [], 0, 0, 0, []
     for line in out.splitlines():
         word, reading, standard = line.split("\t")
         total += 1
-        if standard != "1":
+        if standard == "split":
             split += 1
+            continue
+        if standard == "tones":
+            tones += 1
             continue
         vi = zipf(sum(wordfreq.word_frequency(v, "vi") for v in tone_variants(reading)))
         en = wordfreq.zipf_frequency(word, "en")
@@ -122,7 +126,8 @@ def from_wordfreq():
         rows.append((word, reading, cls, default, "%.2f" % en, "%.2f" % vi))
     rows.sort()
     n_both = sum(1 for r in rows if r[2] == "both common")
-    print("candidates: %d, split doubles excluded: %d, standard: %d" % (total, split, total - split))
+    print("candidates: %d, split doubles excluded: %d, two+ tone keys excluded: %d, standard: %d"
+          % (total, split, tones, total - split - tones))
     print("dropped (vi < %.1f): %d" % (VI_MIN, len(dropped)))
     print("table: %d entries, %d both common, %d rare" % (len(rows), n_both, len(rows) - n_both))
     return rows

@@ -204,6 +204,7 @@ pub struct Word {
     tone: Tone,
     escaped: bool,
     overflow: bool,
+    tone_keys: u8,
 }
 
 impl Default for Word {
@@ -223,6 +224,7 @@ impl Word {
             tone: Tone::Level,
             escaped: false,
             overflow: false,
+            tone_keys: 0,
         }
     }
 
@@ -275,11 +277,19 @@ impl Word {
 
     /// True if every mark in the output was typed the standard way: each
     /// doubled key (`dd aa ee oo aw ow uw`) right after the letter it changes.
-    /// Tone keys may be anywhere after the vowel (SPEC rule 3a, D6, D7).
-    /// `reets` is standard, `reset` is not (split double); `last` and `lats`
-    /// are both standard.
+    /// Tone keys may be anywhere after the vowel, but at most one tone key may
+    /// act (SPEC rule 3a, D6, D7, D28). `reets` is standard, `reset` is not
+    /// (split double), `cars` is not (two tone keys: r then s); `last` and
+    /// `lats` are both standard.
     pub fn is_standard_typing(&self) -> bool {
-        !self.has_split_double()
+        !self.has_split_double() && self.tone_keys <= 1
+    }
+
+    /// How many tone keys (`s f r x j z`) set, changed, cancelled or removed
+    /// the tone while this word was typed. `cars` is 2 (r gives cả, s changes
+    /// it to cá). Two or more is not a standard typing (D28).
+    pub fn tone_key_count(&self) -> usize {
+        usize::from(self.tone_keys)
     }
 
     /// True if a mark in the output came from a split double (`reset`, `did`).
@@ -459,6 +469,7 @@ impl Word {
         if self.vowel_group().is_none() {
             return false;
         }
+        self.tone_keys = self.tone_keys.saturating_add(1);
         if self.tone == t {
             self.tone = Tone::Level;
             self.escaped = true;
@@ -474,6 +485,7 @@ impl Word {
             return false;
         }
         self.tone = Tone::Level;
+        self.tone_keys = self.tone_keys.saturating_add(1);
         true
     }
 
@@ -875,6 +887,22 @@ mod tests {
         assert_eq!(t("axx"), "ax");
         assert_eq!(t("ajj"), "aj");
         assert_eq!(t("asss"), "ass");
+    }
+
+    #[test]
+    fn tone_key_count_and_standard_typing() {
+        assert_eq!(Word::from_keys("car").tone_key_count(), 1);
+        assert_eq!(Word::from_keys("last").tone_key_count(), 1);
+        assert_eq!(Word::from_keys("cars").tone_key_count(), 2);
+        assert_eq!(Word::from_keys("hurts").tone_key_count(), 2);
+        assert_eq!(Word::from_keys("caz").tone_key_count(), 0);
+        assert_eq!(Word::from_keys("casz").tone_key_count(), 2);
+        assert_eq!(Word::from_keys("sa").tone_key_count(), 0);
+        assert!(Word::from_keys("car").is_standard_typing());
+        assert!(Word::from_keys("last").is_standard_typing());
+        for k in ["cars", "bars", "hurts", "casz"] {
+            assert!(!Word::from_keys(k).is_standard_typing(), "{k}");
+        }
     }
 
     #[test]
