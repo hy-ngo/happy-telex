@@ -5,3 +5,4 @@ target/
 DerivedData/
 __pycache__/
 .venv-ties/
+macos/build/
