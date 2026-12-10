@@ -273,5 +273,13 @@ Fix: a compiled list of the 22 first parts of English negative contractions (`ai
 Not covered: all-caps `DOESN'T` still gives "DOÉN'T", because rule 0 makes no decision on words with two or more capitals (the same cost as `MEETING`).
 Rejected: treating the apostrophe as part of the word, which would change every boundary rule (3b's `car's`) for a problem that a short list solves.
 
+## D50. Capitals get the same rules, plus a short acronym list
+Owner decision (2026-12-11). Rule 0 used to skip every word with two or more capitals: the Telex output stayed and nothing was decided (D30). In office chat that broke common words: `MEETING` gave "MÊTING", `DOESN'T` "DOÉN'T", `URL` "ỦL", `OKR` "ỎK", `ASAP` "ẤP", `AWS` "Ắ", `NASA` "NẤ", `USA` "ÚA", `PowerPoint` "PôePỉnt".
+- Words in capitals or mixed case now get the same rules as lowercase words. The dictionary, tie table and learned words were already case-insensitive. Vietnamese in capitals is safe: gate 1 now types every syllable in every standard key order in ALL CAPS too (62,683 typings, all pass), and `TÔI CÓ`, `THÔNG BÁO`, `ĐC`, `UBND` are rule cases. This alone fixed all the examples above except `USA`.
+- Some acronyms in capitals are also the standard typing of a Vietnamese syllable (`USA` úa, `POS` pó, `OS` ó). A compiled list of 21 such acronyms (`AR`, `AWB`, `DDP`, `EOS`, `EOW`, `ER`, `GAAP`, `IAS`, `IFRS`, `OOS`, `OS`, `POS`, `POSIX`, `POW`, `ROAS`, `ROS`, `SAS`, `SOS`, `SOW`, `SOX`, `USA`) is restored when typed in all capitals, counts as English context, and switches with Delete. Chosen from about 250 common business and tech acronyms run through the engine: only those whose Vietnamese reading is rare in capitals. Acronyms that spell common Vietnamese words in capitals (`COS` CÓ, `LAS` LÁ, `NOS` NÓ, `MAS` MÁ, `CAS` CÁ, `BOS` BÓ, `TOR` TỎ) are left out on purpose: a Vietnamese heading must not break.
+Cost: the 15 capital typings of rare syllables that match a listed acronym (`OS` for "Ó", `AR` for "Ả") come out as the acronym; Delete switches them. Gate 1 lists them as known limits. An unlisted acronym that spells a valid syllable stays Vietnamese (`SAR` gives "SẢ"); doubling the last tone key types it (`SARR` gives "SAR").
+Supersedes the capitals part of rule 0 in D30 and the `LARSS` note in D35 (`LARSS` now gives "LARS").
+Rejected: restoring every all-caps word that is not in the dictionary (breaks all Vietnamese headings), and putting acronyms in the English dictionary (`usa` would then break the lowercase typing of úa).
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

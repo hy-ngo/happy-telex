@@ -55,12 +55,13 @@ fn rule0_digits() {
 }
 
 #[test]
-fn rule0_two_capitals_keep_telex_and_decide_nothing() {
+fn capitals_get_the_same_rules_as_lowercase() {
+    // D50: capitals are no longer skipped by rule 0.
     check(&[
         ("VIEETJ NAM", "VIỆT NAM"),
         ("TOOI", "TÔI"),
-        // Spec-literal cost: an all-caps English word is not restored.
-        ("MEETING", "MÊTING"),
+        ("MEETING", "MEETING"),
+        ("USA", "USA"),
     ]);
 }
 

@@ -49,12 +49,13 @@ Evaluated when a boundary key arrives. First matching rule wins.
 **Rule 0. Do not touch.** Skip the word entirely if any of these hold (D30):
 - The word was not typed continuously (see section 6, buffer safety). The engine forgets a word on reset and never deletes text it did not show for the current word.
 - It contains a digit: from the digit on, the word is shown exactly as typed (`test1`).
-- It has two or more capital letters (acronyms): the Telex output stays (`VIEETJ` gives VIỆT), with no early restore and no decision.
 - It follows `.` `_` `-` `/` `@` with no space (code, paths, URLs, emails): no Telex at all (`file.docx`). The same after `(` only when the `(` was typed right after a word (`foo(bar)`); after a space or at the start, `(` opens a bracket in prose and Telex works (`Tâm (trưởng phòng)`, D46).
 
 Words skipped by rule 0 are not context for later words.
 
 **Contractions.** A word ended by an apostrophe (`'` or `’`) whose keys are the first part of an English negative contraction (`isn`, `doesn`, `wasn`, `didn`, `wouldn`, `can`, `won` and the rest of a fixed list) is restored to its keys and counts as English context: `isn't`, `doesn't`, `wouldn't` come out as typed (D49). Checked after rule 0 and before rule 1.
+
+**Capitals.** Words in capitals or mixed case get the same rules as lowercase words (D50): `MEETING` gives "MEETING", `PowerPoint` "PowerPoint", while `TOOI COS` still gives "TÔI CÓ". A short built-in list of acronyms (`USA`, `POS`, `ROAS`, `IFRS` and others whose Telex output is a rare Vietnamese word) is restored when typed in all capitals and counts as English context. Acronyms that are common Vietnamese words in capitals (`COS` CÓ, `LAS` LÁ) are not on the list. Checked before the contraction rule.
 
 **Rule 1. Telex changed nothing.** Output equals raw keys (`the`, `man`, `to`). Leave it.
 
@@ -96,6 +97,7 @@ All of these except proper names and macOS autocorrect are fixed with one press 
 - A "both common" tie word used as English inside a Vietnamese sentence stays Vietnamese ("giá max" gives "giá mã").
 - A "both common" tie word at the start of a sentence, or after only one English word, follows its default, which may be the wrong language.
 - A real Vietnamese word with a rare syllable (`bú`, `tã`, `lơ`) comes out English until the user toggles it twice and the app learns it.
+- An acronym typed in capitals that is not on the built-in list and that Telex turns into a valid syllable stays Vietnamese (`SAR` gives "SẢ"), and Delete does not switch it (rule 2). To type it, double the tone key at the end: `SARR` gives "SAR" (rule 4b), unless the doubled form is itself an English word (`BOSS` stays "BOSS"). The listed acronyms win over the capitals of a rare Vietnamese word (`OS` gives "OS", not "Ó"); Delete right after switches it to "Ó".
 - Proper names that Telex turns into valid syllables stay Vietnamese (`Lars` gives "Lá", `Hans` gives "Hán"), and Delete does not switch them (D32). To type the name, double the tone key at the end: `Larss` gives "Lars", `Hanss` gives "Hans" (rule 4b, D35). The cost: a name that really ends in a doubled tone key and is not an English word loses one letter (`Voss` gives "Vos", `Ross` gives "Ros", `Hess` gives "Hes"); Delete right after brings back "Voss".
 - In apps with macOS autocorrect (TextEdit, Notes, Mail, Safari), autocorrect can change a word after the app typed it (`bus` becomes "bú" in a Vietnamese sentence). Delete then does not toggle that word; Cmd+Z undoes macOS's correction (D40).
 - After Enter or Tab the toggle works only in apps that let Happy Telex confirm the cursor is still in the same field, right after the word (D36): expected in TextEdit, Notes and Safari, probably not in Chrome web pages, Slack, Zalo or VS Code. Elsewhere Delete after Enter or Tab is a normal delete. After a chat app sends on Enter, Delete never toggles and never sends a second message.
