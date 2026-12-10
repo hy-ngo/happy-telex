@@ -31,7 +31,7 @@ Password fields in any app turn on macOS Secure Input, and Happy Telex then does
 | TextEdit | ok, also fast with overlapping keys | ok; off for a word autocorrect changed (D40) | | yes (#42, #44) | macOS autocorrect can undo an English restore; Cmd+Z undoes macOS's correction |
 | Notes | | | | no | |
 | Safari | | | | no | |
-| Chrome, address bar | | | | no | Risk: inline autocomplete (see below) |
+| Chrome, address bar | broken before D52 (`hoom` gave "hoôm"); fix not yet checked | | | partly (D52) | Inline autocomplete (see below) |
 | Chrome, web form | | | | no | Risk: Tab moves focus (see below) |
 | Signal, search box | ok, also fast with overlapping keys | ok, and the repeat; checked (D40) | not tried (Enter not pressed) | yes (#42, #44) | Electron: repeats focus reports for the same field (D39) |
 | Claude app | | | | no | Electron. Before #42: marked letters lost when typing fast, toggle off |
@@ -53,9 +53,12 @@ Password fields in any app turn on macOS Secure Input, and Happy Telex then does
   confirm it (likely in Chrome web pages, Slack, Zalo, VS Code), Delete is a normal delete.
   Record in the "Enter / Tab toggle" column whether the toggle works or is off in each app.
 - **Chrome and other browsers, address bar autocomplete.** While the address bar shows a
-  highlighted suggestion, the first Delete removes the suggestion, not a letter. A correction
-  then leaves an extra letter (`tooi` could show `toô`). Other Vietnamese input methods work
-  around this; Happy Telex does not yet. Check by typing `tooi` and `vieetj` in the address bar.
+  highlighted suggestion, the first Delete removes the suggestion, not a letter. Before D52 a
+  correction then left an extra letter (`hoom` gave `hoôm`, `car` gave `caả`; seen in Chrome).
+  Since D52 the shell asks the browser for the selection and sends one extra Delete when a
+  selection reaches the end of the field. Check by typing `tooi`, `hoom` and `vieetj` in the
+  address bar, slowly and then fast; a lost letter (for example `ả` instead of `cả`) means the
+  extra Delete fired with no suggestion showing.
 - **Electron apps (Slack, Zalo, VS Code, Discord).** Happy Telex counts one Delete per letter
   and always types precomposed (NFC) letters, so one Delete should remove one letter. Check that
   `vieetj` gives `việt` and not `viêt` with a stray mark or a lost letter.

@@ -289,5 +289,13 @@ Owner decision (2026-12-11). The only way to stop Happy Telex for a while was Qu
 Turning it off or on forgets the current word, like any other reset (SPEC 6 rule 1).
 Rejected: a keyboard shortcut (D1), remembering the state across restarts, and a different icon for "off" (one dimmed state is enough; the menu explains it).
 
+## D52. Browser address bars: clear the autocomplete suggestion before a correction
+Owner report (2026-12-11): in Chrome's address bar, `hoom nay meeting car ngayf` came out as "hoôm nay meeting caả ngày". The engine's output was right ("hôm nay meeting cả ngày"). Chrome fills in the rest of a suggestion after each letter and selects it (`ho` shows `ho` plus a selected `w to add admin to a fb page`); the first Delete of a correction removed that selection instead of the letter, so the corrected letter was typed next to the old one.
+- **Fix.** In a browser (a fixed list of bundle ids: Chrome and its channels, Chromium, Edge, Brave, Arc, Vivaldi, Opera, Safari, Firefox), before a correction that deletes, the shell asks Accessibility for the focused field's selection. If a selection reaches the end of the field, one more Delete goes first, to remove the suggestion. Corrections that only type (no Delete) need nothing: typing replaces the selection.
+- **Checked on the owner's Mac** with `scripts/probe-focus.swift`: Chrome reported caret 2, selection 27, field 29 for the example above. Chrome answers only when asked through its own application element, not the system-wide one, so the shell asks the front app's element.
+- **Safety.** A selection that does not reach the end of the field (the user's own), no answer, or part of an answer changes nothing. Only browsers are asked, with a 50 ms limit, so other apps do not pay for the call on every correction.
+Remaining risk: if Chrome's Accessibility answer lags behind fast typing, the shell could miss a suggestion (the old behaviour) or, much less likely, send the extra Delete when the suggestion has just gone and remove one real letter. To be checked by typing fast in the address bar.
+Rejected: always sending an extra key before corrections in browsers (deletes a letter whenever there is no suggestion); excluding browsers (loses Vietnamese typing in every web page).
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

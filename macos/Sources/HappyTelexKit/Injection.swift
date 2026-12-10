@@ -18,9 +18,13 @@ public enum Injection {
     ///
     /// SPEC 6, rule 2: for `replaceThenPass` the original key is swallowed
     /// and re-posted last, so the correction is always before it.
-    public static func plan(_ action: EngineAction) -> [InjectionStep] {
+    ///
+    /// `clearSelectionFirst` (D52) adds one Delete before a correction that
+    /// deletes, to remove an autocomplete suggestion the app has selected.
+    public static func plan(_ action: EngineAction, clearSelectionFirst: Bool = false) -> [InjectionStep] {
         if action.kind == .passThrough { return [] }
-        var steps = [InjectionStep](repeating: .backspace, count: action.backspaces)
+        let extra = (clearSelectionFirst && action.backspaces > 0) ? 1 : 0
+        var steps = [InjectionStep](repeating: .backspace, count: action.backspaces + extra)
         var run = ""
         for ch in action.text.unicodeScalars {
             if ch == "\n" || ch == "\t" {

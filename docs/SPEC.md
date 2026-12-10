@@ -107,7 +107,7 @@ All of these except proper names and macOS autocorrect are fixed with one press 
 These prevent damage to the user's text and are mandatory.
 
 1. **Buffer safety.** The word buffer is cleared on mouse click, arrow keys, any Cmd/Ctrl shortcut, paste, focus change and app switch. A focus change is a move to a different element; a repeated report for the field that already has focus is not one (D39). A word that was not typed continuously is never rewritten.
-2. **Boundary ordering.** The boundary key is held back, the correction is injected, then the boundary key is re-sent. Enter must never reach the app before the correction.
+2. **Boundary ordering.** The boundary key is held back, the correction is injected, then the boundary key is re-sent. Enter must never reach the app before the correction. In a browser, if the focused field has a selection reaching its end (an address bar's inline autocomplete), a correction that deletes first sends one extra Delete to remove that selection (D52).
 3. **Secure input.** No processing in password fields. No typed text is ever written to disk or sent anywhere. The only stored data is the per-word preference list from the Learning rule and the excluded app ids from rule 4 (bundle ids only, D37).
 4. **Excluded apps.** A user-editable list where the app is fully passive (terminals, password managers, games). A sensible default list ships with the app; the user can add apps and remove built-in ones, and the app saves those changes as bundle ids (D37).
 5. **Other layouts.** Active only when the system input source is a Latin layout (ABC, US). Fully passive under Japanese, Chinese, Korean input sources.
