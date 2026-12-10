@@ -20,7 +20,7 @@ Non-goals for v1: VNI/VIQR input, macro/shortcut expansion, per-app language mem
 | English word | Raw keys found in the built-in English dictionary |
 | Tie word | Output is a valid syllable AND raw keys are an English word (`this`/thí, `car`/cả) |
 | Certain Vietnamese | A previous word that was kept, has a Vietnamese mark, and is not a tie word |
-| Certain English | A previous word whose raw keys are in the English dictionary, is not a tie word, and is not an everyday Vietnamese word written without marks (D31) |
+| Certain English | A previous word whose raw keys are in the English dictionary, is not a tie word, and is not an everyday Vietnamese word written without marks (D31). A tie word made English by rule 3a or 3c also counts (`has`, `is`, `there`; D46) |
 | Boundary | Space, Enter, Tab, or punctuation that ends a word |
 
 ### Telex details
@@ -50,7 +50,7 @@ Evaluated when a boundary key arrives. First matching rule wins.
 - The word was not typed continuously (see section 6, buffer safety). The engine forgets a word on reset and never deletes text it did not show for the current word.
 - It contains a digit: from the digit on, the word is shown exactly as typed (`test1`).
 - It has two or more capital letters (acronyms): the Telex output stays (`VIEETJ` gives VIỆT), with no early restore and no decision.
-- It follows `.` `_` `-` `/` `@` `(` with no space (code, paths, URLs, emails): no Telex at all (`file.docx`).
+- It follows `.` `_` `-` `/` `@` with no space (code, paths, URLs, emails): no Telex at all (`file.docx`). The same after `(` only when the `(` was typed right after a word (`foo(bar)`); after a space or at the start, `(` opens a bracket in prose and Telex works (`Tâm (trưởng phòng)`, D46).
 
 Words skipped by rule 0 are not context for later words.
 
@@ -71,7 +71,7 @@ Words skipped by rule 0 are not context for later words.
 | Two English in a row | Restore English |
 | One English, or none (start of sentence) | The word's default |
 
-Tie words never count as evidence for later words, so one wrong call cannot spread. A word Telex did not change counts as certain English when its keys are an English word (`I`, `a`, `need`), unless it is an everyday Vietnamese word written without marks (`con`, `hay`, `do`, `to`); those count for neither language (D31). So "I need a car" gives English, while "meeting car ngayf" still gives "meeting cả ngày". The context is cleared at `. ! ?`, `…`, Enter and on reset, not at a comma. Each word's default comes from the tie table (the more frequent reading; for example `last`, `this`, `as`, `rust` (D45) default to English, `car`, `been`, `its`, `seeps` default to Vietnamese) unless the user has taught the app otherwise.
+A tie word decided by this context table never counts as evidence for later words, so one wrong call cannot spread. A tie word made English by rule 3a or 3c does count as English, because context played no part in it ("It has been": `It` and `has` are two English words, so `been` stays English; D46). Once the user toggles such a word, it counts for neither language. A word Telex did not change counts as certain English when its keys are an English word (`I`, `a`, `need`), unless it is an everyday Vietnamese word written without marks (`con`, `hay`, `do`, `to`); those count for neither language (D31). So "I need a car" gives English, while "meeting car ngayf" still gives "meeting cả ngày". The context is cleared at `. ! ?`, `…`, Enter and on reset, not at a comma. Each word's default comes from the tie table (the more frequent reading; for example `last`, `this`, `as`, `rust` (D45) default to English, `car`, `been`, `its`, `seeps` default to Vietnamese) unless the user has taught the app otherwise.
 
 **Delete toggle.** After the app has decided a word at a boundary, pressing Delete (the Backspace key on a Mac keyboard) immediately switches that word to its other form and removes nothing: `l a s t <space>` shows "last ", Delete makes it "lát ". It works in both directions and for any word the app decided (tie words, restored words, and doubled-key escapes such as `ass`). Words the app did not choose between two forms (rules 0, 1, 2 and 4c) do not toggle; Delete removes the boundary as usual. Only the last word, only immediately after the boundary. A second Delete right after is a normal delete. **Repeat (D38):** after a toggle, Delete removes the boundary as usual; if the next key is Space, Delete right after it switches the word again (`last ` Delete gives "lát ", Delete "lát", Space "lát ", Delete "last "), as many times as the user repeats Space then Delete. Only Space reopens the toggle: punctuation, Enter, Tab, a letter, a second Delete or a reset ends the repeat, and Delete after them is a normal delete. The first toggle still follows any boundary. After Enter or Tab the toggle runs only when the platform can confirm that the cursor is still in the same field, right after the word and boundary it typed; if it cannot, Delete is a normal delete (D36). After any other boundary, and on a repeat, the platform checks the text before the cursor when the app can tell it: if it is not the word and boundary the app typed (for example macOS autocorrect changed the word), Delete is a normal delete; if the app cannot tell, the toggle runs (D40).
 

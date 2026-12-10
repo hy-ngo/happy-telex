@@ -283,3 +283,15 @@ telex	quene	quên		still works (D34)
 
 # ---- known limits (SPEC section 5)
 limit	gias max	giá max	known	SPEC 5: a both-common tie word used as English after Vietnamese stays Vietnamese
+
+# ---- brackets and words that are always English as context (D46)
+0	Anh Taam (truwowrng phongf)	Anh Tâm (trưởng phòng)		`(` after a space opens a bracket in prose: Telex works
+0	(ddi)	(đi)		`(` at the start: Telex works
+0	print(ddi)	print(ddi)		`(` right after a word is code: no Telex
+0	x (ddi(ddi)	x (đi(ddi)		only the `(` typed right after a word glues
+3d	It has been	It has been		`has` is English by rule 3c, so It + has are two English words
+3d	It is been	It is been		same for `is`
+3d	reset it been	reset it been		a split double (rule 3a) is English evidence too
+3d	It has \bbeen	It há bên		toggled to Vietnamese, `has` is no evidence: one English word, the default
+3d	ddi bus car	đi bus cả		one English word after Vietnamese: the default
+3d	ddi test post car	đi test post car		D46 cost: two words that are always English make car English

@@ -1,5 +1,5 @@
 //! Decision engine (SPEC section 4; DECISIONS D3, D4, D8 to D11, D13 to D15,
-//! D29, D30, D32, D35, D38).
+//! D29, D30, D32, D35, D38, D46).
 //!
 //! Feeds keys into a [`Word`], shows the Telex output while the word is being
 //! typed, restores the raw keys early when the output can no longer become a
@@ -234,6 +234,7 @@ impl Engine {
                 return Action::PassThrough;
             }
         }
+        let had_word = !self.word.is_empty();
         let mut action = Action::PassThrough;
         let mut evidence = None;
         // What the screen shows for the word once the boundary is applied,
@@ -300,7 +301,9 @@ impl Engine {
         if ends_sentence(b) {
             self.context = [None, None];
         }
-        self.after_glue = is_glue(b);
+        // `(` glues only right after a word (`foo(bar)`); after a space or at
+        // the start it opens a bracket in prose (`Tâm (trưởng phòng)`, D46).
+        self.after_glue = is_glue(b) && (b != '(' || had_word);
         action
     }
 
@@ -573,16 +576,17 @@ impl Engine {
         if valid && !raw_en {
             return kept(w.has_vietnamese_mark().then_some(Lang::Vietnamese));
         }
-        // Rule 3: tie word. Never evidence.
+        // Rule 3: tie word. Evidence only when the word is English whatever
+        // the context (3a, 3c): a context call (3d) never spreads (D46).
         if valid {
-            let (reading, learnable) = self.decide_tie(b);
+            let (reading, learnable, evidence) = self.decide_tie(b);
             return Decision {
                 form: if reading == Reading::English {
                     Form::Raw
                 } else {
                     Form::Output
                 },
-                evidence: None,
+                evidence,
                 toggle: true,
                 learnable,
             };
@@ -629,15 +633,17 @@ impl Engine {
     }
 
     /// Rule 3a to 3d for a tie word. Also returns whether the word reached
-    /// rule 3c, where learning applies (D32).
-    fn decide_tie(&self, b: char) -> (Reading, bool) {
+    /// rule 3c, where learning applies (D32), and the word's evidence: English
+    /// when rule 3a or 3c made it English without looking at the context and
+    /// the user has not taught the app this word (D46).
+    fn decide_tie(&self, b: char) -> (Reading, bool, Option<Lang>) {
         // 3a: split double or two tone keys.
         if !self.word.is_standard_typing() {
-            return (Reading::English, false);
+            return (Reading::English, false, Some(Lang::English));
         }
         // 3b: a boundary that is not whitespace or sentence punctuation.
         if !b.is_whitespace() && !is_sentence_punctuation(b) {
-            return (Reading::English, false);
+            return (Reading::English, false, None);
         }
         // A learned word is "both common" with the learned default.
         let learned = Key::from_chars(self.word.raw()).and_then(|k| self.learning.get(&k));
@@ -649,7 +655,7 @@ impl Engine {
                 let entry = ascii_word(self.word.raw(), &mut buf).and_then(tie::lookup);
                 match entry {
                     Some(e) if e.class == TieClass::BothCommon => e.default,
-                    _ => return (Reading::English, true),
+                    _ => return (Reading::English, true, Some(Lang::English)),
                 }
             }
         };
@@ -659,7 +665,7 @@ impl Engine {
             [Some(Lang::English), Some(Lang::English)] => Reading::English,
             _ => default,
         };
-        (reading, true)
+        (reading, true, None)
     }
 }
 
