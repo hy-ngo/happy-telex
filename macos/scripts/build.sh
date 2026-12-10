@@ -5,6 +5,7 @@
 # (remove the old entry in Privacy & Security > Accessibility and add the new
 # app). Proper signing and packaging are P2-04.
 set -eu
+# Keep in step with AppIdentity.bundleID (a unit test checks).
 here="$(cd "$(dirname "$0")/.." && pwd)"
 root="$(cd "$here/.." && pwd)"
 
@@ -21,7 +22,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleIdentifier</key><string>app.happytelex.dev</string>
+  <key>CFBundleIdentifier</key><string>dev.gethappy.happytelex</string>
   <key>CFBundleName</key><string>Happy Telex</string>
   <key>CFBundleExecutable</key><string>HappyTelex</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>

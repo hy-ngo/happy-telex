@@ -94,6 +94,17 @@ public final class CoreEngine {
         return rc == HT_OK ? loaded : 0
     }
 
+    /// The whole learned list as the engine holds it now.
+    public func learnedList() -> [LearnedWord] {
+        var count = 0
+        let capacity = learnedBuffer.count
+        let rc = learnedBuffer.withUnsafeMutableBufferPointer { buf in
+            ht_learned_get(handle, buf.baseAddress, capacity, &count)
+        }
+        guard rc == HT_OK else { return [] }
+        return learnedBuffer.prefix(count).compactMap(Self.fromC)
+    }
+
     /// Returns the whole list once after learning changed it, else nil.
     /// Call after each event.
     public func takeLearnedChange() -> [LearnedWord]? {

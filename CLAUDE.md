@@ -14,7 +14,7 @@ Read `docs/SPEC.md` and `docs/DECISIONS.md` before any change. The spec is the s
 ## Rules that must not be broken
 
 1. The engine (`core/`) has no OS calls, no file access and no allocation on the typing path. All word lists are compiled in.
-2. Never log, store or transmit typed text. The only persisted data is the learned-words list (SPEC, Learning).
+2. Never log, store or transmit typed text. Nothing typed is stored. The only persisted data is the learned-words list (SPEC, Learning) and the excluded app ids (SPEC 6 rule 4, D37).
 3. The platform safety rules in SPEC section 6 are mandatory. Buffer safety and boundary ordering protect the user's text.
 4. Do not copy code from OpenKey, Vikey or any GPL project. This repo is MIT.
 5. Check the license of any word list before committing it (see Open questions in DECISIONS.md).
