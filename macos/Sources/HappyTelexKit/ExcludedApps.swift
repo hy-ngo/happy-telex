@@ -1,6 +1,6 @@
 /// SPEC 6, rule 4: apps where Happy Telex is fully passive. Matched by
-/// bundle id. Editing the list from the menu is P2-02; until then this is
-/// the built-in default and nothing is stored.
+/// bundle id. This is the built-in default; the user's changes from the
+/// menu are kept in `ExcludedAppsStore` (D37).
 public enum ExcludedApps {
     public static let defaults: Set<String> = [
         // Terminals

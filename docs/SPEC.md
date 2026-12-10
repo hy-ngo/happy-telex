@@ -75,7 +75,7 @@ Tie words never count as evidence for later words, so one wrong call cannot spre
 
 **Delete toggle.** After the app has decided a word at a boundary, pressing Delete (the Backspace key on a Mac keyboard) immediately switches that word to its other form and removes nothing: `l a s t <space>` shows "last ", Delete makes it "lát ". It works in both directions and for any word the app decided (tie words, restored words, and doubled-key escapes such as `ass`). Words the app did not choose between two forms (rules 0, 1, 2 and 4c) do not toggle; Delete removes the boundary as usual. Only the last word, only immediately after the boundary. A second Delete right after is a normal delete. After Enter or Tab the toggle runs only when the platform can confirm that the cursor is still in the same field, right after the word and boundary it typed; if it cannot, Delete is a normal delete (D36).
 
-**Learning.** When the user toggles the same tie word twice in the same direction, the app flips that word's default (and treats a "rare" word as "both common" from then on). Context in rule 3d still applies; learning only changes what happens when context does not decide. The app stores the word and its preferred form only, locally, editable and clearable from the menu. This is the only thing the app ever writes about typing. Words that are always English by rule 3a or 3b are not learned; toggling twice back undoes the learning (D32). The engine keeps the list in memory and the platform shell saves it.
+**Learning.** When the user toggles the same tie word twice in the same direction, the app flips that word's default (and treats a "rare" word as "both common" from then on). Context in rule 3d still applies; learning only changes what happens when context does not decide. The app stores the word and its preferred form only, locally, editable and clearable from the menu. Nothing typed is stored: the only data the app ever writes is this list and the excluded app ids (SPEC 6 rule 4, D37). Words that are always English by rule 3a or 3b are not learned; toggling twice back undoes the learning (D32). The engine keeps the list in memory and the platform shell saves it.
 
 **Rule 4. Output is not a valid syllable.**
 - 4a. Raw keys are an English word (`meeting`, `for`, `with`, `off`): restore raw keys.
@@ -103,8 +103,8 @@ These prevent damage to the user's text and are mandatory.
 
 1. **Buffer safety.** The word buffer is cleared on mouse click, arrow keys, any Cmd/Ctrl shortcut, paste, focus change and app switch. A word that was not typed continuously is never rewritten.
 2. **Boundary ordering.** The boundary key is held back, the correction is injected, then the boundary key is re-sent. Enter must never reach the app before the correction.
-3. **Secure input.** No processing in password fields. No typed text is ever written to disk or sent anywhere; the only stored data is the per-word preference list from the Learning rule.
-4. **Excluded apps.** A user-editable list where the app is fully passive (terminals, password managers, games). A sensible default list ships with the app.
+3. **Secure input.** No processing in password fields. No typed text is ever written to disk or sent anywhere. The only stored data is the per-word preference list from the Learning rule and the excluded app ids from rule 4 (bundle ids only, D37).
+4. **Excluded apps.** A user-editable list where the app is fully passive (terminals, password managers, games). A sensible default list ships with the app; the user can add apps and remove built-in ones, and the app saves those changes as bundle ids (D37).
 5. **Other layouts.** Active only when the system input source is a Latin layout (ABC, US). Fully passive under Japanese, Chinese, Korean input sources.
 6. **Tap watchdog.** macOS can disable an event tap; re-enable it and check on a timer.
 

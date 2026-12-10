@@ -1,7 +1,8 @@
 import Foundation
 
-/// The learned-words file (SPEC, Learning; D32). This is the only file the
-/// app writes about typing: each entry is a word and its preferred reading.
+/// The learned-words file (SPEC, Learning; D32). Each entry is a word and
+/// its preferred reading. The only other saved file holds excluded app ids
+/// (D37); nothing typed is ever stored.
 ///
 /// Location: `~/Library/Application Support/Happy Telex/learned-words.json`.
 public struct LearnedStore {
@@ -17,12 +18,7 @@ public struct LearnedStore {
     }
 
     public static func defaultURL(fileManager: FileManager = .default) throws -> URL {
-        let support = try fileManager.url(
-            for: .applicationSupportDirectory, in: .userDomainMask,
-            appropriateFor: nil, create: true
-        )
-        return support
-            .appendingPathComponent("Happy Telex", isDirectory: true)
+        try AppIdentity.supportDirectory(fileManager: fileManager)
             .appendingPathComponent("learned-words.json")
     }
 

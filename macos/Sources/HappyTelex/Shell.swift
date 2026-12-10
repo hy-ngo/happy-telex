@@ -14,11 +14,11 @@ final class Shell {
     /// lets its own events through untouched.
     static let marker: Int64 = 0x4854_454C_4558 // "HTELEX"
 
-    private let log = Logger(subsystem: "app.happytelex", category: "shell")
+    private let log = Logger(subsystem: AppIdentity.bundleID, category: "shell")
     private let engine: CoreEngine
     private var mirror = WordMirror()
     private let store: LearnedStore?
-    private let saveQueue = DispatchQueue(label: "app.happytelex.save")
+    private let saveQueue = DispatchQueue(label: AppIdentity.bundleID + ".save")
     private let eventSource = CGEventSource(stateID: .privateState)
 
     private var tap: CFMachPort?
@@ -27,6 +27,9 @@ final class Shell {
 
     // Cached system state (SPEC 6, rules 4 and 5), refreshed by notifications.
     private var frontBundleID: String?
+    /// The excluded apps in effect (built-in plus the user's changes, D37).
+    /// Set from the menu; a plain set so the typing path only does a lookup.
+    var excludedIDs: Set<String> = ExcludedApps.defaults
     private var latinLayout = true
     private var focusObserver: AXObserver?
 
@@ -57,6 +60,7 @@ final class Shell {
 
     /// Creates the event tap. Fails without Accessibility permission.
     func start() -> Bool {
+        if tap != nil { return true }
         let mask: CGEventMask =
             (1 << CGEventType.keyDown.rawValue)
             | (1 << CGEventType.leftMouseDown.rawValue)
@@ -156,7 +160,7 @@ final class Shell {
     /// Rules 3, 4 and 5: when true, every key passes untouched.
     private var passive: Bool {
         if !latinLayout { return true }
-        if let id = frontBundleID, ExcludedApps.defaults.contains(id) { return true }
+        if let id = frontBundleID, excludedIDs.contains(id) { return true }
         return SystemState.secureInputOn()
     }
 
@@ -317,9 +321,35 @@ final class Shell {
 
     // MARK: - Learned words
 
+    /// The learned list, for the menu.
+    func learnedWords() -> [LearnedWord] {
+        engine.learnedList()
+    }
+
+    /// Menu: forget one learned word. Goes through the engine (D32) and
+    /// saves what the engine kept. Main thread, like the tap (D33).
+    func removeLearned(_ word: String) {
+        dispatchPrecondition(condition: .onQueue(.main))
+        resetWord()
+        save(LearnedEditing.remove(word, in: engine))
+    }
+
+    /// Menu: forget all learned words.
+    func clearLearned() {
+        dispatchPrecondition(condition: .onQueue(.main))
+        resetWord()
+        save(LearnedEditing.clear(in: engine))
+    }
+
     /// The core reports a changed list once; save it off the typing path.
     private func saveLearnedIfChanged() {
-        guard let list = engine.takeLearnedChange(), let store else { return }
+        guard let list = engine.takeLearnedChange() else { return }
+        save(list)
+    }
+
+    /// Saves on one serial queue, so saves land in the order they were made.
+    private func save(_ list: [LearnedWord]) {
+        guard let store else { return }
         let log = self.log
         saveQueue.async {
             do {

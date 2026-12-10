@@ -182,5 +182,14 @@ The toggle deletes the word and its boundary and types both again (`make_toggle`
 - **Shift+Tab.** Owner decision 2026-12-10: Shift+Tab (which moves focus back and does not type a tab) decides the word like Tab, but never allows the Delete toggle afterwards; the shell resets the engine right after it.
 - Rejected: always allow the toggle (can wipe a field or send a message); never toggle after Enter or Tab (loses the toggle in apps where it is safe); forcing Accessibility on in Chrome and Electron apps (slows them, known window-animation side effects, still racy).
 
+## D37. Excluded apps are saved too (bundle ids only)
+Owner decision 2026-12-10 (P2-02). The SPEC said the learned-words list was the only stored data, but the excluded-apps list (SPEC 6, rule 4) must be editable from the menu and remembered across restarts. The owner approved saving it as well.
+- **What is saved.** App bundle ids only (for example `com.tinyspeck.slackmacgap`), never anything typed. The file accepts only ids made of letters, digits, `.`, `-` and `_`, so it cannot hold free text.
+- **Where.** `~/Library/Application Support/Happy Telex/excluded-apps.json`, next to `learned-words.json`, readable by the user only (mode 0600).
+- **Shape.** The file keeps the user's changes, not the whole list: the ids the user added and the built-in ids the user removed. The list in effect is the built-in list plus added minus removed. Reason: a later version can ship new built-in entries (a new terminal) and users who changed the list still get them; a built-in app the user removed stays removed. A damaged file counts as no changes.
+- **Adding from the menu** uses the app that was in front before the menu was opened, never Happy Telex itself.
+- Rejected: keeping the list in memory only (lost at every restart); storing the whole list (new built-in entries would never reach users who changed it).
+- SPEC section 6 rule 3, the Learning paragraph and CLAUDE.md rule 2 now say: nothing typed is stored; stored data is the learned words plus the excluded app ids.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.
