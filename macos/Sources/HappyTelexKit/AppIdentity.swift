@@ -7,7 +7,13 @@ import Foundation
 /// release (changing it later makes macOS ask for Accessibility again).
 public enum AppIdentity {
     public static let bundleID = "dev.gethappy.happytelex"
-    public static let name = "Happy Telex"
+    /// The name users see: menu bar, windows, Finder, Dock.
+    public static let name = "happyTelex"
+
+    /// Folder name under Application Support. Kept from the old name
+    /// "Happy Telex" on purpose: renaming it would lose every saved
+    /// learned word and excluded app.
+    public static let supportFolderName = "Happy Telex"
 
     /// `~/Library/Application Support/Happy Telex`, where the two saved
     /// files live (D37): learned words and excluded app ids.
@@ -16,6 +22,6 @@ public enum AppIdentity {
             for: .applicationSupportDirectory, in: .userDomainMask,
             appropriateFor: nil, create: true
         )
-        return support.appendingPathComponent(name, isDirectory: true)
+        return support.appendingPathComponent(supportFolderName, isDirectory: true)
     }
 }

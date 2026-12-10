@@ -1,7 +1,7 @@
 #!/bin/sh
-# Creates a self-signed code-signing certificate named "Happy Telex Dev" in
+# Creates a self-signed code-signing certificate named "happyTelex" in
 # your login keychain. Run it once; then build with
-#   scripts/build-mac.sh --native --sign "Happy Telex Dev"
+#   scripts/build-mac.sh --native --sign "happyTelex"
 # and macOS keeps the Accessibility permission across rebuilds (D19).
 #
 # Usage: scripts/make-dev-cert.sh [--keychain <file>] [--name "<name>"]
@@ -13,11 +13,11 @@
 # for the app; the error in the system log is -67050), and later, at the first
 # signed build, to let codesign use the key: choose "Always Allow".
 #
-# To remove it later: open Keychain Access, find "Happy Telex Dev" under
+# To remove it later: open Keychain Access, find "happyTelex" under
 # My Certificates, and delete it.
 set -eu
 
-name="Happy Telex Dev"
+name="happyTelex"
 keychain="$HOME/Library/Keychains/login.keychain-db"
 while [ $# -gt 0 ]; do
     case "$1" in

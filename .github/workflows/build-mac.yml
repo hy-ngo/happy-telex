@@ -1,6 +1,6 @@
 name: Build Mac app
 
-# Builds Happy Telex.app with scripts/build-mac.sh (universal, signed ad hoc),
+# Builds happyTelex.app with scripts/build-mac.sh (universal, signed ad hoc),
 # checks it, and uploads it zipped. On main this is the build the owner
 # downloads (docs/INSTALL.md). Pull requests run it too, so a broken build is
 # caught before merging.
@@ -26,7 +26,7 @@ jobs:
 
       - name: Check the app
         run: |
-          app="macos/build/Happy Telex.app"
+          app="macos/build/happyTelex.app"
           exe="$app/Contents/MacOS/HappyTelex"
           plist="$app/Contents/Info.plist"
 
@@ -47,18 +47,18 @@ jobs:
         # ditto keeps the bundle's structure, symlinks and signature intact.
         run: |
           cd macos/build
-          ditto -c -k --keepParent "Happy Telex.app" "$GITHUB_WORKSPACE/Happy-Telex.app.zip"
+          ditto -c -k --keepParent "happyTelex.app" "$GITHUB_WORKSPACE/happyTelex.app.zip"
 
       - name: Check the zip
         run: |
           tmp="$(mktemp -d)"
-          ditto -x -k Happy-Telex.app.zip "$tmp"
-          codesign --verify --deep --strict "$tmp/Happy Telex.app"
+          ditto -x -k happyTelex.app.zip "$tmp"
+          codesign --verify --deep --strict "$tmp/happyTelex.app"
           echo "OK: the unzipped app still has a valid signature"
 
       - uses: actions/upload-artifact@v4
         with:
           name: Happy-Telex-${{ github.sha }}
-          path: Happy-Telex.app.zip
+          path: happyTelex.app.zip
           if-no-files-found: error
           retention-days: 30
