@@ -362,6 +362,47 @@ below are what was published in 2025 and must be checked before buying.
 Recommendation: A for the owner's own testing, then B for the public release; D if SignPath
 does not accept the project or takes too long. Owner decision D.
 
+### Before applying to SignPath Foundation
+
+SignPath's conditions (signpath.org/terms, read December 2026; check again before applying)
+mean the project **cannot apply until an unsigned Windows release exists**. The application
+form is at signpath.org/apply. The owner fills it in; it asks for the owner's own details.
+SignPath may refuse without giving a reason, and there is no appeal, so apply once, when
+everything below is true.
+
+Already met: the repository is public, the licence is MIT (OSI-approved), there is no
+proprietary code, and the builds come from GitHub Actions using scripts in the repository.
+
+To do first:
+
+1. **Released.** Their words: the project "must already be released in the form that should
+   be signed". Publish the unsigned installer and zip (option A) as a GitHub Release, and let
+   people use it for a while. SignPath also asks for "a certain verifiable reputation" for
+   programs people download, without giving a number.
+2. **Documented.** The release page and README describe what the program does.
+3. **Multi-factor authentication** on GitHub for everyone with write access, and later on
+   SignPath.
+4. **Team roles.** Name the authors (who can commit), the reviewers (every outside change goes
+   through a reviewed pull request) and the approvers (who approves each signing). One person
+   can hold all three, but each must be named.
+5. **"Code signing policy" section** on the README and on every release page. It must contain
+   "Free code signing provided by SignPath.io, certificate by SignPath Foundation", the team
+   roles and members, and a privacy statement. Our rule that nothing typed is stored or sent
+   fits SignPath's default wording: "This program will not transfer any information to other
+   networked systems unless specifically requested by the user or the person installing or
+   operating it".
+6. **Uninstaller** (the Inno Setup installer in section 9 provides one).
+7. **No system change without warning.** "Mở khi đăng nhập" (section 5) is shown and can be
+   unticked in the installer.
+8. **Each release approved by hand** for signing. Product name and version are set in the
+   build and are the same in every file of one release.
+
+Risk: their rules forbid "hacking tools" and software that "circumvent[s] security measures".
+A global keyboard hook that sends keystrokes is what a reviewer will look at hardest, though
+the rules do not name keyloggers or input methods. The application must say plainly what the
+hook is for, that typed text never leaves the computer (section 6), that there is no network
+code (section 7), and link the source. If SignPath refuses, fall back to D (Certum).
+
 ## 9. Installer
 
 | Format | For | Against |
@@ -439,5 +480,6 @@ are opened for the build, each with a model label. Proposed split:
 | P5-04 | opus | UI Automation: focus tracking, password fields, the Delete-toggle check; port of `WordMirror` and `FocusGuard` (rules 1, 3, 7) |
 | P5-05 | sonnet | Excluded apps by program name, administrator apps, layout and input-method detection, other Vietnamese typing programs (rules 4, 5) |
 | P5-06 | sonnet | Learned-words and excluded-apps files, menu lists |
-| P5-07 | sonnet | Installer, signing in CI, release workflow, Windows section in the guide and in `COMPATIBILITY.md` |
+| P5-07 | sonnet | Installer, unsigned release workflow, Windows section in the guide and in `COMPATIBILITY.md` |
+| P5-09 | sonnet | After P5-07 has been released and used: meet the SignPath conditions in section 8 (MFA, team roles, "Code signing policy" section), owner applies, then signing in CI with manual approval per release |
 | P5-08 | haiku | Windows icons (light, dark, dimmed) from the existing Happy mark |
