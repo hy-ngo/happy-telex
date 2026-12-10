@@ -295,3 +295,14 @@ limit	gias max	giá max	known	SPEC 5: a both-common tie word used as English aft
 3d	It has \bbeen	It há bên		toggled to Vietnamese, `has` is no evidence: one English word, the default
 3d	ddi bus car	đi bus cả		one English word after Vietnamese: the default
 3d	ddi test post car	đi test post car		D46 cost: two words that are always English make car English
+
+# ---- English negative contractions (D49)
+4a	isn't	isn't		the part before the apostrophe is English, though `isn` alone is not a word
+4a	doesn't wasn't hasn't didn't	doesn't wasn't hasn't didn't
+4a	wouldn't needn't	wouldn't needn't
+4a	Isn't it	Isn't it
+4a	tooi nghi isn't	tôi nghi isn't		also after Vietnamese
+2	isn	ín		without the apostrophe nothing changes
+3d	It isn't been	It isn't been		the contraction counts as English context
+4a	isn'\b	ín'		Delete right after the apostrophe switches it, like any decided word
+0	DOESN'T	DOÉN'T		two capitals: no decision (rule 0), like MEETING
