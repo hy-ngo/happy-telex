@@ -2,7 +2,7 @@
 
 Single-mode Vietnamese Telex with English auto-correction.
 
-Version 0.7, 2026-12-09. Status: design agreed, not yet built. The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
+Version 0.8, 2026-12-10. Status: design agreed, not yet built. The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Goal
 
@@ -73,7 +73,7 @@ Words skipped by rule 0 are not context for later words.
 
 Tie words never count as evidence for later words, so one wrong call cannot spread. A word Telex did not change counts as certain English when its keys are an English word (`I`, `a`, `need`), unless it is an everyday Vietnamese word written without marks (`con`, `hay`, `do`, `to`); those count for neither language (D31). So "I need a car" gives English, while "meeting car ngayf" still gives "meeting cả ngày". The context is cleared at `. ! ?`, `…`, Enter and on reset, not at a comma. Each word's default comes from the tie table (the more frequent reading; for example `last`, `this`, `as` default to English, `car`, `been`, `its` default to Vietnamese) unless the user has taught the app otherwise.
 
-**Delete toggle.** After the app has decided a word at a boundary, pressing Delete (the Backspace key on a Mac keyboard) immediately switches that word to its other form and removes nothing: `l a s t <space>` shows "last ", Delete makes it "lát ". It works in both directions and for any word the app decided (tie words, restored words, and doubled-key escapes such as `ass`). Words the app did not choose between two forms (rules 0, 1, 2 and 4c) do not toggle; Delete removes the boundary as usual. Only the last word, only immediately after the boundary. A second Delete right after is a normal delete. **Repeat (D38):** after a toggle, Delete removes the boundary as usual; if the next key is Space, Delete right after it switches the word again (`last ` Delete gives "lát ", Delete "lát", Space "lát ", Delete "last "), as many times as the user repeats Space then Delete. Only Space reopens the toggle: punctuation, Enter, Tab, a letter, a second Delete or a reset ends the repeat, and Delete after them is a normal delete. The first toggle still follows any boundary. After Enter or Tab the toggle runs only when the platform can confirm that the cursor is still in the same field, right after the word and boundary it typed; if it cannot, Delete is a normal delete (D36).
+**Delete toggle.** After the app has decided a word at a boundary, pressing Delete (the Backspace key on a Mac keyboard) immediately switches that word to its other form and removes nothing: `l a s t <space>` shows "last ", Delete makes it "lát ". It works in both directions and for any word the app decided (tie words, restored words, and doubled-key escapes such as `ass`). Words the app did not choose between two forms (rules 0, 1, 2 and 4c) do not toggle; Delete removes the boundary as usual. Only the last word, only immediately after the boundary. A second Delete right after is a normal delete. **Repeat (D38):** after a toggle, Delete removes the boundary as usual; if the next key is Space, Delete right after it switches the word again (`last ` Delete gives "lát ", Delete "lát", Space "lát ", Delete "last "), as many times as the user repeats Space then Delete. Only Space reopens the toggle: punctuation, Enter, Tab, a letter, a second Delete or a reset ends the repeat, and Delete after them is a normal delete. The first toggle still follows any boundary. After Enter or Tab the toggle runs only when the platform can confirm that the cursor is still in the same field, right after the word and boundary it typed; if it cannot, Delete is a normal delete (D36). After any other boundary, and on a repeat, the platform checks the text before the cursor when the app can tell it: if it is not the word and boundary the app typed (for example macOS autocorrect changed the word), Delete is a normal delete; if the app cannot tell, the toggle runs (D40).
 
 **Learning.** When the user toggles the same tie word twice in the same direction, the app flips that word's default (and treats a "rare" word as "both common" from then on). Context in rule 3d still applies; learning only changes what happens when context does not decide. The app stores the word and its preferred form only, locally, editable and clearable from the menu. Nothing typed is stored: the only data the app ever writes is this list and the excluded app ids (SPEC 6 rule 4, D37). Words that are always English by rule 3a or 3b are not learned; toggling twice back undoes the learning (D32). When one word is toggled several times (Space then Delete), only the form it ends up in counts: a toggle back to the form the app chose cancels that word's earlier toggle, including a learning or unlearning it just caused (D38). The engine keeps the list in memory and the platform shell saves it.
 
@@ -89,12 +89,13 @@ Tie words never count as evidence for later words, so one wrong call cannot spre
 
 ## 5. Known limits (accepted for v1)
 
-All of these except proper names are fixed with one press of the Delete toggle.
+All of these except proper names and macOS autocorrect are fixed with one press of the Delete toggle.
 
 - A "both common" tie word used as English inside a Vietnamese sentence stays Vietnamese ("giá max" gives "giá mã").
 - A "both common" tie word at the start of a sentence, or after only one English word, follows its default, which may be the wrong language.
 - A real Vietnamese word with a rare syllable (`bú`, `tã`, `lơ`) comes out English until the user toggles it twice and the app learns it.
 - Proper names that Telex turns into valid syllables stay Vietnamese (`Lars` gives "Lá", `Hans` gives "Hán"), and Delete does not switch them (D32). To type the name, double the tone key at the end: `Larss` gives "Lars", `Hanss` gives "Hans" (rule 4b, D35). The cost: a name that really ends in a doubled tone key and is not an English word loses one letter (`Voss` gives "Vos", `Ross` gives "Ros", `Hess` gives "Hes"); Delete right after brings back "Voss".
+- In apps with macOS autocorrect (TextEdit, Notes, Mail, Safari), autocorrect can change a word after the app typed it (`bus` becomes "bú" in a Vietnamese sentence). Delete then does not toggle that word; Cmd+Z undoes macOS's correction (D40).
 - After Enter or Tab the toggle works only in apps that let Happy Telex confirm the cursor is still in the same field, right after the word (D36): expected in TextEdit, Notes and Safari, probably not in Chrome web pages, Slack, Zalo or VS Code. Elsewhere Delete after Enter or Tab is a normal delete. After a chat app sends on Enter, Delete never toggles and never sends a second message.
 
 ## 6. Safety rules for the platform layer
@@ -107,6 +108,7 @@ These prevent damage to the user's text and are mandatory.
 4. **Excluded apps.** A user-editable list where the app is fully passive (terminals, password managers, games). A sensible default list ships with the app; the user can add apps and remove built-in ones, and the app saves those changes as bundle ids (D37).
 5. **Other layouts.** Active only when the system input source is a Latin layout (ABC, US). Fully passive under Japanese, Chinese, Korean input sources.
 6. **Tap watchdog.** macOS can disable an event tap; re-enable it and check on a timer.
+7. **Toggle check.** Before a Delete toggle, the shell compares the text before the cursor with the word and boundary it typed, when the app can tell it, and toggles only if they are the same. After Enter and Tab the app must be able to tell (D36); after other boundaries and on a repeat, an app that cannot tell gets the toggle as before (D40).
 
 ## 7. Architecture
 

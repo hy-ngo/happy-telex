@@ -38,18 +38,28 @@ public enum Injection {
 
 /// The shell's own copy of what the current word looks like on screen, built
 /// only from the keys it passed and the text it injected. Used to check,
-/// before a Delete toggle after Enter or Tab, that the text before the caret
-/// is still the word the engine typed. Held in memory only, at most one word
-/// plus its boundary, and cleared on every reset. Never logged or stored.
+/// before a Delete toggle, that the text before the caret is still the word
+/// and boundary the engine typed (D36 after Enter and Tab, D40 after any
+/// boundary). Held in memory only, at most one word plus its boundary, and
+/// cleared on every reset. Never logged or stored.
+///
+/// After a boundary the mirror keeps the word with its boundary, so it can
+/// follow a toggle (which deletes and retypes both), the plain Delete after
+/// it, and the Space that reopens the toggle (D38). The next letter starts a
+/// new word, as it does in the engine.
 public struct WordMirror {
-    /// Scalars of the current word as shown.
+    /// Scalars as shown, from the start of the current word to the caret.
+    /// Right after a boundary this is the last word and its boundary.
     public private(set) var word: [Unicode.Scalar] = []
-    /// Word and boundary as shown right after the last boundary, or nil when
-    /// the shell cannot vouch for them.
+    /// Word and boundary as shown, right after a boundary or a toggle, or
+    /// nil when the shell cannot vouch for them.
     public private(set) var lastWordAndBoundary: String?
     /// False once the mirror lost track (a delete past its start, an
     /// overlong word). Stays false until the next boundary or reset.
     public private(set) var valid = true
+    /// True while `word` ends with the boundary of a decided word: the next
+    /// Delete may be a toggle, the next letter starts a new word.
+    private var afterBoundary = false
 
     static let maxScalars = 40
 
@@ -59,36 +69,63 @@ public struct WordMirror {
         word.removeAll(keepingCapacity: true)
         lastWordAndBoundary = nil
         valid = true
+        afterBoundary = false
     }
 
     /// A key was handled with `action`. `typed` is the scalar the key itself
     /// types when it reaches the app (nil for Delete).
     public mutating func apply(_ action: EngineAction, typed: Unicode.Scalar?) {
         lastWordAndBoundary = nil
+        let wasAfterBoundary = afterBoundary
+        afterBoundary = false
+        if wasAfterBoundary && typed != nil {
+            // A letter after a boundary starts a new word.
+            word.removeAll(keepingCapacity: true)
+            valid = true
+        }
         if action.kind != .passThrough {
             deleteScalars(action.backspaces)
             for s in action.text.unicodeScalars { append(s) }
         }
         if action.kind != .replace {
-            if let t = typed { append(t) } else { deleteScalars(1) }
+            if let t = typed {
+                append(t)
+            } else if !word.isEmpty {
+                deleteScalars(1)
+            }
+            // A Delete with no word removes text the mirror never claimed;
+            // the next word starts fresh and is still tracked.
+        } else if typed == nil && wasAfterBoundary && valid && !word.isEmpty {
+            // A toggle: it deleted the word and its boundary and typed the
+            // other form and the boundary again (D13, D38).
+            lastWordAndBoundary = String(String.UnicodeScalarView(word))
+            afterBoundary = true
         }
     }
 
     /// A boundary was handled with `action`; the boundary key reaches the app.
     public mutating func applyBoundary(_ action: EngineAction, boundary: Unicode.Scalar) {
+        if afterBoundary {
+            // Two boundaries in a row: no word before this one.
+            word.removeAll(keepingCapacity: true)
+            valid = true
+        }
         if action.kind != .passThrough {
             deleteScalars(action.backspaces)
             for s in action.text.unicodeScalars { append(s) }
         }
         if valid && !word.isEmpty {
-            var s = String(String.UnicodeScalarView(word))
-            s.unicodeScalars.append(boundary)
-            lastWordAndBoundary = s
+            append(boundary)
+        }
+        if valid && word.count > 1 {
+            lastWordAndBoundary = String(String.UnicodeScalarView(word))
+            afterBoundary = true
         } else {
             lastWordAndBoundary = nil
+            word.removeAll(keepingCapacity: true)
+            valid = true
+            afterBoundary = false
         }
-        word.removeAll(keepingCapacity: true)
-        valid = true
     }
 
     private mutating func append(_ s: Unicode.Scalar) {
