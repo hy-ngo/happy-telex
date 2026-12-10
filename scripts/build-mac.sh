@@ -11,7 +11,7 @@
 #                       Rust toolchain has no Intel target (for example Rust
 #                       from Homebrew). Enough for your own Mac.
 #   --sign "<identity>" Sign with this certificate instead of ad hoc, normally
-#                       "Happy Telex Dev" from scripts/make-dev-cert.sh. Then
+#                       "happyTelex" from scripts/make-dev-cert.sh. Then
 #                       the Accessibility permission survives rebuilds.
 #   --keychain <file>   Look for the signing certificate only in this keychain
 #                       (used to test with a throwaway keychain; codesign

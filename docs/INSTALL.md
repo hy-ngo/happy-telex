@@ -98,7 +98,7 @@ It needs no Apple account.
    scripts/make-dev-cert.sh
    ```
 
-   This puts a certificate called **Happy Telex Dev** in your login keychain
+   This puts a certificate called **happyTelex** in your login keychain
    and marks it as trusted for code signing. macOS asks for your password for
    that. The trust matters: with an untrusted certificate the app still builds,
    but macOS silently refuses its Accessibility permission (the welcome window
@@ -108,19 +108,24 @@ It needs no Apple account.
    that is missing (useful if you created the certificate with an older
    version of the script).
 
+   If you made the older certificate called "Happy Telex Dev", run the script
+   anyway: it creates "happyTelex" next to it. The first build signed with the
+   new certificate needs the Accessibility reset below once. Then you can
+   delete "Happy Telex Dev" in Keychain Access › My Certificates.
+
 ### Each build
 
 From the repository folder:
 
 ```bash
-scripts/build-mac.sh --native --sign "Happy Telex Dev"
+scripts/build-mac.sh --native --sign "happyTelex"
 ```
 
 - `--native` builds only for your Mac's processor. You need it if Rust came
   from Homebrew (Homebrew's Rust cannot build for Intel Macs). With rustup and
   both targets added, you can leave it out to build for both.
-- The first time, macOS asks whether **codesign** may use the key "Happy
-  Telex Dev". Enter your login password and click **Always Allow**.
+- The first time, macOS asks whether **codesign** may use the key
+  "happyTelex". Enter your login password and click **Always Allow**.
 - The app is put in `macos/build/happyTelex.app`.
 
 Then quit the running happyTelex, copy the new app into **Applications**
@@ -150,8 +155,8 @@ Gatekeeper does not block an app you built on your own Mac, so there is no
 
 ### Removing the certificate
 
-Open **Keychain Access**, choose **login › My Certificates**, find **Happy
-Telex Dev**, and delete it. Then reset the permission
+Open **Keychain Access**, choose **login › My Certificates**, find
+**happyTelex**, and delete it. Then reset the permission
 (`tccutil reset Accessibility dev.gethappy.happytelex`).
 
 ---
@@ -166,7 +171,7 @@ Telex Dev**, and delete it. Then reset the permission
 - **Still "Waiting" with your own signed build.** The certificate is probably
   not trusted. Run `scripts/make-dev-cert.sh` again: it adds the missing trust
   (it asks for your password), then reset the permission as above. To check:
-  `security find-identity -v -p codesigning` must list "Happy Telex Dev".
+  `security find-identity -v -p codesigning` must list "happyTelex".
 - **No happyTelex icon in the menu bar.** The app has no Dock icon; look for
   it in the menu bar. If the menu bar is crowded, the icon may be hidden behind
   the notch: quit some other menu bar apps.

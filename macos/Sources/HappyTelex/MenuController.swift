@@ -149,7 +149,8 @@ final class MenuController: NSObject, NSMenuDelegate {
         }
         if words.isEmpty {
             sub.addItem(note("Chưa có từ nào"))
-            sub.addItem(note("Bấm Delete hai lần để ghi nhớ từ vừa gõ"))
+            sub.addItem(note("Bấm Delete ngay sau một từ để đổi sang cách viết kia."))
+            sub.addItem(note("Đổi cùng một từ như vậy hai lần, từ đó sẽ được ghi nhớ."))
             return sub
         }
         for w in words.sorted(by: { $0.word < $1.word }) {
@@ -215,7 +216,7 @@ final class MenuController: NSObject, NSMenuDelegate {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
         alert.messageText = "Xóa tất cả từ đã học?"
-        alert.informativeText = "\(AppIdentity.name) sẽ quay về chế độ mặc định."
+        alert.informativeText = "\(AppIdentity.name) sẽ quay về chế độ mặc định. Không thể hoàn tác."
         alert.addButton(withTitle: "Xóa tất cả")
         alert.addButton(withTitle: "Hủy")
         alert.buttons.first?.hasDestructiveAction = true
