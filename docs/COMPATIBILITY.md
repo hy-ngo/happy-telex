@@ -59,8 +59,8 @@ Password fields in any app turn on macOS Secure Input, and Happy Telex then does
   `vieetj` gives `việt` and not `viêt` with a stray mark or a lost letter.
 - **Fast typing.** Corrections are posted as separate key presses with no delay. An app that
   drops or reorders fast synthetic keys would show a scrambled word. None is known yet.
-- **Shift+Tab** decides the word like Tab but offers no Delete toggle afterwards: Shift+Tab
-  almost always moves focus back, and it does not type a tab.
+- **Shift+Tab** decides the word like Tab but offers no Delete toggle afterwards (owner
+  decision, D36): Shift+Tab moves focus back and does not type a tab.
 - **Focus notifications while typing.** The shell forgets the current word whenever an app
   reports a focus change through Accessibility. An app that reports focus changes while the
   user is only typing would make Happy Telex miss corrections (never damage text). Watch for

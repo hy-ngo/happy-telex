@@ -5,7 +5,8 @@ public enum KeyInput: Equatable {
     /// Space, punctuation, Enter (`\n`), Tab (`\t`): `ht_feed_boundary`.
     case boundary(Unicode.Scalar)
     /// A boundary that also moves the cursor away (Shift+Tab): decide the
-    /// word, then reset so nothing after it can touch it.
+    /// word, then reset so nothing after it can touch it (no Delete
+    /// toggle; owner decision, D36).
     case boundaryThenReset(Unicode.Scalar)
     /// The Delete (backspace) key: `ht_feed_delete`.
     case delete

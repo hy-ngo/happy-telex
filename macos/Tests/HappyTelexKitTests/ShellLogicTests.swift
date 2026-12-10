@@ -68,6 +68,8 @@ final class EngineThroughShellTests: XCTestCase {
         XCTAssertEqual(typed("tooi queen "), "tôi quên ")
         // Known limit (#27): a name that is a valid syllable stays Vietnamese.
         XCTAssertEqual(typed("Lars "), "Lá ")
+        // D35: doubling the last tone key types the name.
+        XCTAssertEqual(typed("Larss "), "Lars ")
     }
 
     func testDeleteToggleOnLast() {
