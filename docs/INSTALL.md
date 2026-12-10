@@ -12,6 +12,12 @@ macOS treats it.
 
 Happy Telex needs macOS 12 or later.
 
+**Use the ABC (or US) keyboard.** Happy Telex types only when your input
+source is ABC or US. Turn off other Vietnamese input methods, including
+Apple's own Vietnamese (Telex, Simple Telex, VNI), or switch to ABC while
+you use Happy Telex. Under any other input source Happy Telex pauses, its
+menu bar icon dims, and its menu says "Tạm dừng: đang dùng bộ gõ khác".
+
 Nothing you type is stored or sent anywhere. The app saves only two small
 files: your learned words and your excluded apps
 (`~/Library/Application Support/Happy Telex/`).

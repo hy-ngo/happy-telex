@@ -4,6 +4,8 @@ import HappyTelexKit
 /// The menu bar item and its menu (SPEC 7, issue P2-02). Vietnamese with
 /// English in brackets. Contains only: Excluded apps, Learned words,
 /// Launch at login, Quit. There is no Vietnamese/English switch (D1).
+/// When another input source is selected, the icon dims and the menu starts
+/// with a note saying Happy Telex is paused (issue #36).
 ///
 /// Never shows anything typed: the learned words are the saved list, not
 /// typing history.
@@ -14,6 +16,7 @@ final class MenuController: NSObject, NSMenuDelegate {
     /// Computes how a learned word looks in Vietnamese. Separate from the
     /// typing engine; main thread only.
     private let scratch = CoreEngine()
+    private var inputStatus: InputSourceStatus = .active
 
     init(delegate: AppDelegate) {
         app = delegate
@@ -30,6 +33,14 @@ final class MenuController: NSObject, NSMenuDelegate {
         menu.delegate = self
         menu.autoenablesItems = false
         statusItem.menu = menu
+    }
+
+    /// Dims the icon (it stays a template image) while Happy Telex is
+    /// paused by another input source; the menu lines follow on next open.
+    func update(_ status: InputSourceStatus) {
+        inputStatus = status
+        statusItem.button?.appearsDisabled = status.isPaused
+        statusItem.button?.toolTip = status.toolTip
     }
 
     // MARK: - NSMenuDelegate
@@ -51,6 +62,12 @@ final class MenuController: NSObject, NSMenuDelegate {
 
     private func rebuild() {
         menu.removeAllItems()
+
+        let lines = inputStatus.menuLines
+        if !lines.isEmpty {
+            for line in lines { menu.addItem(note(line)) }
+            menu.addItem(.separator())
+        }
 
         let excludedItem = NSMenuItem(title: "Ứng dụng bỏ qua (Excluded apps)", action: nil, keyEquivalent: "")
         excludedItem.submenu = excludedMenu()
