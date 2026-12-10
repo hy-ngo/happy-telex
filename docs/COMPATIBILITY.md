@@ -28,12 +28,12 @@ Password fields in any app turn on macOS Secure Input, and Happy Telex then does
 
 | App | Typing (`tôi có meeting`) | Delete toggle (`last`) | Enter / Tab toggle | Checked | Notes |
 |---|---|---|---|---|---|
-| TextEdit | ok, also fast with overlapping keys | ok (see autocorrect below) | | yes (#42) | macOS autocorrect can undo an English restore |
+| TextEdit | ok, also fast with overlapping keys | ok; off for a word autocorrect changed (D40) | | yes (#42, #44) | macOS autocorrect can undo an English restore; Cmd+Z undoes macOS's correction |
 | Notes | | | | no | |
 | Safari | | | | no | |
 | Chrome, address bar | | | | no | Risk: inline autocomplete (see below) |
 | Chrome, web form | | | | no | Risk: Tab moves focus (see below) |
-| Signal, search box | ok, also fast with overlapping keys | ok, and the repeat | not tried (Enter not pressed) | yes (#42) | Electron: repeats focus reports for the same field (D39) |
+| Signal, search box | ok, also fast with overlapping keys | ok, and the repeat; checked (D40) | not tried (Enter not pressed) | yes (#42, #44) | Electron: repeats focus reports for the same field (D39) |
 | Claude app | | | | no | Electron. Before #42: marked letters lost when typing fast, toggle off |
 | Zalo | | | | no | Electron-based: one Delete may not remove one letter |
 | Slack | | | | no | Electron: sends on Enter |
@@ -82,9 +82,19 @@ Password fields in any app turn on macOS Secure Input, and Happy Telex then does
   corrected letter was lost when the real `A` was still down (`vaf` gave "v"). An app that
   reads the key code instead of the text would type `a`, `q` or `z` instead of the letter.
   Watch for stray `a`, `q` or `z` characters in every app.
-- **macOS autocorrect (TextEdit and other native text fields).** Seen on 2026-12-10 in
-  TextEdit: Happy Telex restored `bus` to "bus" at the space, then macOS autocorrect changed
-  it to "bú" (blue underline). A Delete toggle right after that counts the letters Happy Telex
-  typed, not the ones autocorrect left, so one letter too many is deleted (`bus`, Space,
-  Delete gave "ú " instead of "bú "). Not caused by #42 and not fixed yet. Turning off
-  Edit > Spelling and Grammar > Correct Spelling Automatically in the app avoids it.
+- **macOS autocorrect (TextEdit and other native text fields), D40, fixed in #44.** With
+  Edit > Spelling and Grammar > Correct Spelling Automatically on, macOS can change a word
+  right after Happy Telex typed it. It runs while the app handles the Space (measured in
+  TextEdit: "bus " at 5 ms, "bú " by 15 ms) and depends on the text around it: in "xin chào
+  các bạn đi bus" it turned the restored `bus` into "bú". Before #44 a Delete toggle then
+  deleted one character too many (`bus`, Space, Delete gave "ú " instead of "bú "). Now, before
+  each toggle, Happy Telex reads the text before the cursor through Accessibility; if it is
+  not what Happy Telex typed, Delete is an ordinary delete. **Cmd+Z undoes macOS's
+  correction** in one step (the word goes back to "bus"). A toggle can also be undone by
+  autocorrect at once (the toggle types "bus " and autocorrect makes it "bú " again): Delete
+  then does not toggle again either. Turning off Correct Spelling Automatically in the app
+  avoids all of this.
+- **Cost of the toggle check (D40).** One Accessibility request on a Delete right after a
+  boundary or a toggle; other Deletes are untouched. Measured: 0.3 to 1.1 ms in TextEdit,
+  0.3 to 0.8 ms in Signal's search box (the slowest of about 15 was 4.8 ms). Signal answers with
+  the text, so its toggle is checked too. Apps that answer nothing get the toggle as before.
