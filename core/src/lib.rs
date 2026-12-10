@@ -15,7 +15,7 @@ pub mod telex;
 pub mod tie;
 mod tie_data;
 
-pub use engine::Engine;
+pub use engine::{is_acronym, Engine};
 pub use learn::{LearnedWord, MAX_LEARNED};
 pub use tie::Reading;
 

@@ -27,9 +27,9 @@
 0	base64	base64
 0	2024	2024
 0	h2o	h2o
-0	VIEETJ NAM	VIỆT NAM		 two capitals: Telex output stays
+0	VIEETJ NAM	VIỆT NAM		 capitals: Vietnamese stays Vietnamese (D50)
 0	TOOI	TÔI
-0	MEETING	MÊTING			 spec-literal cost: all-caps English is not restored
+4a	MEETING	MEETING		 capitals get the same rules as lowercase (D50)
 0	file.docx	file.docx
 0	my_var	my_var
 0	a-res	a-res
@@ -305,4 +305,18 @@ limit	gias max	giá max	known	SPEC 5: a both-common tie word used as English aft
 2	isn	ín		without the apostrophe nothing changes
 3d	It isn't been	It isn't been		the contraction counts as English context
 4a	isn'\b	ín'		Delete right after the apostrophe switches it, like any decided word
-0	DOESN'T	DOÉN'T		two capitals: no decision (rule 0), like MEETING
+4a	DOESN'T	DOESN'T		capitals get the same rules (D50)
+
+# ---- capitals and acronyms (D50)
+4a	PowerPoint	PowerPoint		mixed case gets the same rules
+4d	URL OKR	URL OKR		not syllables: restored
+3a	ASAP AWS NASA	ASAP AWS NASA
+2	TOOI COS VIEEJC	TÔI CÓ VIỆC		Vietnamese in capitals stays
+2	THOONG BAOS	THÔNG BÁO
+4c	DDC	ĐC		Vietnamese abbreviation in capitals
+1	UBND BHXH	UBND BHXH
+4a	USA POS ROAS	USA POS ROAS		listed acronyms
+2	Usa	Úa		only all capitals match the acronym list
+4a	USA \b	ÚA\s		Delete right after switches it
+3c	TEST	TEST		a rare tie word in capitals: English
+4b	LARSS	LARS		the doubled-key escape works in capitals too

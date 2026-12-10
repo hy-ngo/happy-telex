@@ -221,10 +221,18 @@ pub fn gate1_syllables() -> GateResult {
                 continue;
             }
         };
-        for keys in typings {
+        // Each typing in lowercase and in ALL CAPS: capitalised words get
+        // the same rules (D50), so a heading or a shouted word must survive.
+        let upper = syl.to_uppercase();
+        let cases = typings
+            .iter()
+            .map(|k| (k.clone(), syl))
+            .chain(typings.iter().map(|k| (k.to_uppercase(), upper.as_str())))
+            .collect::<Vec<_>>();
+        for (keys, want_syl) in cases {
             r.total += 1;
             let got = type_line(&format!("{VI_CONTEXT_KEYS}{keys}"));
-            let want = format!("{VI_CONTEXT_TEXT}{syl}");
+            let want = format!("{VI_CONTEXT_TEXT}{want_syl}");
             if got == want {
                 r.passed += 1;
                 continue;
@@ -232,7 +240,7 @@ pub fn gate1_syllables() -> GateResult {
             let f = Failure {
                 keys,
                 got: got.trim_start_matches(VI_CONTEXT_TEXT).to_string(),
-                want: syl.to_string(),
+                want: want_syl.to_string(),
                 rule: String::new(),
             };
             if english::is_english(&f.keys) {
@@ -253,6 +261,15 @@ pub fn gate1_syllables() -> GateResult {
                     });
                     continue;
                 }
+            }
+            let key_chars: Vec<char> = f.keys.chars().collect();
+            if happy_telex_core::is_acronym(&key_chars) && f.got == f.keys {
+                r.known.push(Failure {
+                    rule: "D50: these capitals are also a listed acronym, so the acronym wins"
+                        .into(),
+                    ..f
+                });
+                continue;
             }
             if is_gi_variant(syl) {
                 r.known.push(Failure {
