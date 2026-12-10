@@ -92,9 +92,15 @@ It needs no Apple account.
    scripts/make-dev-cert.sh
    ```
 
-   This puts a certificate called **Happy Telex Dev** in your login keychain.
-   It stays only there: nothing is written to the repository. Run it once; if
-   the certificate already exists the script says so and changes nothing.
+   This puts a certificate called **Happy Telex Dev** in your login keychain
+   and marks it as trusted for code signing. macOS asks for your password for
+   that. The trust matters: with an untrusted certificate the app still builds,
+   but macOS silently refuses its Accessibility permission (the welcome window
+   then stays on "Waiting"). The certificate stays only in your keychain:
+   nothing is written to the repository. Run it once. If the certificate
+   already exists, the script never replaces it; it only adds the trust if
+   that is missing (useful if you created the certificate with an older
+   version of the script).
 
 ### Each build
 
@@ -117,8 +123,16 @@ Then quit the running Happy Telex, copy the new app into **Applications**
 ### Accessibility with the signed build
 
 - **The first time** you switch to the signed build (from a CI build or an
-  older build), remove the old Happy Telex entry from **Privacy & Security ›
-  Accessibility** and grant it again, as in section A.
+  older build), quit Happy Telex and remove the old permission completely with
+  this command in Terminal (it only touches Happy Telex's entry):
+
+  ```bash
+  tccutil reset Accessibility dev.gethappy.happytelex
+  ```
+
+  Then open the app and grant the permission again, as in section A. Turning
+  the old switch off and on again is not enough: macOS keeps the old build's
+  fingerprint in that entry.
 - **After that**, rebuilds signed with the same certificate keep the
   permission. macOS recognises the app by its id plus your certificate, not by
   the exact build.
@@ -131,15 +145,22 @@ Gatekeeper does not block an app you built on your own Mac, so there is no
 ### Removing the certificate
 
 Open **Keychain Access**, choose **login › My Certificates**, find **Happy
-Telex Dev**, and delete it.
+Telex Dev**, and delete it. Then reset the permission
+(`tccutil reset Accessibility dev.gethappy.happytelex`).
 
 ---
 
 ## Troubleshooting
 
-- **Vietnamese typing does not work.** Check **Privacy & Security ›
-  Accessibility**: Happy Telex must be listed and turned on. If it is on but
-  still does not work, remove it with **−**, then add it again.
+- **Vietnamese typing does not work, or the welcome window stays on
+  "Waiting" although Happy Telex is turned on.** The permission belongs to a
+  different build than the one running. Quit Happy Telex, run
+  `tccutil reset Accessibility dev.gethappy.happytelex`, open the app and
+  grant the permission again.
+- **Still "Waiting" with your own signed build.** The certificate is probably
+  not trusted. Run `scripts/make-dev-cert.sh` again: it adds the missing trust
+  (it asks for your password), then reset the permission as above. To check:
+  `security find-identity -v -p codesigning` must list "Happy Telex Dev".
 - **No Happy Telex icon in the menu bar.** The app has no Dock icon; look for
   it in the menu bar. If the menu bar is crowded, the icon may be hidden behind
   the notch: quit some other menu bar apps.
