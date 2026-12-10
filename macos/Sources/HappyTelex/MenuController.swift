@@ -109,7 +109,6 @@ final class MenuController: NSObject, NSMenuDelegate {
 
         for entry in shown {
             let row = NSMenuItem(title: entry.name, action: nil, keyEquivalent: "")
-            row.toolTip = entry.id
             let rowMenu = NSMenu()
             rowMenu.autoenablesItems = false
             rowMenu.addItem(note(entry.id))
