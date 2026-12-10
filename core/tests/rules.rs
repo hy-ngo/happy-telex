@@ -243,6 +243,51 @@ fn rule4b_doubled_tone_key_escape() {
     check(&[("ass", "as"), ("Ass", "As"), ("tooi ass", "tôi as")]);
 }
 
+/// D35: a doubled tone key (or `ww`) that ends the word gives the keys
+/// without the extra one, English word or not.
+#[test]
+fn rule4b_escape_at_the_end_of_the_word() {
+    check(&[
+        ("Larss", "Lars"),
+        ("Hanss", "Hans"),
+        ("Timss", "Tims"),
+        ("Laxx", "Lax"),
+        ("ww", "w"),
+        ("aww", "aw"),
+        // Rule 4a still runs first: English words with a double letter.
+        ("boss", "boss"),
+        ("class", "class"),
+        ("pass", "pass"),
+        ("miss", "miss"),
+        ("Bass", "Bass"),
+        ("Jeff", "Jeff"),
+        // Cost (SPEC section 5): a name that ends in a doubled tone key and
+        // is not an English word loses one letter. Delete fixes it.
+        ("Voss", "Vos"),
+        ("Ross", "Ros"),
+        ("Hess", "Hes"),
+    ]);
+}
+
+/// D35: rule 4b does not fire when the doubled key is inside the word, when
+/// the escape came before the last key, or when the output has a
+/// Vietnamese mark the keys would lose.
+#[test]
+fn rule4b_escape_guards() {
+    check(&[
+        ("Russell", "Russell"),
+        ("Tiffany", "Tiffany"),
+        ("Larry", "Larry"),
+        ("Tonssa", "Tonssa"),
+        ("www", "www"),
+        ("ddass", "đas"),
+        ("Vieetss", "Viêts"),
+        // Not caused by D35 (rule 4c keeps it because of ư); recorded so a
+        // change shows up. Tracked as a follow-up.
+        ("Weiss", "Ưeis"),
+    ]);
+}
+
 #[test]
 fn rule4c_vietnamese_fragments_are_kept() {
     check(&[("ddc", "đc"), ("ddk", "đk"), ("nguwoif", "ngừoi")]);

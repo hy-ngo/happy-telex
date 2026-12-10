@@ -1,5 +1,5 @@
 //! Decision engine (SPEC section 4; DECISIONS D3, D4, D8 to D11, D13 to D15,
-//! D29, D30, D32).
+//! D29, D30, D32, D35).
 //!
 //! Feeds keys into a [`Word`], shows the Telex output while the word is being
 //! typed, restores the raw keys early when the output can no longer become a
@@ -52,11 +52,23 @@ enum Lang {
     Vietnamese,
 }
 
+/// What the screen shows for a decided word.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Form {
+    /// The Telex output.
+    Output,
+    /// The raw keys.
+    Raw,
+    /// The raw keys without the last one: a doubled key at the end of the
+    /// word, the extra key removed (rule 4b, D35).
+    RawButLast,
+}
+
 /// What a boundary decided about a word.
 #[derive(Clone, Copy, Debug)]
 struct Decision {
-    /// Restore the raw keys.
-    restore: bool,
+    /// The form to show.
+    form: Form,
     /// The word's evidence for later tie words.
     evidence: Option<Lang>,
     /// The app made a choice the user may want undone: a tie word, a restored
@@ -170,43 +182,45 @@ impl Engine {
         let mut action = Action::PassThrough;
         let mut evidence = None;
         // What the screen shows for the word once the boundary is applied,
-        // if the Delete toggle may switch it: (shows raw keys, learning).
+        // if the Delete toggle may switch it: (form shown, learning).
         let mut toggle = None;
         if !self.word.is_empty() {
             match self.mode {
                 Mode::Telex => {
                     let d = self.decide(b);
                     evidence = d.evidence;
-                    let mut shows_raw = false;
-                    if d.restore {
-                        let out = self.word.output();
-                        match edit(out.as_chars(), self.word.raw()) {
-                            Some((0, text)) if text.is_empty() => {}
+                    let mut shown = Form::Output;
+                    if d.form != Form::Output {
+                        let w = self.word;
+                        let out = w.output();
+                        match edit(out.as_chars(), form_chars(&w, d.form)) {
+                            // The screen already shows that text.
+                            Some((0, text)) if text.is_empty() => shown = d.form,
                             Some((backspaces, text)) => {
                                 action = Action::ReplaceThenPass { backspaces, text };
-                                shows_raw = true;
+                                shown = d.form;
                             }
                             // Nothing changed on screen; no toggle (D29).
                             None => {}
                         }
                     }
-                    if d.toggle && (shows_raw || !d.restore) {
-                        toggle = Some((shows_raw, d.learnable));
+                    if d.toggle && shown == d.form {
+                        toggle = Some((shown, d.learnable));
                     }
                 }
                 Mode::Restored => {
                     if is_english_chars(self.word.raw()) {
                         evidence = Some(Lang::English);
                     }
-                    toggle = Some((true, false));
+                    toggle = Some((Form::Raw, false));
                 }
                 Mode::TelexNoDecide | Mode::Literal | Mode::Untracked => {}
             }
         }
         // Offered after every boundary, Enter and Tab included (SPEC
         // section 4; owner decision on P1-07).
-        if let Some((shows_raw, learnable)) = toggle {
-            self.toggle = self.make_toggle(b, shows_raw, learnable);
+        if let Some((shown, learnable)) = toggle {
+            self.toggle = self.make_toggle(b, shown, learnable);
         }
         self.word.clear();
         self.mode = Mode::Telex;
@@ -381,15 +395,20 @@ impl Engine {
     // ----- Delete toggle --------------------------------------------------
 
     /// The toggle for the word in `self.word`, which ended with boundary `b`.
-    /// The screen shows the raw keys if `shows_raw`, else the Telex output,
-    /// followed by `b`. `None` if both forms are the same or the edit does
-    /// not fit in one action.
-    fn make_toggle(&self, b: char, shows_raw: bool, learnable: bool) -> Option<Toggle> {
-        let out = self.word.output();
-        let (shown, other) = if shows_raw {
-            (self.word.raw(), out.as_chars())
-        } else {
-            (out.as_chars(), self.word.raw())
+    /// The screen shows the word in form `form`, followed by `b`. The other
+    /// form is the Telex output for the raw keys, and the raw keys for the
+    /// Telex output or for a doubled-key escape (D27, D35). `None` if both
+    /// forms are the same or the edit does not fit in one action.
+    fn make_toggle(&self, b: char, form: Form, learnable: bool) -> Option<Toggle> {
+        let w = &self.word;
+        let out = w.output();
+        let shown = match form {
+            Form::Output => out.as_chars(),
+            _ => form_chars(w, form),
+        };
+        let other = match form {
+            Form::Raw => out.as_chars(),
+            Form::Output | Form::RawButLast => w.raw(),
         };
         if shown == other {
             return None;
@@ -398,7 +417,7 @@ impl Engine {
         if !text.push_char(b) {
             return None;
         }
-        let target = if shows_raw {
+        let target = if form == Form::Raw {
             Reading::Vietnamese
         } else {
             Reading::English
@@ -443,7 +462,7 @@ impl Engine {
         let valid = is_valid_syllable(out);
         let raw_en = is_english_chars(raw);
         let kept = |evidence| Decision {
-            restore: false,
+            form: Form::Output,
             evidence,
             toggle: false,
             learnable: false,
@@ -464,7 +483,11 @@ impl Engine {
         if valid {
             let (reading, learnable) = self.decide_tie(b);
             return Decision {
-                restore: reading == Reading::English,
+                form: if reading == Reading::English {
+                    Form::Raw
+                } else {
+                    Form::Output
+                },
                 evidence: None,
                 toggle: true,
                 learnable,
@@ -473,14 +496,25 @@ impl Engine {
         // Rule 4a: not a syllable, keys are English.
         if raw_en {
             return Decision {
-                restore: true,
+                form: Form::Raw,
                 evidence: Some(Lang::English),
                 toggle: true,
                 learnable: false,
             };
         }
-        // Rule 4b: doubled-key escape (`ass` gives `as`). The toggle brings
-        // the raw keys back (D27).
+        // Rule 4b: doubled-key escape. The toggle brings the raw keys back
+        // (D27). At the end of the word the result is the raw keys without
+        // the extra key, whether or not that is an English word (`Larss`
+        // gives `Lars`, `ww` gives `w`; D35).
+        if ends_with_escape(w) {
+            return Decision {
+                form: Form::RawButLast,
+                toggle: true,
+                ..kept(None)
+            };
+        }
+        // Inside the word, the output is kept only when it is an English
+        // word (`Tonssa` stays as typed by rule 4d).
         if has_doubled_tone_key(raw) && is_english_chars(out) {
             return Decision {
                 toggle: true,
@@ -493,7 +527,7 @@ impl Engine {
         }
         // Rule 4d: names and unknown foreign words.
         Decision {
-            restore: true,
+            form: Form::Raw,
             evidence: None,
             toggle: true,
             learnable: false,
@@ -609,6 +643,31 @@ fn is_common_vietnamese(raw: &[char]) -> bool {
 fn is_english_chars(chars: &[char]) -> bool {
     let mut buf = [0u8; MAX_WORD_LEN];
     ascii_word(chars, &mut buf).is_some_and(english::is_english)
+}
+
+/// The text of `w` in form `form`, for the raw forms.
+fn form_chars(w: &Word, form: Form) -> &[char] {
+    let raw = w.raw();
+    match form {
+        Form::RawButLast => &raw[..raw.len().saturating_sub(1)],
+        Form::Raw | Form::Output => raw,
+    }
+}
+
+/// Rule 4b at the end of the word (D35): the last two keys are the same tone
+/// key or `w`, the last key cancelled a mark (it caused the escape), and the
+/// output has no Vietnamese mark that the raw keys would lose (`ddass` gives
+/// đas by rule 4c, not `ddas`). `www` is not one: its escape came earlier.
+fn ends_with_escape(w: &Word) -> bool {
+    let raw = w.raw();
+    let n = raw.len();
+    if n < 2 || !w.is_escaped() || w.has_vietnamese_mark() {
+        return false;
+    }
+    let a = raw[n - 2].to_ascii_lowercase();
+    a == raw[n - 1].to_ascii_lowercase()
+        && matches!(a, 's' | 'f' | 'r' | 'x' | 'j' | 'w')
+        && !word_from(raw, n - 1, None).is_escaped()
 }
 
 /// Two identical tone keys in a row (`ss`, `ff`, `rr`, `xx`, `jj`), rule 4b.
