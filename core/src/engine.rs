@@ -1,12 +1,13 @@
 //! Decision engine (SPEC section 4; DECISIONS D3, D4, D8 to D11, D13 to D15,
-//! D29, D30, D32, D35).
+//! D29, D30, D32, D35, D38).
 //!
 //! Feeds keys into a [`Word`], shows the Telex output while the word is being
 //! typed, restores the raw keys early when the output can no longer become a
 //! Vietnamese syllable, and applies rules 0 to 4 when a boundary key arrives.
 //! Right after that boundary, Delete switches a decided word to its other
 //! form (the Delete toggle), and two toggles of a tie word teach the engine
-//! that word's default (learning).
+//! that word's default (learning). After a toggle, Delete (removing the
+//! boundary) then Space offers the toggle again (D38).
 //!
 //! Safety invariant (SPEC section 6, rule 1): every backspace the engine asks
 //! for removes a character the engine itself showed for the current word. The
@@ -16,7 +17,7 @@
 //! Everything lives in fixed-size fields: no heap allocation, no OS calls.
 
 use crate::english::{self, MAX_WORD_LEN};
-use crate::learn::{Key, LearnedWord, Learning};
+use crate::learn::{Key, LearnedWord, Learning, Undo};
 use crate::syllable::{can_extend_to_syllable, is_valid_syllable, is_vietnamese_fragment};
 use crate::telex::{Word, MAX_WORD_KEYS};
 use crate::tie::{self, Reading, TieClass};
@@ -78,16 +79,52 @@ struct Decision {
     learnable: bool,
 }
 
+/// A word the Delete toggle can switch, and how (D13, D32, D38).
+#[derive(Clone, Copy, Debug)]
+struct Switch {
+    /// The word's keys.
+    word: Word,
+    /// The form the screen shows.
+    from: Form,
+    /// The form a toggle switches to.
+    to: Form,
+    /// For a tie word that reached rule 3c: the key learning counts.
+    learn: Option<Key>,
+    /// Set when `to` is the form the app chose at the boundary, so this
+    /// toggle goes back to it: cancels the toggle that went away from it
+    /// (D38, owner decision: only where the word ends up counts).
+    back: Option<Undo>,
+}
+
 /// A Delete toggle on offer right after a boundary (SPEC section 4, D13).
 #[derive(Clone, Copy, Debug)]
 struct Toggle {
     /// The edit that switches the word to its other form and types the
     /// boundary key again.
     action: Action,
-    /// For a tie word: the word and the form the toggle switches to.
-    learn: Option<(Key, Reading)>,
+    /// The word and its forms.
+    switch: Switch,
     /// The context after the boundary, without this word's evidence.
     context: [Option<Lang>; 2],
+}
+
+/// Where a toggled word is in "Delete, Space, Delete" (D38).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum RepeatStage {
+    /// The toggle was just applied: the screen shows the word and its
+    /// boundary. A Delete next removes the boundary.
+    Toggled,
+    /// That Delete removed the boundary: the screen ends with the word.
+    /// A Space next offers the toggle again.
+    BoundaryGone,
+}
+
+/// The last toggled word, while the user may still repeat the toggle.
+#[derive(Clone, Copy, Debug)]
+struct Repeat {
+    /// The word as it is now: `from` is what the screen shows.
+    switch: Switch,
+    stage: RepeatStage,
 }
 
 /// The engine: one word buffer, sentence context and the learned words.
@@ -103,6 +140,8 @@ pub struct Engine {
     context: [Option<Lang>; 2],
     /// The Delete toggle on offer, only right after a boundary.
     toggle: Option<Toggle>,
+    /// The last toggled word, for repeating the toggle with Space (D38).
+    repeat: Option<Repeat>,
     /// Learned defaults. Kept across resets.
     learning: Learning,
 }
@@ -122,6 +161,7 @@ impl Engine {
             after_glue: false,
             context: [None, None],
             toggle: None,
+            repeat: None,
             learning: Learning::new(),
         }
     }
@@ -129,6 +169,7 @@ impl Engine {
     /// A non-boundary key (letter or digit) was typed.
     pub fn feed_key(&mut self, c: char) -> Action {
         self.toggle = None;
+        self.repeat = None;
         if self.word.is_empty() {
             self.glued = self.after_glue;
             self.after_glue = false;
@@ -179,6 +220,20 @@ impl Engine {
     /// (SPEC section 6, rule 2).
     pub fn feed_boundary(&mut self, b: char) -> Action {
         self.toggle = None;
+        let repeat = self.repeat.take();
+        if self.word.is_empty() && b == ' ' {
+            if let Some(Repeat {
+                switch,
+                stage: RepeatStage::BoundaryGone,
+            }) = repeat
+            {
+                // D38: the user deleted the boundary after a toggle and typed
+                // Space. The word is decided again; Delete switches it back.
+                self.toggle = self.make_toggle(b, switch);
+                self.after_glue = false;
+                return Action::PassThrough;
+            }
+        }
         let mut action = Action::PassThrough;
         let mut evidence = None;
         // What the screen shows for the word once the boundary is applied,
@@ -220,7 +275,22 @@ impl Engine {
         // Offered after every boundary, Enter and Tab included (SPEC
         // section 4; owner decision on P1-07).
         if let Some((shown, learnable)) = toggle {
-            self.toggle = self.make_toggle(b, shown, learnable);
+            let switch = Switch {
+                word: self.word,
+                from: shown,
+                to: if shown == Form::Raw {
+                    Form::Output
+                } else {
+                    Form::Raw
+                },
+                learn: if learnable {
+                    Key::from_chars(self.word.raw())
+                } else {
+                    None
+                },
+                back: None,
+            };
+            self.toggle = self.make_toggle(b, switch);
         }
         self.word.clear();
         self.mode = Mode::Telex;
@@ -245,8 +315,21 @@ impl Engine {
         if let Some(t) = self.toggle.take() {
             return self.apply_toggle(t);
         }
+        let repeat = self.repeat.take();
         if self.word.is_empty() {
             self.after_glue = false;
+            // D38: the Delete right after a toggle removes the boundary;
+            // a Space next offers the toggle again.
+            if let Some(Repeat {
+                switch,
+                stage: RepeatStage::Toggled,
+            }) = repeat
+            {
+                self.repeat = Some(Repeat {
+                    switch,
+                    stage: RepeatStage::BoundaryGone,
+                });
+            }
             return Action::PassThrough;
         }
         match self.mode {
@@ -272,6 +355,7 @@ impl Engine {
         self.after_glue = false;
         self.context = [None, None];
         self.toggle = None;
+        self.repeat = None;
         Action::PassThrough
     }
 
@@ -283,6 +367,9 @@ impl Engine {
     /// [`crate::MAX_LEARNED`] are dropped. Returns how many words are now
     /// learned. Loading is not reported by [`Engine::learned_changed`].
     pub fn load_learned(&mut self, words: &[LearnedWord]) -> usize {
+        // A pending toggle may hold an undo for the old list (D38).
+        self.toggle = None;
+        self.repeat = None;
         self.learning.load(words)
     }
 
@@ -394,22 +481,19 @@ impl Engine {
 
     // ----- Delete toggle --------------------------------------------------
 
-    /// The toggle for the word in `self.word`, which ended with boundary `b`.
-    /// The screen shows the word in form `form`, followed by `b`. The other
-    /// form is the Telex output for the raw keys, and the raw keys for the
-    /// Telex output or for a doubled-key escape (D27, D35). `None` if both
-    /// forms are the same or the edit does not fit in one action.
-    fn make_toggle(&self, b: char, form: Form, learnable: bool) -> Option<Toggle> {
-        let w = &self.word;
+    /// The toggle for `switch`, whose word is on screen in form
+    /// `switch.from`, followed by boundary `b`. The other form is the Telex
+    /// output for the raw keys, and the raw keys for the Telex output or for
+    /// a doubled-key escape (D27, D35); a repeat switches back (D38). `None`
+    /// if both forms are the same or the edit does not fit in one action.
+    fn make_toggle(&self, b: char, switch: Switch) -> Option<Toggle> {
+        let w = &switch.word;
         let out = w.output();
-        let shown = match form {
+        let chars = |f: Form| match f {
             Form::Output => out.as_chars(),
-            _ => form_chars(w, form),
+            _ => form_chars(w, f),
         };
-        let other = match form {
-            Form::Raw => out.as_chars(),
-            Form::Output | Form::RawButLast => w.raw(),
-        };
+        let (shown, other) = (chars(switch.from), chars(switch.to));
         if shown == other {
             return None;
         }
@@ -417,22 +501,12 @@ impl Engine {
         if !text.push_char(b) {
             return None;
         }
-        let target = if form == Form::Raw {
-            Reading::Vietnamese
-        } else {
-            Reading::English
-        };
-        let learn = if learnable {
-            Key::from_chars(self.word.raw()).map(|k| (k, target))
-        } else {
-            None
-        };
         Some(Toggle {
             action: Action::Replace {
                 backspaces: backspaces + 1,
                 text,
             },
-            learn,
+            switch,
             // Called before the boundary updates the context.
             context: if ends_sentence(b) {
                 [None, None]
@@ -443,11 +517,31 @@ impl Engine {
     }
 
     /// Switches the last word. The word adds no evidence in either form.
+    /// A toggle away from the app's choice counts for learning; a toggle
+    /// back to it cancels that count (D32, D38).
     fn apply_toggle(&mut self, t: Toggle) -> Action {
         self.context = t.context;
-        if let Some((key, reading)) = t.learn {
-            self.learning.toggled(key, reading);
+        let s = t.switch;
+        let mut back = None;
+        if let Some(undo) = s.back {
+            self.learning.undo(undo);
+        } else if let Some(key) = s.learn {
+            let reading = if s.to == Form::Output {
+                Reading::Vietnamese
+            } else {
+                Reading::English
+            };
+            back = Some(self.learning.toggled(key, reading));
         }
+        self.repeat = Some(Repeat {
+            switch: Switch {
+                from: s.to,
+                to: s.from,
+                back,
+                ..s
+            },
+            stage: RepeatStage::Toggled,
+        });
         t.action
     }
 

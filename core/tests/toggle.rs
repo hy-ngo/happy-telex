@@ -371,3 +371,163 @@ fn proper_names_that_are_syllables_escape_with_a_doubled_tone_key() {
         ("ww \u{8}", "ww "),
     ]);
 }
+
+// ----- repeating the toggle with Space then Delete (D38) -------------------
+
+#[test]
+fn space_then_delete_repeats_the_toggle() {
+    check(&[
+        // The owner's case: Delete removes the space, Space, Delete switches.
+        ("last \u{8}\u{8} \u{8}", "last "),
+        // As many rounds as the user likes.
+        ("last \u{8}\u{8} \u{8}\u{8} \u{8}", "lát "),
+        ("last \u{8}\u{8} \u{8}\u{8} \u{8}\u{8} \u{8}", "last "),
+        (
+            "last \u{8}\u{8} \u{8}\u{8} \u{8}\u{8} \u{8}\u{8} \u{8}",
+            "lát ",
+        ),
+        // Vietnamese first.
+        ("tooi car \u{8}\u{8} \u{8}", "tôi cả "),
+        // After a sentence, and with words before it.
+        ("xem list \u{8}\u{8} \u{8}", "xem list "),
+        // Restored words, escapes and early restore switch back too.
+        ("off \u{8}\u{8} \u{8}", "off "),
+        ("Larss \u{8}\u{8} \u{8}", "Lars "),
+        ("Larss \u{8}\u{8} \u{8}\u{8} \u{8}", "Larss "),
+        ("Wilson \u{8}\u{8} \u{8}", "Wilson "),
+        ("ww \u{8}\u{8} \u{8}", "w "),
+        // Typing goes on normally after a repeat.
+        ("last \u{8}\u{8} \u{8}tooi ", "last tôi "),
+    ]);
+}
+
+#[test]
+fn repeat_action_rewrites_only_the_word_and_the_space() {
+    let mut e = Engine::new();
+    let mut out = String::new();
+    feed(&mut e, &mut out, "xem list \u{8}\u{8}");
+    assert_eq!(out, "xem lít");
+    assert_eq!(e.feed_boundary(' '), Action::PassThrough);
+    match e.feed_delete() {
+        Action::Replace { backspaces, text } => {
+            assert_eq!(backspaces, 3);
+            assert_eq!(text.as_str(), "ist ");
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn delete_delete_is_still_a_normal_delete() {
+    check(&[
+        ("last \u{8}\u{8}\u{8}", "lá"),
+        ("last \u{8}\u{8} \u{8}\u{8}", "last"),
+        ("last \u{8}\u{8} \u{8}\u{8}\u{8}", "las"),
+        // Deleting a letter ends the repeat: Space then Delete is normal.
+        ("last \u{8}\u{8}\u{8} \u{8}", "lá"),
+    ]);
+}
+
+#[test]
+fn only_space_repeats_the_toggle() {
+    // Owner decision: after the boundary is deleted, only Space offers the
+    // toggle again. Punctuation, Enter and Tab type normally and Delete
+    // removes them.
+    check(&[
+        ("last \u{8}\u{8}.\u{8}", "lát"),
+        ("last \u{8}\u{8},\u{8}", "lát"),
+        ("last \u{8}\u{8}\n\u{8}", "lát"),
+        ("last \u{8}\u{8}\t\u{8}", "lát"),
+        // Two spaces: only right after the first one.
+        ("last \u{8}\u{8}  \u{8}", "lát "),
+        // A letter instead of a boundary starts a new word, as before; the
+        // old word is never rewritten.
+        ("last \u{8}\u{8}a \u{8}", "láta"),
+        // Space without a toggle before does nothing new.
+        ("the \u{8} \u{8}", "the"),
+        ("ddi \u{8} \u{8}", "đi"),
+    ]);
+    // A reset in between ends the repeat.
+    let mut e = Engine::new();
+    let mut out = String::new();
+    feed(&mut e, &mut out, "last \u{8}\u{8}");
+    e.reset();
+    assert_eq!(e.feed_boundary(' '), Action::PassThrough);
+    assert_eq!(e.feed_delete(), Action::PassThrough);
+}
+
+#[test]
+fn first_toggle_after_any_boundary_is_unchanged_and_space_repeats_it() {
+    check(&[
+        // The first toggle still follows punctuation, Enter and Tab.
+        ("last.\u{8}", "lát."),
+        ("last\n\u{8}", "lát\n"),
+        ("last\t\u{8}", "lát\t"),
+        // The repeat after them uses Space.
+        ("last.\u{8}\u{8} \u{8}", "last "),
+        ("last\n\u{8}\u{8} \u{8}", "last "),
+        ("last,\u{8}\u{8} \u{8}", "last "),
+    ]);
+}
+
+#[test]
+fn repeated_toggle_counts_only_where_the_word_ends_up() {
+    // One `last` toggled to Vietnamese and back: nothing counts, so a
+    // single toggle later does not learn.
+    let mut e = Engine::new();
+    let mut out = String::new();
+    feed(&mut e, &mut out, "last \u{8}\u{8} \u{8}");
+    assert_eq!(out, "last ");
+    feed(&mut e, &mut out, "last \u{8}");
+    assert!(e.learned_changed().is_none());
+    assert_eq!(out, "last lát ");
+    // That one did count: the next toggle to Vietnamese learns.
+    feed(&mut e, &mut out, "last \u{8}");
+    assert_eq!(e.learned_changed().unwrap()[0].word(), "last");
+
+    // Ending Vietnamese after three toggles counts once, like one toggle.
+    let mut e = Engine::new();
+    let mut out = String::new();
+    feed(&mut e, &mut out, "bus \u{8}\u{8} \u{8}\u{8} \u{8}");
+    assert_eq!(out, "bú ");
+    assert!(e.learned_changed().is_none());
+    feed(&mut e, &mut out, "bus \u{8}");
+    assert_eq!(e.learned_changed().unwrap()[0].word(), "bus");
+}
+
+#[test]
+fn toggling_back_undoes_a_learning_it_just_caused() {
+    let mut e = Engine::new();
+    let mut out = String::new();
+    feed(&mut e, &mut out, "bus \u{8}");
+    // The second toggle to Vietnamese learns `bus`...
+    feed(&mut e, &mut out, "bus \u{8}");
+    assert_eq!(e.learned_changed().unwrap().len(), 1);
+    // ...but the user switches it back: the learning is undone and the
+    // shell is told to save the empty list.
+    feed(&mut e, &mut out, "\u{8} \u{8}");
+    assert_eq!(out, "bú bus ");
+    assert_eq!(e.learned_changed().unwrap().len(), 0);
+    out.clear();
+    feed(&mut e, &mut out, ". bus ");
+    assert_eq!(out, ". bus ");
+    // The first toggle's count is still there: one more toggle learns.
+    feed(&mut e, &mut out, "\u{8}");
+    assert_eq!(e.learned_changed().unwrap().len(), 1);
+}
+
+#[test]
+fn toggling_back_undoes_an_unlearning_it_just_caused() {
+    let mut e = Engine::new();
+    let mut out = String::new();
+    feed(&mut e, &mut out, "last \u{8}last \u{8}");
+    assert_eq!(e.learned_changed().unwrap().len(), 1);
+    // Two toggles back to English would unlearn; the second is undone.
+    feed(&mut e, &mut out, ". last \u{8}. last \u{8}");
+    assert_eq!(e.learned_changed().unwrap().len(), 0);
+    feed(&mut e, &mut out, "\u{8} \u{8}");
+    assert_eq!(e.learned_changed().unwrap().len(), 1);
+    out.clear();
+    feed(&mut e, &mut out, ". last ");
+    assert_eq!(out, ". lát ");
+}

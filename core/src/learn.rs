@@ -115,6 +115,17 @@ struct Pending {
     reading: Reading,
 }
 
+/// What [`Learning::undo`] needs to cancel one toggle: the state before it.
+/// A toggle changes at most the pending slots and one entry, so that is all
+/// it keeps (D38).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Undo {
+    key: Key,
+    pending: [Option<Pending>; MAX_PENDING],
+    next_pending: usize,
+    entry: Option<Reading>,
+}
+
 /// The learned list plus the words toggled once.
 #[derive(Clone, Debug)]
 pub(crate) struct Learning {
@@ -183,8 +194,43 @@ impl Learning {
     }
 
     /// The user toggled tie word `key` to `reading`. The second toggle in
-    /// the same direction learns it.
-    pub(crate) fn toggled(&mut self, key: Key, reading: Reading) {
+    /// the same direction learns it. Returns what [`Learning::undo`] needs
+    /// to cancel this toggle.
+    pub(crate) fn toggled(&mut self, key: Key, reading: Reading) -> Undo {
+        let undo = Undo {
+            key,
+            pending: self.pending,
+            next_pending: self.next_pending,
+            entry: self.get(&key),
+        };
+        self.count(key, reading);
+        undo
+    }
+
+    /// Cancels a toggle, as if it never happened: the user toggled the word
+    /// back to the form the app chose (D38). Must be called before any other
+    /// toggle or load changes the learning.
+    pub(crate) fn undo(&mut self, u: Undo) {
+        self.pending = u.pending;
+        self.next_pending = u.next_pending;
+        if self.get(&u.key) == u.entry {
+            return;
+        }
+        match (self.find(u.key.as_bytes()), u.entry) {
+            (Ok(i), Some(r)) => self.words[i].reading = r,
+            (Ok(i), None) => {
+                self.words.copy_within(i + 1..self.len, i);
+                self.len -= 1;
+            }
+            (Err(i), Some(r)) if self.len < MAX_LEARNED => self.insert(i, u.key, r),
+            // Cannot happen: the toggle only ever removed an entry, which
+            // freed a slot.
+            (Err(_), _) => return,
+        }
+        self.changed = true;
+    }
+
+    fn count(&mut self, key: Key, reading: Reading) {
         let slot = self
             .pending
             .iter()
@@ -230,16 +276,20 @@ impl Learning {
             Err(_) if builtin == Some(reading) => false,
             Err(_) if self.len == MAX_LEARNED => false,
             Err(i) => {
-                self.words.copy_within(i..self.len, i + 1);
-                self.words[i] = LearnedWord {
-                    word: key.buf,
-                    len: key.len,
-                    reading,
-                };
-                self.len += 1;
+                self.insert(i, key, reading);
                 true
             }
         }
+    }
+
+    fn insert(&mut self, i: usize, key: Key, reading: Reading) {
+        self.words.copy_within(i..self.len, i + 1);
+        self.words[i] = LearnedWord {
+            word: key.buf,
+            len: key.len,
+            reading,
+        };
+        self.len += 1;
     }
 
     fn find(&self, key: &[u8]) -> Result<usize, usize> {
@@ -321,6 +371,34 @@ mod tests {
         l.toggled(key("car"), Reading::Vietnamese);
         l.toggled(key("car"), Reading::Vietnamese);
         assert!(l.take_changed().is_none());
+    }
+
+    #[test]
+    fn undo_cancels_a_count_and_a_learning() {
+        let mut l = Learning::new();
+        // A count only.
+        let u = l.toggled(key("last"), Reading::Vietnamese);
+        l.undo(u);
+        l.toggled(key("last"), Reading::Vietnamese);
+        assert_eq!(l.get(&key("last")), None, "the first count was undone");
+        // A learning: the entry goes again and the change is reported.
+        let u = l.toggled(key("last"), Reading::Vietnamese);
+        assert_eq!(l.get(&key("last")), Some(Reading::Vietnamese));
+        assert_eq!(l.take_changed().unwrap().len(), 1);
+        l.undo(u);
+        assert_eq!(l.get(&key("last")), None);
+        assert_eq!(l.take_changed().unwrap().len(), 0);
+        // The count before the learning is back: one more toggle learns.
+        l.toggled(key("last"), Reading::Vietnamese);
+        assert_eq!(l.get(&key("last")), Some(Reading::Vietnamese));
+        l.take_changed();
+        // An unlearning is undone too: the entry comes back.
+        l.toggled(key("last"), Reading::English);
+        let u = l.toggled(key("last"), Reading::English);
+        assert_eq!(l.get(&key("last")), None);
+        l.undo(u);
+        assert_eq!(l.get(&key("last")), Some(Reading::Vietnamese));
+        assert_eq!(l.take_changed().unwrap().len(), 1);
     }
 
     #[test]
