@@ -58,11 +58,17 @@ Trong Terminal, trình quản lý mật khẩu hay game, happyTelex không gõ t
 
 Để bỏ, chọn tên ứng dụng trong **Ứng dụng bỏ qua** rồi chọn **Bỏ khỏi danh sách**.
 
-## 7. Quyền riêng tư
+## 7. Tắt tạm thời
+
+Bấm biểu tượng happyTelex trên thanh menu và bỏ dấu chọn ở **Bật happyTelex**. Biểu tượng mờ đi và mọi phím được gõ như bình thường, không có Telex. Bấm lại mục đó để bật. Mỗi khi mở lại ứng dụng hoặc khởi động lại máy, happyTelex luôn bật.
+
+Muốn tắt hẳn trong một ứng dụng nào đó thì dùng **Ứng dụng bỏ qua** (mục 6).
+
+## 8. Quyền riêng tư
 
 happyTelex không lưu và không gửi đi chữ nào bạn gõ. Trong ô nhập mật khẩu, happyTelex không can thiệp. Trên máy chỉ lưu hai danh sách nhỏ: **từ đã học** và **ứng dụng bỏ qua**.
 
-## 8. Những điều chưa hoàn hảo
+## 9. Những điều chưa hoàn hảo
 
 - Từ tiếng Anh trùng với từ tiếng Việt, như `max` hay `car`, có thể bị viết thành tiếng Việt khi nằm giữa câu tiếng Việt: `giá max` thành **giá mã**. Bấm Delete để đổi lại.
 - Ở đầu câu, hoặc sau một chữ tiếng Anh, máy có thể chọn sai. Bấm Delete để sửa.
