@@ -33,18 +33,18 @@ public enum InputSourceStatus: Equatable {
 
     public var isPaused: Bool { self != .active }
 
-    /// Lines for the top of the menu, or empty when active. Vietnamese with
-    /// English in brackets, like the rest of the menu.
+    /// Lines for the top of the menu, or empty when active. Vietnamese only,
+    /// like the rest of the UI.
     public var menuLines: [String] {
         switch self {
         case .active:
             return []
         case let .pausedOtherInputSource(name):
-            var lines = ["Tạm dừng: đang dùng bộ gõ khác (Paused: another input source is on)"]
+            var lines = ["Tạm dừng: đang dùng bộ gõ khác"]
             if let name {
-                lines.append("Bộ gõ đang chọn: \(name) (Current input source)")
+                lines.append("Bộ gõ đang chọn: \(name)")
             }
-            lines.append("Chuyển sang bàn phím ABC để gõ với Happy Telex (Switch to ABC)")
+            lines.append("Chuyển sang bàn phím ABC để gõ với \(AppIdentity.name)")
             return lines
         }
     }
@@ -53,9 +53,9 @@ public enum InputSourceStatus: Equatable {
     public var toolTip: String {
         switch self {
         case .active:
-            return "Happy Telex"
+            return AppIdentity.name
         case .pausedOtherInputSource:
-            return "Happy Telex — Tạm dừng: đang dùng bộ gõ khác (Paused: another input source is on)"
+            return "\(AppIdentity.name) — Tạm dừng: đang dùng bộ gõ khác"
         }
     }
 }

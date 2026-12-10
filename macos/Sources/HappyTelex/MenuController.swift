@@ -69,25 +69,24 @@ final class MenuController: NSObject, NSMenuDelegate {
             menu.addItem(.separator())
         }
 
-        let excludedItem = NSMenuItem(title: "Ứng dụng bỏ qua (Excluded apps)", action: nil, keyEquivalent: "")
+        let excludedItem = NSMenuItem(title: "Ứng dụng bỏ qua", action: nil, keyEquivalent: "")
         excludedItem.submenu = excludedMenu()
         menu.addItem(excludedItem)
 
-        let learnedItem = NSMenuItem(title: "Từ đã học (Learned words)", action: nil, keyEquivalent: "")
+        let learnedItem = NSMenuItem(title: "Từ đã học", action: nil, keyEquivalent: "")
         learnedItem.submenu = learnedMenu()
         menu.addItem(learnedItem)
 
         menu.addItem(.separator())
         menu.addItem(loginItem())
         menu.addItem(.separator())
-        menu.addItem(item("Thoát Happy Telex (Quit)", #selector(quit), key: "q"))
+        menu.addItem(item("Thoát", #selector(quit), key: "q"))
     }
 
     private func excludedMenu() -> NSMenu {
         let sub = NSMenu()
         sub.autoenablesItems = false
-        sub.addItem(note("Happy Telex không gõ tiếng Việt trong các ứng dụng này"))
-        sub.addItem(note("(Happy Telex stays off in these apps)"))
+        sub.addItem(note("\(AppIdentity.name) không gõ tiếng Việt trong các ứng dụng này"))
         sub.addItem(.separator())
 
         // Installed apps by name; built-in entries that are not installed
@@ -111,32 +110,32 @@ final class MenuController: NSObject, NSMenuDelegate {
             let rowMenu = NSMenu()
             rowMenu.autoenablesItems = false
             rowMenu.addItem(note(entry.id))
-            let remove = item("Bỏ khỏi danh sách (Remove)", #selector(removeExcluded(_:)))
+            let remove = item("Bỏ khỏi danh sách", #selector(removeExcluded(_:)))
             remove.representedObject = entry.id
             rowMenu.addItem(remove)
             row.submenu = rowMenu
             sub.addItem(row)
         }
         if notInstalled > 0 {
-            sub.addItem(note("+ \(notInstalled) ứng dụng mặc định chưa cài (built-in, not installed)"))
+            sub.addItem(note("+ \(notInstalled) ứng dụng mặc định chưa cài"))
         }
         if shown.isEmpty && notInstalled == 0 {
-            sub.addItem(note("Danh sách trống (No apps)"))
+            sub.addItem(note("Danh sách trống"))
         }
 
         sub.addItem(.separator())
         if let front = app.lastOtherApp, let id = front.bundleIdentifier, ExcludedAppsList.isValidID(id) {
             let name = front.localizedName ?? id
             if app.excluded.contains(id) {
-                sub.addItem(note("“\(name)” đã có trong danh sách (already excluded)"))
+                sub.addItem(note("“\(name)” đã có trong danh sách"))
             } else {
-                let add = item("Thêm “\(name)” (Add this app)", #selector(addExcluded(_:)))
+                let add = item("Thêm “\(name)”", #selector(addExcluded(_:)))
                 add.representedObject = id
                 add.toolTip = id
                 sub.addItem(add)
             }
         } else {
-            sub.addItem(note("Thêm ứng dụng đang dùng (Add the app in front)"))
+            sub.addItem(note("Thêm ứng dụng đang dùng"))
         }
         return sub
     }
@@ -145,27 +144,27 @@ final class MenuController: NSObject, NSMenuDelegate {
         let sub = NSMenu()
         sub.autoenablesItems = false
         guard let words = app.learnedWords else {
-            sub.addItem(note("Không có (Not available)"))
+            sub.addItem(note("Không tồn tại"))
             return sub
         }
         if words.isEmpty {
-            sub.addItem(note("Chưa có từ nào (No learned words yet)"))
-            sub.addItem(note("Bấm Delete hai lần ngay sau một từ để dạy"))
-            sub.addItem(note("(Press Delete right after a word, twice, to teach it)"))
+            sub.addItem(note("Chưa có từ nào"))
+            sub.addItem(note("Bấm Space và Delete ngay sau từ vừa gõ để thay đổi cách viết từ đó."))
+            sub.addItem(note("Đổi cùng một từ như vậy hai lần, từ đó sẽ được ghi nhớ."))
             return sub
         }
         for w in words.sorted(by: { $0.word < $1.word }) {
             let row = NSMenuItem(title: title(for: w), action: nil, keyEquivalent: "")
             let rowMenu = NSMenu()
             rowMenu.autoenablesItems = false
-            let remove = item("Quên từ này (Remove)", #selector(removeLearned(_:)))
+            let remove = item("Quên từ này", #selector(removeLearned(_:)))
             remove.representedObject = w.word
             rowMenu.addItem(remove)
             row.submenu = rowMenu
             sub.addItem(row)
         }
         sub.addItem(.separator())
-        sub.addItem(item("Xoá tất cả… (Clear all)", #selector(clearLearned)))
+        sub.addItem(item("Xóa tất cả", #selector(clearLearned)))
         return sub
     }
 
@@ -173,14 +172,14 @@ final class MenuController: NSObject, NSMenuDelegate {
         switch w.reading {
         case .vietnamese:
             let form = scratch.map { LearnedEditing.preferredForm(of: w, scratch: $0) } ?? w.word
-            return "\(w.word) → \(form)  (tiếng Việt)"
+            return "\(w.word) → \(form)"
         case .english:
-            return "\(w.word) → \(w.word)  (tiếng Anh · English)"
+            return "\(w.word) → \(w.word)"
         }
     }
 
     private func loginItem() -> NSMenuItem {
-        let row = item("Mở khi đăng nhập (Launch at login)", #selector(toggleLogin))
+        let row = item("Mở khi đăng nhập", #selector(toggleLogin))
         switch LoginItem.state {
         case .on:
             row.state = .on
@@ -188,10 +187,10 @@ final class MenuController: NSObject, NSMenuDelegate {
             row.state = .off
         case .needsApproval:
             row.state = .mixed
-            row.title = "Mở khi đăng nhập — cần cho phép (Launch at login — needs approval)"
+            row.title = "Cần cho phép mở khi đăng nhập"
         case .unavailable:
             row.isEnabled = false
-            row.title = "Mở khi đăng nhập (cần macOS 13) (Launch at login, macOS 13+)"
+            row.title = "Mở khi đăng nhập (cần macOS 13)"
         }
         return row
     }
@@ -216,10 +215,10 @@ final class MenuController: NSObject, NSMenuDelegate {
     @objc private func clearLearned() {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "Xoá tất cả từ đã học? (Clear all learned words?)"
-        alert.informativeText = "Happy Telex sẽ quay về cách đoán mặc định cho mọi từ. Không thể hoàn tác.\n(Every word goes back to its default. This cannot be undone.)"
-        alert.addButton(withTitle: "Xoá tất cả (Clear all)")
-        alert.addButton(withTitle: "Huỷ (Cancel)")
+        alert.messageText = "Xóa tất cả từ đã học?"
+        alert.informativeText = "Trả về mặc định. Tác vụ này không thể hoàn lại."
+        alert.addButton(withTitle: "Xóa tất cả")
+        alert.addButton(withTitle: "Hủy")
         alert.buttons.first?.hasDestructiveAction = true
         if alert.runModal() == .alertFirstButtonReturn {
             app.clearLearned()
@@ -243,8 +242,8 @@ final class MenuController: NSObject, NSMenuDelegate {
         } catch {
             NSApp.activate(ignoringOtherApps: true)
             let alert = NSAlert()
-            alert.messageText = "Không đổi được “Mở khi đăng nhập” (Could not change Launch at login)"
-            alert.informativeText = "\(error.localizedDescription)\n\nHãy chép Happy Telex vào thư mục Ứng dụng (Applications) rồi thử lại.\n(Move Happy Telex to Applications and try again.)"
+            alert.messageText = "“Mở khi đăng nhập” không thay đổi được"
+            alert.informativeText = "\(error.localizedDescription)\n\nChép \(AppIdentity.name) vào thư mục Ứng dụng rồi thử lại."
             alert.runModal()
         }
     }

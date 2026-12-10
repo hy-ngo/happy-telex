@@ -8,7 +8,7 @@ final class InputSourceStatusTests: XCTestCase {
         XCTAssertEqual(s, .active)
         XCTAssertFalse(s.isPaused)
         XCTAssertEqual(s.menuLines, [])
-        XCTAssertEqual(s.toolTip, "Happy Telex")
+        XCTAssertEqual(s.toolTip, "happyTelex")
     }
 
     func testAppleVietnameseTelexIsPaused() {

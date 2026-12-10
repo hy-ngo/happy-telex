@@ -1,4 +1,5 @@
 import AppKit
+import HappyTelexKit
 
 /// First launch: explains the Accessibility permission, opens the right
 /// System Settings pane, and shows when access has been granted. The app
@@ -17,7 +18,7 @@ final class OnboardingWindowController: NSWindowController {
             styleMask: [.titled, .closable],
             backing: .buffered, defer: false
         )
-        window.title = "Happy Telex"
+        window.title = AppIdentity.name
         window.isReleasedWhenClosed = false
         super.init(window: window)
         build()
@@ -37,13 +38,13 @@ final class OnboardingWindowController: NSWindowController {
         if granted {
             spinner.stopAnimation(nil)
             spinner.isHidden = true
-            status.stringValue = "✓ Đã xong. Happy Telex đang hoạt động.\n(Done. Happy Telex is working.)"
-            button.title = "Đóng (Close)"
+            status.stringValue = "✓ Đã xong. \(AppIdentity.name) đang hoạt động."
+            button.title = "Đóng"
         } else {
             spinner.isHidden = false
             spinner.startAnimation(nil)
-            status.stringValue = "Đang chờ quyền Trợ năng…\n(Waiting for Accessibility access)"
-            button.title = "Mở Cài đặt Hệ thống (Open System Settings)"
+            status.stringValue = "Đang chờ quyền Trợ năng…"
+            button.title = "Mở Cài Đặt Hệ Thống"
         }
     }
 
@@ -54,36 +55,26 @@ final class OnboardingWindowController: NSWindowController {
         icon.image = NSApp.applicationIconImage
         icon.imageScaling = .scaleProportionallyUpOrDown
 
-        let title = NSTextField(labelWithString: "Chào mừng đến với Happy Telex")
+        let title = NSTextField(labelWithString: "Gõ tiếng Việt và tiếng Anh cùng Telex")
         title.font = .boldSystemFont(ofSize: 17)
 
         let body = NSTextField(wrappingLabelWithString: """
-            Happy Telex cần quyền Trợ năng (Accessibility) để đọc các phím bạn gõ \
-            và gõ lại chữ tiếng Việt cho bạn.
+            \(AppIdentity.name) cần quyền Trợ năng (Accessibility) để đọc các phím bạn gõ \
+            và gõ lại chữ tiếng Việt hoặc tiếng Anh cho bạn.
 
             1. Bấm nút bên dưới để mở Cài đặt Hệ thống › Quyền riêng tư & Bảo mật › Trợ năng.
-            2. Bật Happy Telex trong danh sách.
+            2. Bật \(AppIdentity.name) trong danh sách.
 
-            Happy Telex hoạt động ngay, không cần mở lại.
+            Ứng dụng hoạt động ngay sau khi được cho phép, không cần khởi động lại.
 
-            Hãy dùng bàn phím ABC (hoặc US). Nếu đang bật một bộ gõ tiếng Việt khác, \
-            kể cả bộ gõ Tiếng Việt có sẵn của Apple, hãy chuyển sang ABC: khi đó \
-            Happy Telex tạm dừng và biểu tượng trên thanh menu mờ đi.
+            Hãy dùng bàn phím ABC (hoặc US). Biểu tượng \(AppIdentity.name) trên thanh menu \
+            mờ đi và bị vô hiệu hóa khi có bộ gõ tiếng Việt khác đang bật, kể cả bộ gõ \
+            mặc định Telex của Apple.
 
-            Không chữ nào bạn gõ được lưu lại hay gửi đi. Happy Telex chỉ lưu, trên máy này, \
-            danh sách từ đã học và danh sách ứng dụng bỏ qua.
+            Không chữ nào bạn gõ được lưu lại hay gửi đi. \(AppIdentity.name) chỉ lưu trên máy này \
+            danh sách từ đã học và các ứng dụng bỏ qua.
             """)
         body.font = .systemFont(ofSize: 13)
-
-        let english = NSTextField(wrappingLabelWithString: """
-            Happy Telex needs Accessibility access to read your keys and type Vietnamese. \
-            Turn it on in System Settings › Privacy & Security › Accessibility. \
-            Use the ABC (or US) keyboard: under any other input source, including \
-            Apple's own Vietnamese, Happy Telex pauses and its menu bar icon dims. \
-            Nothing you type is stored or sent.
-            """)
-        english.font = .systemFont(ofSize: 11)
-        english.textColor = .secondaryLabelColor
 
         spinner.style = .spinning
         spinner.controlSize = .small
@@ -101,11 +92,11 @@ final class OnboardingWindowController: NSWindowController {
         statusRow.orientation = .horizontal
         statusRow.spacing = 8
 
-        let stack = NSStackView(views: [icon, title, body, english, statusRow, button])
+        let stack = NSStackView(views: [icon, title, body, statusRow, button])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 12
-        stack.setCustomSpacing(16, after: english)
+        stack.setCustomSpacing(16, after: body)
         stack.translatesAutoresizingMaskIntoConstraints = false
         content.addSubview(stack)
 
@@ -117,7 +108,6 @@ final class OnboardingWindowController: NSWindowController {
             stack.topAnchor.constraint(equalTo: content.topAnchor, constant: 24),
             stack.bottomAnchor.constraint(lessThanOrEqualTo: content.bottomAnchor, constant: -24),
             body.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            english.widthAnchor.constraint(equalTo: stack.widthAnchor),
         ])
         update(granted: false)
     }
