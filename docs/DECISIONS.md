@@ -280,6 +280,7 @@ Owner decision (2026-12-11). Rule 0 used to skip every word with two or more cap
 Cost: the 15 capital typings of rare syllables that match a listed acronym (`OS` for "Ó", `AR` for "Ả") come out as the acronym; Delete switches them. Gate 1 lists them as known limits. An unlisted acronym that spells a valid syllable stays Vietnamese (`SAR` gives "SẢ"); doubling the last tone key types it (`SARR` gives "SAR").
 Supersedes the capitals part of rule 0 in D30 and the `LARSS` note in D35 (`LARSS` now gives "LARS").
 Rejected: restoring every all-caps word that is not in the dictionary (breaks all Vietnamese headings), and putting acronyms in the English dictionary (`usa` would then break the lowercase typing of úa).
+
 ## D51. An on/off switch in the menu, with no hotkey
 Owner decision (2026-12-11). The only way to stop Happy Telex for a while was Quit, and Excluded apps works per app. A first menu item, **Bật happyTelex**, with a checkmark while on, turns it off and on: while off, every key passes untouched, the icon dims, the tooltip and the menu's first line say "đang tắt".
 - **No hotkey.** D1 keeps the app free of any mode to switch while typing; a hotkey would bring that back and is easy to press by accident. The menu is a deliberate choice.
