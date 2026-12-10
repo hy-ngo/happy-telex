@@ -24,7 +24,7 @@ jobs:
   macos:
     # The Mac shell can only be compiled and unit tested here; the event tap
     # itself needs a real Mac with Accessibility permission (manual checks).
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

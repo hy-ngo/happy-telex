@@ -65,3 +65,14 @@ Password fields in any app turn on macOS Secure Input, and Happy Telex then does
   reports a focus change through Accessibility. An app that reports focus changes while the
   user is only typing would make Happy Telex miss corrections (never damage text). Watch for
   words that stay as typed (`tooi` staying `tooi`) in one app only.
+- **Accessibility cost in Chrome and Electron apps.** Happy Telex watches the front app for
+  focus changes through Accessibility and asks it for the focused field on every Enter and Tab
+  (D36). Chrome and Electron apps may react to these requests by switching on their full
+  accessibility tree, which can make them slower: the same cost the owner rejected when turning
+  down forcing Accessibility on (D36, rejected options). Not yet checked. With Happy Telex
+  running, open `chrome://accessibility` and record whether "Native accessibility API support"
+  is on, and note any slowdown in Chrome or Slack. If it does turn on, record it here plainly.
+- **Synthetic letters use virtual key 0.** Corrected letters are posted as key presses with
+  virtual key code 0 (the `A` key position) carrying the Unicode text. An app that reads the
+  key code instead of the text would type `a` instead of the letter. Watch for stray `a`
+  characters in every app.
