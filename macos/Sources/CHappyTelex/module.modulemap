@@ -1,0 +1,5 @@
+module CHappyTelex [system] {
+    header "shim.h"
+    link "happy_telex_core"
+    export *
+}

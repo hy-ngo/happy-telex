@@ -20,3 +20,17 @@ jobs:
           cargo build --release
           cc -Wall -Wextra -Werror -Icore/include core/tests/c/smoke.c target/release/libhappy_telex_core.a -o target/smoke
           target/smoke
+
+  macos:
+    # The Mac shell can only be compiled and unit tested here; the event tap
+    # itself needs a real Mac with Accessibility permission (manual checks).
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release -p happy_telex_core
+      - run: swift build
+        working-directory: macos
+      - run: swift test
+        working-directory: macos
+      - run: macos/scripts/build.sh
