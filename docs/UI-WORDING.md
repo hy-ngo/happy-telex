@@ -12,6 +12,7 @@ in by the app; keep them where you want the value to appear.
 |---|---|---|---|
 | 1 | Tooltip (hover), normal | happyTelex | |
 | 2 | Tooltip, paused | happyTelex — Tạm dừng: đang dùng bộ gõ khác | |
+| 45 | Tooltip, turned off (D51) | happyTelex — Đang tắt | |
 | 3 | Fallback text if the icon image is missing | HT | |
 
 ## Menu: top lines when paused (another input source is on)
@@ -26,6 +27,8 @@ in by the app; keep them where you want the value to appear.
 
 | # | Where | Text in the app | New |
 |---|---|---|---|
+| 46 | Top line while turned off (D51) | happyTelex đang tắt | |
+| 47 | Item with a checkmark while on, first item (D51) | Bật happyTelex | |
 | 7 | Submenu | Ứng dụng bỏ qua | |
 | 8 | Submenu | Từ đã học | |
 | 9 | Item | Mở khi đăng nhập | |

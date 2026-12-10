@@ -14,6 +14,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var permissionTimer: Timer?
     private var startRetryTimer: Timer?
     private var running = false
+    /// Turned off from the menu (D51). Not saved: on at every start.
+    private var turnedOff = false
 
     private var excludedStore: ExcludedAppsStore?
     private(set) var excluded = ExcludedAppsList()
@@ -126,7 +128,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func refreshInputSource() {
-        menu?.update(SystemState.inputSourceStatus())
+        menu?.update(MenuStatus(turnedOff: turnedOff, input: SystemState.inputSourceStatus()))
+    }
+
+    // MARK: - On/off (D51)
+
+    func setTurnedOff(_ off: Bool) {
+        turnedOff = off
+        shell?.turnedOff = off
+        refreshInputSource()
     }
 
     // MARK: - Front app

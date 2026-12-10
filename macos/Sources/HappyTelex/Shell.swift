@@ -30,6 +30,11 @@ final class Shell {
     /// The excluded apps in effect (built-in plus the user's changes, D37).
     /// Set from the menu; a plain set so the typing path only does a lookup.
     var excludedIDs: Set<String> = ExcludedApps.defaults
+    /// Turned off from the menu (D51): every key passes untouched. Turning
+    /// it off or on forgets the current word.
+    var turnedOff = false {
+        didSet { resetWord() }
+    }
     private var latinLayout = true
     private var focusObserver: AXObserver?
     /// The element Accessibility last reported as focused (D39).
@@ -171,8 +176,10 @@ final class Shell {
         }
     }
 
-    /// Rules 3, 4 and 5: when true, every key passes untouched.
+    /// Rules 3, 4 and 5, and the on/off switch (D51): when true, every key
+    /// passes untouched.
     private var passive: Bool {
+        if turnedOff { return true }
         if !latinLayout { return true }
         if let id = frontBundleID, excludedIDs.contains(id) { return true }
         return SystemState.secureInputOn()

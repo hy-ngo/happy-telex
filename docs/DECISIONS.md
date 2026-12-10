@@ -273,5 +273,13 @@ Fix: a compiled list of the 22 first parts of English negative contractions (`ai
 Not covered: all-caps `DOESN'T` still gives "DOÉN'T", because rule 0 makes no decision on words with two or more capitals (the same cost as `MEETING`).
 Rejected: treating the apostrophe as part of the word, which would change every boundary rule (3b's `car's`) for a problem that a short list solves.
 
+## D51. An on/off switch in the menu, with no hotkey
+Owner decision (2026-12-11). The only way to stop Happy Telex for a while was Quit, and Excluded apps works per app. A first menu item, **Bật happyTelex**, with a checkmark while on, turns it off and on: while off, every key passes untouched, the icon dims, the tooltip and the menu's first line say "đang tắt".
+- **No hotkey.** D1 keeps the app free of any mode to switch while typing; a hotkey would bring that back and is easy to press by accident. The menu is a deliberate choice.
+- **Not saved.** Happy Telex is on at every start, so a forgotten switch never looks like a broken app after a restart, and nothing new is written to disk (SPEC 6 rule 3).
+- **Same dimmed icon as "paused by another input source"** (issue #36). The menu's first line tells the two apart; when both apply, "off" is shown, because changing the input source would not help.
+Turning it off or on forgets the current word, like any other reset (SPEC 6 rule 1).
+Rejected: a keyboard shortcut (D1), remembering the state across restarts, and a different icon for "off" (one dimmed state is enough; the menu explains it).
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

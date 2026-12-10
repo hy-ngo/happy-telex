@@ -2,8 +2,9 @@ import AppKit
 import HappyTelexKit
 
 /// The menu bar item and its menu (SPEC 7, issue P2-02). Vietnamese with
-/// English in brackets. Contains only: Excluded apps, Learned words,
-/// Launch at login, User guide, Quit, and the version line (D47). There is no Vietnamese/English switch (D1).
+/// English in brackets. Contains only: the on/off switch (D51),
+/// Excluded apps, Learned words, Launch at login, User guide, Quit, and the
+/// version line (D47). There is no Vietnamese/English switch (D1).
 /// When another input source is selected, the icon dims and the menu starts
 /// with a note saying Happy Telex is paused (issue #36).
 ///
@@ -16,7 +17,7 @@ final class MenuController: NSObject, NSMenuDelegate {
     /// Computes how a learned word looks in Vietnamese. Separate from the
     /// typing engine; main thread only.
     private let scratch = CoreEngine()
-    private var inputStatus: InputSourceStatus = .active
+    private var status = MenuStatus()
 
     init(delegate: AppDelegate) {
         app = delegate
@@ -36,10 +37,11 @@ final class MenuController: NSObject, NSMenuDelegate {
     }
 
     /// Dims the icon (it stays a template image) while Happy Telex is
-    /// paused by another input source; the menu lines follow on next open.
-    func update(_ status: InputSourceStatus) {
-        inputStatus = status
-        statusItem.button?.appearsDisabled = status.isPaused
+    /// turned off or paused by another input source; the menu lines follow
+    /// on next open.
+    func update(_ status: MenuStatus) {
+        self.status = status
+        statusItem.button?.appearsDisabled = status.isDimmed
         statusItem.button?.toolTip = status.toolTip
     }
 
@@ -63,11 +65,16 @@ final class MenuController: NSObject, NSMenuDelegate {
     private func rebuild() {
         menu.removeAllItems()
 
-        let lines = inputStatus.menuLines
+        let lines = status.menuLines
         if !lines.isEmpty {
             for line in lines { menu.addItem(note(line)) }
             menu.addItem(.separator())
         }
+
+        let onOff = item(MenuStatus.switchTitle, #selector(toggleOnOff))
+        onOff.state = status.turnedOff ? .off : .on
+        menu.addItem(onOff)
+        menu.addItem(.separator())
 
         let excludedItem = NSMenuItem(title: "Ứng dụng bỏ qua", action: nil, keyEquivalent: "")
         excludedItem.submenu = excludedMenu()
@@ -248,6 +255,10 @@ final class MenuController: NSObject, NSMenuDelegate {
             alert.informativeText = "\(error.localizedDescription)\n\nChép \(AppIdentity.name) vào thư mục Ứng dụng rồi thử lại."
             alert.runModal()
         }
+    }
+
+    @objc private func toggleOnOff() {
+        app.setTurnedOff(!status.turnedOff)
     }
 
     @objc private func openGuide() {
