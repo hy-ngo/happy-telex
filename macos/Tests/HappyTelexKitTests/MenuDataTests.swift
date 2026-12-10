@@ -181,8 +181,11 @@ final class AppIdentityTests: XCTestCase {
     func testBuildScriptUsesTheSameBundleID() throws {
         let script = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("scripts/build.sh")
+            .deletingLastPathComponent()
+            .appendingPathComponent("scripts/build-mac.sh")
         let text = try String(contentsOf: script, encoding: .utf8)
         XCTAssertTrue(text.contains("<key>CFBundleIdentifier</key><string>\(AppIdentity.bundleID)</string>"))
+        // A menu bar app: no Dock icon.
+        XCTAssertTrue(text.contains("<key>LSUIElement</key><true/>"))
     }
 }

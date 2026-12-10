@@ -1,0 +1,64 @@
+name: Build Mac app
+
+# Builds Happy Telex.app with scripts/build-mac.sh (universal, signed ad hoc),
+# checks it, and uploads it zipped. On main this is the build the owner
+# downloads (docs/INSTALL.md). Pull requests run it too, so a broken build is
+# caught before merging.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  app:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the build number counts commits
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+
+      - name: Build
+        run: scripts/build-mac.sh
+
+      - name: Check the app
+        run: |
+          app="macos/build/Happy Telex.app"
+          exe="$app/Contents/MacOS/HappyTelex"
+          plist="$app/Contents/Info.plist"
+
+          lipo -info "$exe"
+          archs="$(lipo -archs "$exe")"
+          case " $archs " in *" arm64 "*) ;; *) echo "::error::no arm64 slice ($archs)"; exit 1 ;; esac
+          case " $archs " in *" x86_64 "*) ;; *) echo "::error::no x86_64 slice ($archs)"; exit 1 ;; esac
+
+          codesign --verify --deep --strict --verbose=2 "$app"
+
+          id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")"
+          [ "$id" = "dev.gethappy.happytelex" ] || { echo "::error::bundle id is '$id'"; exit 1; }
+          ui="$(/usr/libexec/PlistBuddy -c 'Print :LSUIElement' "$plist")"
+          [ "$ui" = "true" ] || { echo "::error::LSUIElement is '$ui'"; exit 1; }
+          echo "OK: $archs, signature valid, $id, LSUIElement=$ui"
+
+      - name: Zip
+        # ditto keeps the bundle's structure, symlinks and signature intact.
+        run: |
+          cd macos/build
+          ditto -c -k --keepParent "Happy Telex.app" "$GITHUB_WORKSPACE/Happy-Telex.app.zip"
+
+      - name: Check the zip
+        run: |
+          tmp="$(mktemp -d)"
+          ditto -x -k Happy-Telex.app.zip "$tmp"
+          codesign --verify --deep --strict "$tmp/Happy Telex.app"
+          echo "OK: the unzipped app still has a valid signature"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Happy-Telex-${{ github.sha }}
+          path: Happy-Telex.app.zip
+          if-no-files-found: error
+          retention-days: 30

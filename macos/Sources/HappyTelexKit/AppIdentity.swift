@@ -1,6 +1,6 @@
 import Foundation
 
-/// The app's identity, in one place. `macos/scripts/build.sh` writes the same
+/// The app's identity, in one place. `scripts/build-mac.sh` writes the same
 /// bundle id into Info.plist; a unit test checks the two match.
 ///
 /// The bundle id is proposed in issue P2-02; the owner confirms it before
