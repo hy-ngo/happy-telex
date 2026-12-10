@@ -7,7 +7,7 @@
 # size, so every size is rendered from the vector source, not resampled.
 #
 # Inputs:  assets/logo/Mark_MonoSky.svg      (menu bar mark)
-#          assets/logo/Favicon_WhiteSky.svg  (app icon)
+#          assets/logo/Favicon_SkyOnWhite.svg (app icon: blue mark on white)
 # Outputs: macos/Resources/MenuBarIcon.png      18 px  (template, black + alpha)
 #          macos/Resources/MenuBarIcon@2x.png   36 px  (template, black + alpha)
 #          macos/Resources/MenuBarIcon.pdf      vector template
@@ -62,7 +62,7 @@ swift "$RENDER" pdf "$WORK/menubar_black.svg" "$OUT/MenuBarIcon.pdf" 18
 # 2. App icon: every size rendered from the SVG, then packed into an .iconset.
 ICONSET="$WORK/AppIcon.iconset"
 mkdir -p "$ICONSET"
-swift "$RENDER" png "$LOGO/Favicon_WhiteSky.svg" keep \
+swift "$RENDER" png "$LOGO/Favicon_SkyOnWhite.svg" keep \
   "$ICONSET/icon_16x16.png:16" "$ICONSET/icon_16x16@2x.png:32" \
   "$ICONSET/icon_32x32.png:32" "$ICONSET/icon_32x32@2x.png:64" \
   "$ICONSET/icon_128x128.png:128" "$ICONSET/icon_128x128@2x.png:256" \
