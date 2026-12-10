@@ -2,7 +2,7 @@
 // Happy Telex macOS shell (SPEC section 6 and 7, issue P2-01).
 //
 // Build the Rust core first (`cargo build --release` in the repo root), then
-// `swift build` here. `scripts/build.sh` does both.
+// `swift build` here. `scripts/build-mac.sh` (repo root) does both.
 import Foundation
 import PackageDescription
 

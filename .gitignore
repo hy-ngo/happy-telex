@@ -6,3 +6,17 @@ DerivedData/
 __pycache__/
 .venv-ties/
 macos/build/
+# Signing material must never be committed (scripts/make-dev-cert.sh keeps
+# the dev certificate in the keychain only).
+*.p12
+*.pfx
+*.cer
+*.crt
+*.pem
+*.key
+*.keychain
+*.keychain-db
+*.mobileprovision
+*.provisionprofile
+# Build output and the zipped app.
+*.app.zip
