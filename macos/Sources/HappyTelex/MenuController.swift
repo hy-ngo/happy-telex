@@ -3,7 +3,7 @@ import HappyTelexKit
 
 /// The menu bar item and its menu (SPEC 7, issue P2-02). Vietnamese with
 /// English in brackets. Contains only: Excluded apps, Learned words,
-/// Launch at login, Quit. There is no Vietnamese/English switch (D1).
+/// Launch at login, User guide, Quit, and the version line (D47). There is no Vietnamese/English switch (D1).
 /// When another input source is selected, the icon dims and the menu starts
 /// with a note saying Happy Telex is paused (issue #36).
 ///
@@ -79,8 +79,11 @@ final class MenuController: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
         menu.addItem(loginItem())
+        menu.addItem(item("Hướng dẫn sử dụng", #selector(openGuide)))
         menu.addItem(.separator())
         menu.addItem(item("Thoát", #selector(quit), key: "q"))
+        menu.addItem(.separator())
+        menu.addItem(note(AppIdentity.versionLine(info: Bundle.main.infoDictionary)))
     }
 
     private func excludedMenu() -> NSMenu {
@@ -106,7 +109,6 @@ final class MenuController: NSObject, NSMenuDelegate {
 
         for entry in shown {
             let row = NSMenuItem(title: entry.name, action: nil, keyEquivalent: "")
-            row.toolTip = entry.id
             let rowMenu = NSMenu()
             rowMenu.autoenablesItems = false
             rowMenu.addItem(note(entry.id))
@@ -246,6 +248,10 @@ final class MenuController: NSObject, NSMenuDelegate {
             alert.informativeText = "\(error.localizedDescription)\n\nChép \(AppIdentity.name) vào thư mục Ứng dụng rồi thử lại."
             alert.runModal()
         }
+    }
+
+    @objc private func openGuide() {
+        NSWorkspace.shared.open(AppIdentity.guideURL)
     }
 
     @objc private func quit() {

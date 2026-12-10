@@ -261,5 +261,11 @@ Owner decisions on P3-01 (2026-12-10).
 Cost: two such words in a row before a "both common" tie word now make it English, also inside a Vietnamese sentence ("đi test post car" gives "car"). The 304-sentence corpus has no such case; only the two known limits above changed.
 Rejected: a list of English phrases ("it has", "has been"), which would fix one sentence and not the pattern.
 
+## D47. The menu shows the version and opens the user guide
+Owner decision (2026-12-10). Two items join the menu (SPEC 7):
+- **Hướng dẫn sử dụng** opens `docs/HUONG-DAN.md` on GitHub in the default browser. The guide explains things users cannot guess (Delete to switch a word, `Larss` for a name); before, nothing in the app led to it. Opening the page sends only the page request; the app itself still sends nothing (SPEC 6 rule 3).
+- A greyed-out last line, "happyTelex 0.1.0 (bản 28)": the version and build number from Info.plist (the build number is the commit count, `scripts/build-mac.sh`). A miss report (P3-01) is only useful if we know which build it came from; P4-01 also asks for the version in the menu.
+Rejected: a pause or Vietnamese/English switch (D1; Excluded apps covers per-app pausing) and a permission status line (the welcome window already appears when the permission is missing).
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

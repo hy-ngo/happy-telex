@@ -123,7 +123,7 @@ platform shell: Windows (v2)
 ```
 
 - **Core engine:** Rust (crate `core/`) with a small C interface, so the same engine and the same tests serve both platforms. It is a pure state machine: no allocation, file access or system calls on the typing path.
-- **macOS shell:** Swift. Requests Accessibility permission on first launch. Menu bar item (Happy mark as a single-colour template image) with only: Excluded apps, Learned words, Launch at login, Quit.
+- **macOS shell:** Swift. Requests Accessibility permission on first launch. Menu bar item (Happy mark as a single-colour template image) with only: Excluded apps, Learned words, Launch at login, User guide (opens the Vietnamese guide on GitHub), Quit, and a greyed-out version line at the bottom (D47).
 - **Windows shell:** separate thin layer, built after the Mac version is stable.
 
 ## 8. Testing (built before the platform shell)

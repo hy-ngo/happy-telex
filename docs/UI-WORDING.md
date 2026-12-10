@@ -3,7 +3,7 @@
 The **Text in the app** column is what the app shows now (checked against
 `macos/Sources` on 2026-12-10, after #46). Fill in the **New** column where you
 want a change. Leave it empty to keep the current text. "(removed)" marks a line
-the app no longer shows. `{name}`, `{count}`, `{word}`, `{form}` and `{error}` are filled
+the app no longer shows. `{name}`, `{count}`, `{word}`, `{form}`, `{error}`, `{version}` and `{build}` are filled
 in by the app; keep them where you want the value to appear.
 
 ## Menu bar icon
@@ -32,6 +32,8 @@ in by the app; keep them where you want the value to appear.
 | 10 | Same item, macOS wants approval | Cần cho phép mở khi đăng nhập | |
 | 11 | Same item, macOS older than 13 | Mở khi đăng nhập (cần macOS 13) | |
 | 12 | Item | Thoát | |
+| 43 | Item, above Thoát (opens the guide on GitHub) | Hướng dẫn sử dụng | |
+| 44 | Last line, greyed out | happyTelex {version} (bản {build}) | |
 
 ## Submenu: Excluded apps
 
