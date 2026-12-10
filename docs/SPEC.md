@@ -79,7 +79,9 @@ Tie words never count as evidence for later words, so one wrong call cannot spre
 
 **Rule 4. Output is not a valid syllable.**
 - 4a. Raw keys are an English word (`meeting`, `for`, `with`, `off`): restore raw keys.
-- 4b. Doubled-key escape: the raw keys contain a doubled tone key, the raw keys are not an English word, but the output is (`ass` gives `as`): keep the output.
+- 4b. Doubled-key escape (the raw keys are not an English word, so rule 4a did not apply):
+  - When the word ends with the same tone key twice, or with `ww`, and that last key cancelled a mark: type the raw keys without the last key, whether or not that is an English word (`ass` gives `as`, `Larss` gives `Lars`, `Hanss` gives `Hans`, `ww` gives `w`). Not when the output has a Vietnamese mark the raw keys would lose (`ddass` gives `đas` by rule 4c), and not when the escape came earlier in the word (`www` is restored by rule 4d). D35.
+  - When the doubled tone key is inside the word: keep the output only if it is an English word; otherwise rule 4c or 4d decides (`Russell`, `Tiffany` are restored).
 - 4c. Output has a Vietnamese-only letter (đ ă â ê ô ơ ư) and at most one vowel group (`đc`, `đk`, a mistyped `người`): keep the output. This protects abbreviations and Vietnamese typos.
 - 4d. Anything else (names and unknown foreign words such as `Wilson`, `Jeff`): restore raw keys.
 
@@ -92,7 +94,7 @@ All of these except proper names are fixed with one press of the Delete toggle.
 - A "both common" tie word used as English inside a Vietnamese sentence stays Vietnamese ("giá max" gives "giá mã").
 - A "both common" tie word at the start of a sentence, or after only one English word, follows its default, which may be the wrong language.
 - A real Vietnamese word with a rare syllable (`bú`, `tã`, `lơ`) comes out English until the user toggles it twice and the app learns it.
-- Proper names that Telex turns into valid syllables stay Vietnamese (`Lars` gives "Lá", `Hans` gives "Hán"), and there is no in-app escape today. Delete does not switch them (D32), and doubling the tone key gives the raw keys with the extra letter (`Larss` gives "Larss"). The only way is to turn Vietnamese typing off for the name.
+- Proper names that Telex turns into valid syllables stay Vietnamese (`Lars` gives "Lá", `Hans` gives "Hán"), and Delete does not switch them (D32). To type the name, double the tone key at the end: `Larss` gives "Lars", `Hanss` gives "Hans" (rule 4b, D35). The cost: a name that really ends in a doubled tone key and is not an English word loses one letter (`Voss` gives "Vos", `Ross` gives "Ros", `Hess` gives "Hes"); Delete right after brings back "Voss".
 - The toggle is not available after Enter in apps that send on Enter.
 
 ## 6. Safety rules for the platform layer

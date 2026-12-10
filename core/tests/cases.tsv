@@ -147,6 +147,20 @@
 4b	ass	as
 4b	Ass	As
 4b	tooi ass	tôi as
+4b	Larss	Lars		D35: a doubled tone key at the end gives the keys without the extra one
+4b	Hanss	Hans		D35
+4b	Timss	Tims		D35
+4b	tooi gaawpj Larss car	tôi gặp Lars cả
+4b	Laxx	Lax
+4b	Tonssa	Tonssa		D35: a doubled key inside the word is not an escape unless the output is English; rule 4d restores
+4b	Russell	Russell		D35: names with a double letter inside stay correct (rule 4d)
+4b	Tiffany	Tiffany
+4b	Larry	Larry
+4b	ddass	đas		D35: the output has đ, so rule 4c keeps it; the keys are not typed back
+4b	Vieetss	Viêts		D35: the output has ê, so rule 4c keeps it
+4b	Voss	Voss	known	SPEC 5: a name ending in a doubled tone key loses one letter (Vos); Delete gives Voss
+4b	Ross	Ross	known	SPEC 5: gives Ros; Delete gives Ross
+4b	Hess	Hess	known	SPEC 5: gives Hes; Delete gives Hess
 
 # ---- rule 4c: Vietnamese-only letter, one vowel group
 4c	ddc	đc
@@ -158,8 +172,8 @@
 4d	Wilson	Wilson
 4d	Nguyeenx	Nguyễn
 4d	Hoang	Hoang
-4d	Lars	Lars	known	proper name that is a valid syllable: SPEC section 5 says Lars gives Lá
-4d	Hans	Hans	known	proper name that is a valid syllable: SPEC section 5 says Hans gives Hán
+4d	Lars	Lars	known	proper name that is a valid syllable: SPEC section 5 says Lars gives Lá; type Larss
+4d	Hans	Hans	known	proper name that is a valid syllable: SPEC section 5 says Hans gives Hán; type Hanss
 
 # ---- early restore
 early	meeting	meeting
@@ -177,6 +191,9 @@ delete	its \b	its\s
 delete	reset \b	rết\s
 delete	off \b	of\s
 delete	ass \b	ass\s
+delete	Larss \b	Larss\s		D35: Delete brings the typed keys back
+delete	Voss \b	Voss\s		D35: the fix for a name ending in a double letter
+delete	ww \b	ww\s
 delete	meeting \b	mêting\s
 delete	max@\b	mã@
 delete	the \b	the
@@ -200,7 +217,8 @@ telex	Vieetj	Việt
 telex	VIEETJ	VIỆT
 telex	dduowcj	được
 telex	wf	ừ
-telex	ww	w	known	D23 says ww gives w, but at the boundary rule 4d restores the raw keys ww
+telex	ww	w		D23, D35
+telex	www	www		D35: the escape came before the last key, so rule 4d restores www
 telex	nhw	như
 telex	lats	lát
 telex	last	last

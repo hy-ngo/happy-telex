@@ -347,20 +347,27 @@ fn load_drops_bad_and_duplicate_entries() {
     assert_eq!(e.learned()[0].reading(), Reading::Vietnamese);
 }
 
-/// Known limit (SPEC section 5, D32): a proper name that Telex turns into
-/// a valid syllable has no in-app escape today. Delete removes the space,
-/// and doubling the tone key gives the raw keys with the extra letter.
-/// A fix for the doubled key is tracked in a separate issue.
+/// SPEC section 5, D32, D35: a proper name that Telex turns into a valid
+/// syllable is kept Vietnamese and Delete removes the space. Doubling the
+/// tone key at the end of the name gives the name (rule 4b), and Delete
+/// after that brings the typed keys back.
 #[test]
-fn proper_names_that_are_syllables_have_no_escape_yet() {
+fn proper_names_that_are_syllables_escape_with_a_doubled_tone_key() {
     check(&[
         ("Lars ", "Lá "),
         ("Hans ", "Hán "),
         ("Lars \u{8}", "Lá"),
         ("Hans \u{8}", "Hán"),
-        ("Larss ", "Larss "),
-        ("Hanss ", "Hanss "),
-        // Doubling works only when the result is an English word (rule 4b).
+        ("Larss ", "Lars "),
+        ("Hanss ", "Hans "),
+        ("Timss ", "Tims "),
         ("Tonss ", "Tons "),
+        ("Larss \u{8}", "Larss "),
+        ("Hanss \u{8}", "Hanss "),
+        // A second Delete is a normal delete.
+        ("Larss \u{8}\u{8}", "Larss"),
+        // `ww` gives w (D23), and Delete gives ww.
+        ("ww ", "w "),
+        ("ww \u{8}", "ww "),
     ]);
 }
