@@ -247,5 +247,12 @@ Issue #14 (P3-01). `Sarah` gave "Sẩh": S a r a h, the `r` is a tone key (hỏi
 - **Cost.** A Vietnamese typo that uses a split double and ends up with a Vietnamese-only letter and one vowel group is no longer kept (it comes back as the raw keys); Delete brings the Telex output back. No such case is in the 300-line corpus or in the gates.
 - **Not changed.** Names that are valid syllables (`Lars`, `Hans`, #27) and the `(` rule.
 
+## D45. `rust` defaults to English
+Owner decision 2026-12-10 ("make rust English"), following the question left open in D42. `rust` was already a "both common" tie word (English Zipf 3.74, `rút` 5.19), so by the frequency rule (D28) it defaulted to Vietnamese: `learn rust` and `the rust compiler` gave "rút". It now defaults to English (`OVERRIDES` in `tools/ties/build_ties.py`, like `this` and `as` in D12), and stays "both common", so context still decides (SPEC 4 rule 3d).
+- **What the user sees.** Alone, after English words, or after one English word: `rust`. After a Vietnamese word: `rút` (`tooi muoons rust tieenf` gives "tôi muốn rút tiền", `ddi rust` gives "đi rút"). Typed with the tone key last, `ruts` always gives `rút`. One Delete switches either way.
+- **Cost.** At the start of a sentence nothing decides, so `rust tieenf` gives "rust tiền"; Delete or typing `ruts` gives `rút`. The engine only looks back, never ahead.
+- Rejected: making `rust` always English (rule 3a style). `rút` is very common and would then need `ruts` in every context, even after Vietnamese words.
+- Correction to D42: it said making `rust` a tie word needed a frequency check; it was already one.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

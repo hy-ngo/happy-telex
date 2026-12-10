@@ -241,6 +241,15 @@ telex	zz	zz
 3d	meeting seeps	meeting sếp		one English word: the default (Vietnamese)
 3d	please send seeps	please send seeps		two English words in a row: English
 delete	seeps \b	seeps\s		sếp can be switched to English
+# ---- rust defaults to English (D45)
+3d	rust	rust		D45: rust is both common with an English default
+3d	learn rust	learn rust
+3d	the rust compiler	the rust compiler
+3d	tooi muoons rust tieenf	tôi muốn rút tiền		Vietnamese words before it still give rút
+3d	ddi rust tieenf	đi rút tiền
+3d	rust tieenf	rust tiền		cost: at the start of a sentence nothing decides, so the default (English)
+delete	rust \b	rút\s		Delete switches it to rút
+3c	ruts	rút		the tone key last always gives rút
 4a	wifi	wifi		D42: developer or everyday tech word that Telex used to mangle
 4a	docs	docs		D42: developer or everyday tech word that Telex used to mangle
 4a	ux	ux		D42: developer or everyday tech word that Telex used to mangle

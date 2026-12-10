@@ -48,8 +48,9 @@ WORDFREQ_VERSION = "3.1.1"
 VI_MIN = 3.0          # wordfreq lists nothing below Zipf 3.0; 0.0 means absent
 COMMON_VI = 4.5       # Vietnamese Zipf at or above this: both readings common
 DEFAULT_MARGIN = 0.75  # English default only if en exceeds vi by this much
-# Fixed by the spec (D12): default to English whatever the frequencies say.
-OVERRIDES = {"this": "english", "as": "english"}
+# Fixed by the spec (D12) and the owner (D45, `rust`): default to English
+# whatever the frequencies say.
+OVERRIDES = {"this": "english", "as": "english", "rust": "english"}
 # Owner-reviewed words that are common in Vietnamese office chat but fall below
 # COMMON_VI in wordfreq (web text): forced to "both common" with a Vietnamese
 # default (D41). `seeps` is sếp (boss).
