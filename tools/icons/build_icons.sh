@@ -12,7 +12,7 @@
 #          macos/Resources/MenuBarIcon@2x.png   36 px  (template, black + alpha)
 #          macos/Resources/MenuBarIcon.pdf      vector template
 #          macos/Resources/AppIcon.icns         16 to 1024 px, 1x and 2x
-#          macos/Resources/preview/menubar_preview.png  (for the PR only)
+#          a menu bar preview PNG in the temp folder (to look at, not committed)
 #
 # The menu bar mark's stroke is thickened from 14 to 22 units (of 200) so the
 # strokes stay legible at 18 px. The original stroke renders at about 1.3 px and
@@ -36,7 +36,7 @@ RENDER="$ROOT/tools/icons/render_svg.swift"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/happy-telex-icons.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
-mkdir -p "$OUT/preview"
+PREVIEW="${TMPDIR:-/tmp}/happy-telex-menubar_preview.png"
 
 # 1. Menu bar mark: thicker stroke, pure black (template image).
 # The swaps below are plain text substitutions; stop if the source no longer
@@ -85,6 +85,6 @@ strip() {  # strip <background> <icon1x> <icon2x> <out>
 }
 strip '#ECECEC' "$OUT/MenuBarIcon.png" "$OUT/MenuBarIcon@2x.png" "$WORK/light.png"
 strip '#2B2B2B' "$WORK/MenuBarIconWhite.png" "$WORK/MenuBarIconWhite@2x.png" "$WORK/dark.png"
-magick "$WORK/light.png" "$WORK/dark.png" -append "$OUT/preview/menubar_preview.png"
+magick "$WORK/light.png" "$WORK/dark.png" -append "$PREVIEW"
 
-echo "Done. Outputs in $OUT"
+echo "Done. Outputs in $OUT; preview: $PREVIEW"
