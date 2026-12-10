@@ -199,7 +199,7 @@ Our server has been running without errors for a week.	Our server has been runni
 Can we move the deadline to next week?	Can we move the deadline to next week?
 She is the new product manager of our team.	She is the new product manager of our team.
 The last update fixed most of the bugs.	The last update fixed most of the bugs.
-It has been a pleasure working with you.	It has been a pleasure working with you.	known	3d: only one certain English word (It) before `been`, so its default (bên) wins (SPEC 5)
+It has been a pleasure working with you.	It has been a pleasure working with you.
 How are you doing today?	How are you doing today?
 Don't forget to submit your timesheet by Friday.	Don't forget to submit your timesheet by Friday.
 We are looking for a senior backend engineer.	We are looking for a senior backend engineer.
@@ -247,7 +247,7 @@ Thaatj khoong? Em khoong tin noori luoon ddaasy.	Thật không? Em không tin n�
 Xong rooif... mifnh ddi veef thooi.	Xong rồi... mình đi về thôi.
 Chij owi, cho em hoir: bao giowf cos keest quar aj?	Chị ơi, cho em hỏi: bao giờ có kết quả ạ?
 Tuij mifnh ddi awn, rooif ddi xem phim, rooif veef nhaf.	Tụi mình đi ăn, rồi đi xem phim, rồi về nhà.
-Anh Taam (truwowrng phongf) sex chur trif cuoocj hojp.	Anh Tâm (trưởng phòng) sẽ chủ trì cuộc họp.	known	0: no Telex after `(` with no space, so Vietnamese typed right after a bracket stays raw
+Anh Taam (truwowrng phongf) sex chur trif cuoocj hojp.	Anh Tâm (trưởng phòng) sẽ chủ trì cuộc họp.
 Mons nafy ngon lawms; em awn heets car ddiax.	Món này ngon lắm; em ăn hết cả đĩa.
 Vaayj laf xong, camr own moij nguwowfi nhieeuf nhes.	Vậy là xong, cảm ơn mọi người nhiều nhé.
 Chaof anh, em laf Lan been phofng nhaan suwj. Anh cos theer guwir barn CV caapj nhaajt cho em truwowcs thuws Saus dduwowjc khoong aj?	Chào anh, em là Lan bên phòng nhân sự. Anh có thể gửi bản CV cập nhật cho em trước thứ Sáu được không ạ?

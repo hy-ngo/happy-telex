@@ -254,5 +254,12 @@ Owner decision 2026-12-10 ("make rust English"), following the question left ope
 - Rejected: making `rust` always English (rule 3a style). `rút` is very common and would then need `ruts` in every context, even after Vietnamese words.
 - Correction to D42: it said making `rust` a tie word needed a frequency check; it was already one.
 
+## D46. Brackets in prose, and words that are always English count as context
+Owner decisions on P3-01 (2026-12-10).
+- `(` glued the next word like `.` and `/` (rule 0), so "Anh Tâm (trưởng phòng)" came out as "(truwowrng phòng)". Now `(` glues only when it was typed right after a word, which is how code is written (`foo(bar)`, `print(ddi)`). After a space or at the start, the word after `(` gets Telex.
+- Tie words never counted as evidence (D9), so in "It has been" only `It` was English and `been` took its default, bên. The owner: "it has" is English. A tie word made English by rule 3a (split double, two tone keys) or rule 3c (rare Vietnamese reading or not in the tie table: `has`, `is`, `test`) is decided without looking at context, so it cannot spread a wrong context call; it now counts as English evidence. Words decided by rule 3d, rule 3b and learned words still count for nothing. A word the user toggles counts for nothing (as before, D32).
+Cost: two such words in a row before a "both common" tie word now make it English, also inside a Vietnamese sentence ("đi test post car" gives "car"). The 304-sentence corpus has no such case; only the two known limits above changed.
+Rejected: a list of English phrases ("it has", "has been"), which would fix one sentence and not the pattern.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.
