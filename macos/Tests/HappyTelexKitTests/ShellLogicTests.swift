@@ -267,3 +267,70 @@ final class WordMirrorTests: XCTestCase {
         XCTAssertNil(m.lastWordAndBoundary)
     }
 }
+
+/// D39, issue #42: repeated focus reports for the same field (Signal,
+/// Electron) must not reset the word; a different field must.
+final class FocusTrackerTests: XCTestCase {
+    func testSameElementAgainIsNotAFocusChange() {
+        var t = FocusTracker()
+        XCTAssertTrue(t.report(AnyHashable("search field")))
+        XCTAssertFalse(t.report(AnyHashable("search field")))
+        XCTAssertFalse(t.report(AnyHashable("search field")))
+    }
+
+    func testDifferentElementIsAFocusChange() {
+        var t = FocusTracker()
+        XCTAssertTrue(t.report(AnyHashable("field A")))
+        XCTAssertTrue(t.report(AnyHashable("field B")))
+        XCTAssertTrue(t.report(AnyHashable("field A")))
+    }
+
+    func testFirstReportAfterAppSwitchAlwaysCounts() {
+        var t = FocusTracker()
+        XCTAssertTrue(t.report(AnyHashable("field")))
+        t.forget()
+        XCTAssertTrue(t.report(AnyHashable("field")))
+    }
+
+    func testRepeatedReportKeepsTheWordForTheToggle() {
+        // What the shell does: reset only when the tracker says so.
+        let engine = CoreEngine()!
+        var t = FocusTracker()
+        _ = t.report(AnyHashable("field"))
+        for k in "last" { _ = engine.feedKey(k.unicodeScalars.first!) }
+        if t.report(AnyHashable("field")) { engine.reset() }
+        _ = engine.feedBoundary(" ")
+        if t.report(AnyHashable("field")) { engine.reset() }
+        let toggle = engine.feedDelete()
+        XCTAssertEqual(toggle.kind, .replace)
+        XCTAssertEqual(toggle.text, "át ")
+    }
+}
+
+/// D39, issue #42: synthetic letters never use the key code of a letter key
+/// the user is still holding.
+final class InjectedKeyTests: XCTestCase {
+    func testUsesAWhenNothingIsHeld() {
+        XCTAssertEqual(InjectedKey.code { _ in false }, 0)
+    }
+
+    func testAvoidsTheHeldAKey() {
+        XCTAssertEqual(InjectedKey.code { $0 == 0 }, 12)
+    }
+
+    func testAvoidsEveryHeldCandidate() {
+        XCTAssertEqual(InjectedKey.code { $0 == 0 || $0 == 12 }, 6)
+        XCTAssertEqual(InjectedKey.code { _ in true }, 6)
+    }
+
+    func testCandidatesAreLetterKeysOnly() {
+        // A, Q, Z: never Delete, Return, Tab, Space or a cursor key.
+        let special: Set<UInt16> = [
+            KeyCode.returnKey, KeyCode.tab, KeyCode.space, KeyCode.delete,
+            KeyCode.escape, KeyCode.keypadEnter, KeyCode.left, KeyCode.right,
+            KeyCode.up, KeyCode.down,
+        ]
+        XCTAssertTrue(special.isDisjoint(with: InjectedKey.candidates))
+        XCTAssertEqual(InjectedKey.candidates, [0, 12, 6])
+    }
+}

@@ -32,6 +32,8 @@ final class Shell {
     var excludedIDs: Set<String> = ExcludedApps.defaults
     private var latinLayout = true
     private var focusObserver: AXObserver?
+    /// The element Accessibility last reported as focused (D39).
+    private var focusTracker = FocusTracker()
 
     /// The previous boundary key event, kept so a toggle can retype Enter or
     /// Tab with the same key and modifiers (Shift+Return stays Shift+Return).
@@ -135,17 +137,20 @@ final class Shell {
 
     /// Rule 1: focus change inside the front app. Many apps report it
     /// through Accessibility; browsers and Electron apps often do not, which
-    /// is why the Delete toggle after Enter/Tab has its own check.
+    /// is why the Delete toggle after Enter/Tab has its own check. Those apps
+    /// also repeat the report for the field that already has focus, so only
+    /// a report naming a different element resets the word (D39).
     private func watchFocus(of app: NSRunningApplication?) {
         if let old = focusObserver {
             CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(old), .commonModes)
             focusObserver = nil
         }
+        focusTracker.forget()
         guard let pid = app?.processIdentifier else { return }
         var observer: AXObserver?
-        let callback: AXObserverCallback = { _, _, _, refcon in
+        let callback: AXObserverCallback = { _, element, _, refcon in
             guard let refcon else { return }
-            Unmanaged<Shell>.fromOpaque(refcon).takeUnretainedValue().resetWord()
+            Unmanaged<Shell>.fromOpaque(refcon).takeUnretainedValue().focusReported(element)
         }
         guard AXObserverCreate(pid, callback, &observer) == .success, let observer else { return }
         let appElement = AXUIElementCreateApplication(pid)
@@ -155,6 +160,15 @@ final class Shell {
         ) == .success else { return }
         CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .commonModes)
         focusObserver = observer
+    }
+
+    /// Rule 1, D39: Chromium and Electron apps report the field that already
+    /// has focus again while the user types; only a different element is a
+    /// focus change.
+    private func focusReported(_ element: AXUIElement) {
+        if focusTracker.report(AnyHashable(element)) {
+            resetWord()
+        }
     }
 
     /// Rules 3, 4 and 5: when true, every key passes untouched.
@@ -276,13 +290,15 @@ final class Shell {
         saveLearnedIfChanged()
         let steps = Injection.plan(action)
         if steps.isEmpty { return Unmanaged.passUnretained(event) }
+        // D39: never the key code of a letter key the user is holding.
+        let textCode = InjectedKey.code { CGEventSource.keyState(.hidSystemState, key: CGKeyCode($0)) }
         for step in steps {
             switch step {
             case .backspace:
                 postKey(code: KeyCode.delete, text: nil, proxy: proxy)
             case let .text(s):
                 for ch in s {
-                    postKey(code: 0, text: String(ch), proxy: proxy)
+                    postKey(code: textCode, text: String(ch), proxy: proxy)
                 }
             case let .lastBoundaryKey(s):
                 if let copy = lastBoundaryEvent?.copy() {

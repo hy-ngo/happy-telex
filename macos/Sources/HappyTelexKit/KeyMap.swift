@@ -44,6 +44,28 @@ public enum KeyCode {
     public static let up: UInt16 = 126
 }
 
+/// The virtual key code put on each synthetic letter (D39).
+///
+/// The letter itself travels as the event's Unicode text; the key code only
+/// has to look like an ordinary letter key. It used to be always 0, the `A`
+/// key. When the user was still holding the real `A` key (fast typing: `a`
+/// then `f` pressed before `a` is released), the app received a second
+/// key-down for a key it believed was already down, and in the Claude app
+/// (Electron) the corrected letter was lost: `vaf` gave "v", `nawng` "nng"
+/// (issue #42). So the shell picks a letter key that is not held down now.
+public enum InjectedKey {
+    /// Letter keys used for synthetic text, in order of preference:
+    /// A, Q, Z (ANSI positions).
+    public static let candidates: [UInt16] = [0, 12, 6]
+
+    /// The first candidate that is not held down. If all are held (unlikely),
+    /// the last one.
+    public static func code(isDown: (UInt16) -> Bool) -> UInt16 {
+        for c in candidates where !isDown(c) { return c }
+        return candidates[candidates.count - 1]
+    }
+}
+
 public enum KeyMap {
     /// Keys that move the cursor or edit outside the word.
     static let cursorKeys: Set<UInt16> = [

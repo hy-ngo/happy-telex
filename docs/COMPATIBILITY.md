@@ -5,9 +5,9 @@ typing the corrected letters (SPEC section 7). Most apps handle this well. Some 
 those are listed here with the workaround or exclusion. The manual test script is in the P2-01
 pull request (issue #10).
 
-**Status: nothing on this page has been checked on a real Mac yet.** CI can only compile the
-shell. The owner fills in the "Checked" column during the P2-01 manual tests and in daily use
-(P3-01).
+**Status: only TextEdit and Signal's search box have been checked on a real Mac (issue #42,
+2026-12-10).** CI can only compile the shell. The owner fills in the "Checked" column during
+the manual tests and in daily use (P3-01).
 
 ## Built-in exclusions
 
@@ -28,11 +28,13 @@ Password fields in any app turn on macOS Secure Input, and Happy Telex then does
 
 | App | Typing (`tôi có meeting`) | Delete toggle (`last`) | Enter / Tab toggle | Checked | Notes |
 |---|---|---|---|---|---|
-| TextEdit | | | | no | |
+| TextEdit | ok, also fast with overlapping keys | ok (see autocorrect below) | | yes (#42) | macOS autocorrect can undo an English restore |
 | Notes | | | | no | |
 | Safari | | | | no | |
 | Chrome, address bar | | | | no | Risk: inline autocomplete (see below) |
 | Chrome, web form | | | | no | Risk: Tab moves focus (see below) |
+| Signal, search box | ok, also fast with overlapping keys | ok, and the repeat | not tried (Enter not pressed) | yes (#42) | Electron: repeats focus reports for the same field (D39) |
+| Claude app | | | | no | Electron. Before #42: marked letters lost when typing fast, toggle off |
 | Zalo | | | | no | Electron-based: one Delete may not remove one letter |
 | Slack | | | | no | Electron: sends on Enter |
 | Messages | | | | no | Sends on Enter |
@@ -61,10 +63,12 @@ Password fields in any app turn on macOS Secure Input, and Happy Telex then does
   drops or reorders fast synthetic keys would show a scrambled word. None is known yet.
 - **Shift+Tab** decides the word like Tab but offers no Delete toggle afterwards (owner
   decision, D36): Shift+Tab moves focus back and does not type a tab.
-- **Focus notifications while typing.** The shell forgets the current word whenever an app
-  reports a focus change through Accessibility. An app that reports focus changes while the
-  user is only typing would make Happy Telex miss corrections (never damage text). Watch for
-  words that stay as typed (`tooi` staying `tooi`) in one app only.
+- **Focus notifications while typing (D39, fixed in #42).** The shell forgets the current word
+  when an app reports a focus change through Accessibility. Signal (Electron) reports the
+  search field that already has focus again while the user types, which turned the Delete
+  toggle off and could stop an English restore. Now only a report that names a different
+  element counts. If a word still stays as typed (`tooi` staying `tooi`) in one app only,
+  that app reports a new element while the user types; record it here.
 - **Accessibility cost in Chrome and Electron apps.** Happy Telex watches the front app for
   focus changes through Accessibility and asks it for the focused field on every Enter and Tab
   (D36). Chrome and Electron apps may react to these requests by switching on their full
@@ -72,7 +76,15 @@ Password fields in any app turn on macOS Secure Input, and Happy Telex then does
   down forcing Accessibility on (D36, rejected options). Not yet checked. With Happy Telex
   running, open `chrome://accessibility` and record whether "Native accessibility API support"
   is on, and note any slowdown in Chrome or Slack. If it does turn on, record it here plainly.
-- **Synthetic letters use virtual key 0.** Corrected letters are posted as key presses with
-  virtual key code 0 (the `A` key position) carrying the Unicode text. An app that reads the
-  key code instead of the text would type `a` instead of the letter. Watch for stray `a`
-  characters in every app.
+- **Synthetic letters carry a letter key code (D39).** Corrected letters are posted as key
+  presses carrying the Unicode text, with the key code of `A`, or of `Q` or `Z` when the user
+  is still holding `A` (fast typing). Before #42 it was always `A`, and in the Claude app a
+  corrected letter was lost when the real `A` was still down (`vaf` gave "v"). An app that
+  reads the key code instead of the text would type `a`, `q` or `z` instead of the letter.
+  Watch for stray `a`, `q` or `z` characters in every app.
+- **macOS autocorrect (TextEdit and other native text fields).** Seen on 2026-12-10 in
+  TextEdit: Happy Telex restored `bus` to "bus" at the space, then macOS autocorrect changed
+  it to "bú" (blue underline). A Delete toggle right after that counts the letters Happy Telex
+  typed, not the ones autocorrect left, so one letter too many is deleted (`bus`, Space,
+  Delete gave "ú " instead of "bú "). Not caused by #42 and not fixed yet. Turning off
+  Edit > Spelling and Grammar > Correct Spelling Automatically in the app avoids it.
