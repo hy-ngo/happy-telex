@@ -17,13 +17,27 @@ enum SystemState {
     /// type ASCII (ABC, US, British...). Input methods (Japanese, Chinese,
     /// Korean, other Vietnamese IMEs) and non-Latin layouts are passive.
     static func latinLayoutActive() -> Bool {
-        guard let src = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue() else { return false }
-        guard let typePtr = TISGetInputSourceProperty(src, kTISPropertyInputSourceType),
-              let asciiPtr = TISGetInputSourceProperty(src, kTISPropertyInputSourceIsASCIICapable)
-        else { return false }
-        let type = Unmanaged<CFString>.fromOpaque(typePtr).takeUnretainedValue()
-        let ascii = Unmanaged<CFBoolean>.fromOpaque(asciiPtr).takeUnretainedValue()
-        return CFEqual(type, kTISTypeKeyboardLayout) && CFBooleanGetValue(ascii)
+        !inputSourceStatus().isPaused
+    }
+
+    /// The current input source, as the menu bar shows it (issue #36).
+    static func inputSourceStatus() -> InputSourceStatus {
+        guard let src = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue() else {
+            return .pausedOtherInputSource(name: nil)
+        }
+        func string(_ key: CFString) -> String? {
+            guard let ptr = TISGetInputSourceProperty(src, key) else { return nil }
+            return Unmanaged<CFString>.fromOpaque(ptr).takeUnretainedValue() as String
+        }
+        var ascii = false
+        if let ptr = TISGetInputSourceProperty(src, kTISPropertyInputSourceIsASCIICapable) {
+            ascii = CFBooleanGetValue(Unmanaged<CFBoolean>.fromOpaque(ptr).takeUnretainedValue())
+        }
+        return InputSourceStatus(
+            type: string(kTISPropertyInputSourceType),
+            asciiCapable: ascii,
+            name: string(kTISPropertyLocalizedName)
+        )
     }
 
     /// The focused element, or nil if Accessibility gives no answer.

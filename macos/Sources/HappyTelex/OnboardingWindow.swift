@@ -13,7 +13,7 @@ final class OnboardingWindowController: NSWindowController {
     init(openSettings: @escaping () -> Void) {
         self.openSettings = openSettings
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 500, height: 420),
+            contentRect: NSRect(x: 0, y: 0, width: 500, height: 500),
             styleMask: [.titled, .closable],
             backing: .buffered, defer: false
         )
@@ -66,6 +66,10 @@ final class OnboardingWindowController: NSWindowController {
 
             Happy Telex hoạt động ngay, không cần mở lại.
 
+            Hãy dùng bàn phím ABC (hoặc US). Nếu đang bật một bộ gõ tiếng Việt khác, \
+            kể cả bộ gõ Tiếng Việt có sẵn của Apple, hãy chuyển sang ABC: khi đó \
+            Happy Telex tạm dừng và biểu tượng trên thanh menu mờ đi.
+
             Không chữ nào bạn gõ được lưu lại hay gửi đi. Happy Telex chỉ lưu, trên máy này, \
             danh sách từ đã học và danh sách ứng dụng bỏ qua.
             """)
@@ -74,6 +78,8 @@ final class OnboardingWindowController: NSWindowController {
         let english = NSTextField(wrappingLabelWithString: """
             Happy Telex needs Accessibility access to read your keys and type Vietnamese. \
             Turn it on in System Settings › Privacy & Security › Accessibility. \
+            Use the ABC (or US) keyboard: under any other input source, including \
+            Apple's own Vietnamese, Happy Telex pauses and its menu bar icon dims. \
             Nothing you type is stored or sent.
             """)
         english.font = .systemFont(ofSize: 11)

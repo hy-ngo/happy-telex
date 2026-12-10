@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import Carbon
 import HappyTelexKit
 import os
 
@@ -39,6 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         shell?.excludedIDs = excluded.effective
 
         menu = MenuController(delegate: self)
+        watchInputSource()
 
         if AXIsProcessTrusted() {
             startShell()
@@ -106,6 +108,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         running = true
         log.info("Happy Telex is running")
         onboarding?.update(granted: true)
+    }
+
+    // MARK: - Input source (SPEC 6 rule 5, issue #36)
+
+    /// Shows in the menu bar when Happy Telex is paused because another
+    /// input source (for example Apple's Vietnamese) is selected. The shell
+    /// keeps its own copy of the same check for the typing path.
+    private func watchInputSource() {
+        refreshInputSource()
+        DistributedNotificationCenter.default().addObserver(
+            forName: NSNotification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String),
+            object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.refreshInputSource()
+        }
+    }
+
+    private func refreshInputSource() {
+        menu?.update(SystemState.inputSourceStatus())
     }
 
     // MARK: - Front app
