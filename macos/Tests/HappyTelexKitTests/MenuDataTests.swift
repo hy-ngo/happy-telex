@@ -187,5 +187,22 @@ final class AppIdentityTests: XCTestCase {
         XCTAssertTrue(text.contains("<key>CFBundleIdentifier</key><string>\(AppIdentity.bundleID)</string>"))
         // A menu bar app: no Dock icon.
         XCTAssertTrue(text.contains("<key>LSUIElement</key><true/>"))
+        // The version line reads these two keys (D47).
+        XCTAssertTrue(text.contains("<key>CFBundleShortVersionString</key>"))
+        XCTAssertTrue(text.contains("<key>CFBundleVersion</key>"))
+    }
+
+    func testVersionLine() {
+        XCTAssertEqual(
+            AppIdentity.versionLine(info: ["CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "28"]),
+            "happyTelex 0.1.0 (bản 28)")
+        XCTAssertEqual(AppIdentity.versionLine(info: ["CFBundleShortVersionString": "0.1.0"]), "happyTelex 0.1.0")
+        XCTAssertEqual(AppIdentity.versionLine(info: nil), "happyTelex")
+    }
+
+    func testGuideIsTheVietnameseGuideOnGitHub() {
+        XCTAssertEqual(AppIdentity.guideURL.scheme, "https")
+        XCTAssertEqual(AppIdentity.guideURL.host, "github.com")
+        XCTAssertTrue(AppIdentity.guideURL.path.hasSuffix("/docs/HUONG-DAN.md"))
     }
 }
