@@ -616,7 +616,7 @@ impl Engine {
             };
         }
         // Rule 4c: Vietnamese abbreviation or typo (`đc`).
-        if is_vietnamese_fragment(out) {
+        if protected_fragment(w, out) {
             return kept(Some(Lang::Vietnamese));
         }
         // Rule 4d: names and unknown foreign words.
@@ -746,6 +746,15 @@ fn form_chars(w: &Word, form: Form) -> &[char] {
         Form::RawButLast => &raw[..raw.len().saturating_sub(1)],
         Form::Raw | Form::Output => raw,
     }
+}
+
+/// Rule 4c test at the boundary: a Vietnamese-only letter and at most one
+/// vowel group (`đc`), but not when a mark came from a split double (`Sarah`
+/// gives `Sẩh`): that is the typing of an English name, not of Vietnamese
+/// (D44). Early restore keeps using the plain test, because a split double is
+/// often a step on the way to a doubled-key escape (`boeoo`).
+fn protected_fragment(w: &Word, out: &[char]) -> bool {
+    is_vietnamese_fragment(out) && !w.has_split_double()
 }
 
 /// Rule 4b at the end of the word (D35): the last two keys are the same tone

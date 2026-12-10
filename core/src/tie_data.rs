@@ -180,7 +180,7 @@ pub(crate) static ENTRIES: [RawEntry; 222] = [
     RawEntry { word: "secs", reading: "séc", flags: 0, en_x10: 31, vi_x10: 42 },
     RawEntry { word: "see", reading: "sê", flags: 0, en_x10: 61, vi_x10: 42 },
     RawEntry { word: "seen", reading: "sên", flags: 0, en_x10: 55, vi_x10: 36 },
-    RawEntry { word: "seeps", reading: "sếp", flags: 0, en_x10: 27, vi_x10: 43 },
+    RawEntry { word: "seeps", reading: "sếp", flags: 3, en_x10: 27, vi_x10: 43 },
     RawEntry { word: "sets", reading: "sét", flags: 0, en_x10: 47, vi_x10: 44 },
     RawEntry { word: "sex", reading: "sẽ", flags: 3, en_x10: 52, vi_x10: 66 },
     RawEntry { word: "sips", reading: "síp", flags: 0, en_x10: 30, vi_x10: 33 },

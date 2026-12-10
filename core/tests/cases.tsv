@@ -234,5 +234,43 @@ telex	tooi	tôi
 telex	nguoiwf	người
 telex	zz	zz
 
+# ---- P3-01 backlog: sếp, tech words, quào/quạu, Sarah (D41 to D43)
+3d	seeps	sếp		D41: sếp is both common; alone it follows its Vietnamese default
+3d	cho seeps vafo	cho sếp vào
+3d	ddi seeps	đi sếp
+3d	meeting seeps	meeting sếp		one English word: the default (Vietnamese)
+3d	please send seeps	please send seeps		two English words in a row: English
+delete	seeps \b	seeps\s		sếp can be switched to English
+4a	wifi	wifi		D42: developer or everyday tech word that Telex used to mangle
+4a	docs	docs		D42: developer or everyday tech word that Telex used to mangle
+4a	ux	ux		D42: developer or everyday tech word that Telex used to mangle
+4a	aws	aws		D42: developer or everyday tech word that Telex used to mangle
+4a	wfh	wfh		D42: developer or everyday tech word that Telex used to mangle
+4a	wip	wip		D42: developer or everyday tech word that Telex used to mangle
+4a	asap	asap		D42: developer or everyday tech word that Telex used to mangle
+4a	saas	saas		D42: developer or everyday tech word that Telex used to mangle
+4a	bots	bots		D42: developer or everyday tech word that Telex used to mangle
+4a	gifs	gifs		D42: developer or everyday tech word that Telex used to mangle
+4a	meme	meme		D42: developer or everyday tech word that Telex used to mangle
+4a	memes	memes		D42: developer or everyday tech word that Telex used to mangle
+4a	wireframe	wireframe		D42: developer or everyday tech word that Telex used to mangle
+4a	workflow	workflow		D42: developer or everyday tech word that Telex used to mangle
+4a	workflows	workflows		D42: developer or everyday tech word that Telex used to mangle
+4a	pwa	pwa		D42: developer or everyday tech word that Telex used to mangle
+4a	ddi docs	đi docs
+4a	Wifi nayf	Wifi này
+4a	lamf workflows	làm workflows
+telex	quaof	quào		D43: qu + ao
+telex	quajo	quạo
+telex	quauj	quạu		D43: qu + au
+telex	quaus	quáu
+telex	quene	quên		still works (D34)
+2	caij quaof	cại quào
+4c	Sarah	Sarah		D44: a split double (a..a) is not a Vietnamese typo, so the name is restored
+4c	Sarah vuwfa	Sarah vừa
+4c	ddi Sarah	đi Sarah
+4d	Sarah \b	Sẩh\s		Delete gives the Telex form
+4c	ddc	đc		D44: adjacent doubles are still protected
+
 # ---- known limits (SPEC section 5)
 limit	gias max	giá max	known	SPEC 5: a both-common tie word used as English after Vietnamese stays Vietnamese

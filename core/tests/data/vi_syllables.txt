@@ -10225,6 +10225,8 @@ quam
 quan
 quang
 quanh
+quao
+quau
 quay
 que
 quen
@@ -10252,6 +10254,8 @@ quàm
 quàn
 quàng
 quành
+quào
+quàu
 quày
 quá
 quác
@@ -10261,8 +10265,10 @@ quám
 quán
 quáng
 quánh
+quáo
 quáp
 quát
+quáu
 quáy
 quân
 quâng
@@ -10273,6 +10279,8 @@ quãm
 quãn
 quãng
 quãnh
+quão
+quãu
 quãy
 què
 quèn
@@ -10315,8 +10323,10 @@ quạm
 quạn
 quạng
 quạnh
+quạo
 quạp
 quạt
+quạu
 quạy
 quả
 quải
@@ -10324,6 +10334,8 @@ quảm
 quản
 quảng
 quảnh
+quảo
+quảu
 quảy
 quấn
 quấng
