@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds Happy Telex.app: the Rust core, the Swift menu bar app, the bundle
+# Builds happyTelex.app: the Rust core, the Swift menu bar app, the bundle
 # (Info.plist and icons) and its signature. This is the only build path; CI
 # runs it too (.github/workflows/build-mac.yml).
 #
@@ -18,7 +18,7 @@
 #                       finds it only if it is also in the keychain search
 #                       list). Not needed for the login keychain.
 #
-# Output: macos/build/Happy Telex.app
+# Output: macos/build/happyTelex.app
 set -eu
 
 identity="-"
@@ -85,8 +85,8 @@ swift build -c release --package-path "$mac" $swift_arch
 bin_dir="$(swift build -c release --package-path "$mac" $swift_arch --show-bin-path)"
 
 # --- 3. Bundle ------------------------------------------------------------
-app="$mac/build/Happy Telex.app"
-rm -rf "$app"
+app="$mac/build/happyTelex.app"
+rm -rf "$app" "$mac/build/Happy Telex.app" # the app was called Happy Telex.app before
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin_dir/HappyTelex" "$app/Contents/MacOS/HappyTelex"
 cp "$mac/Resources/MenuBarIcon.pdf" "$mac/Resources/AppIcon.icns" "$app/Contents/Resources/"
@@ -103,8 +103,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <plist version="1.0">
 <dict>
   <key>CFBundleIdentifier</key><string>dev.gethappy.happytelex</string>
-  <key>CFBundleName</key><string>Happy Telex</string>
-  <key>CFBundleDisplayName</key><string>Happy Telex</string>
+  <key>CFBundleName</key><string>happyTelex</string>
+  <key>CFBundleDisplayName</key><string>happyTelex</string>
   <key>CFBundleExecutable</key><string>HappyTelex</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>

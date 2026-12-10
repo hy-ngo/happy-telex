@@ -1,4 +1,4 @@
-# Installing Happy Telex on your Mac
+# Installing happyTelex on your Mac
 
 There are two ways to get the app. Both give the same app; they differ in how
 macOS treats it.
@@ -10,12 +10,12 @@ macOS treats it.
 | Accessibility permission after an update | **Must be granted again** | Kept |
 | Runs on | Apple silicon and Intel Macs | Your own Mac |
 
-Happy Telex needs macOS 12 or later.
+happyTelex needs macOS 12 or later.
 
-**Use the ABC (or US) keyboard.** Happy Telex types only when your input
+**Use the ABC (or US) keyboard.** happyTelex types only when your input
 source is ABC or US. Turn off other Vietnamese input methods, including
 Apple's own Vietnamese (Telex, Simple Telex, VNI), or switch to ABC while
-you use Happy Telex. Under any other input source Happy Telex pauses, its
+you use happyTelex. Under any other input source happyTelex pauses, its
 menu bar icon dims, and its menu says "Tạm dừng: đang dùng bộ gõ khác".
 
 Nothing you type is stored or sent anywhere. The app saves only two small
@@ -33,10 +33,10 @@ Every change merged into `main` is built automatically.
 3. Scroll to **Artifacts** at the bottom and click **Happy-Telex-…** to
    download it. You must be signed in to GitHub. Builds are kept for 30 days.
 4. GitHub wraps the file in a second zip. Open the downloaded file. Inside is
-   `Happy-Telex.app.zip`. Open that too, and you get **Happy Telex.app**.
+   `happyTelex.app.zip`. Open that too, and you get **happyTelex.app**.
    (Safari may already have opened the outer zip for you.)
-5. Quit any Happy Telex that is running (menu bar icon › Quit).
-6. Drag **Happy Telex.app** into your **Applications** folder. Replace the old
+5. Quit any happyTelex that is running (menu bar icon › Quit).
+6. Drag **happyTelex.app** into your **Applications** folder. Replace the old
    one if asked.
 
 ### Getting past the Gatekeeper warning
@@ -44,29 +44,29 @@ Every change merged into `main` is built automatically.
 This build is not signed with an Apple Developer ID yet (that comes before the
 public release), so macOS blocks it the first time.
 
-1. Double-click **Happy Telex** in Applications. macOS says it "cannot be
+1. Double-click **happyTelex** in Applications. macOS says it "cannot be
    opened" or "could not verify" the app. Click **Done** (or **OK**). Do not
    click "Move to Bin".
 2. Open **System Settings › Privacy & Security**. Scroll down to the
-   **Security** section. You will see a line about "Happy Telex" being
+   **Security** section. You will see a line about "happyTelex" being
    blocked. Click **Open Anyway** and enter your password.
-3. Double-click Happy Telex again and click **Open** in the dialog.
+3. Double-click happyTelex again and click **Open** in the dialog.
 
 You have to do this once for each new download.
 
 ### Granting Accessibility
 
-Happy Telex reads the keys you press and types Vietnamese for you. macOS only
+happyTelex reads the keys you press and types Vietnamese for you. macOS only
 allows that with the **Accessibility** permission.
 
 1. **First remove any old entry.** Open **System Settings › Privacy & Security
-   › Accessibility**. If **Happy Telex** is already in the list, select it and
+   › Accessibility**. If **happyTelex** is already in the list, select it and
    click the **−** button below the list. An old entry belongs to the old
    build; leaving it there makes the new build look allowed when it is not.
-2. Open Happy Telex. Its welcome window explains the permission. Click
+2. Open happyTelex. Its welcome window explains the permission. Click
    **Open System Settings** (Mở Cài đặt Hệ thống).
-3. In the Accessibility list, turn on **Happy Telex**. If it is not listed,
-   click **+**, choose Happy Telex from Applications, then turn it on.
+3. In the Accessibility list, turn on **happyTelex**. If it is not listed,
+   click **+**, choose happyTelex from Applications, then turn it on.
 4. The welcome window changes to say access is granted. Typing works straight
    away; no restart needed.
 
@@ -121,16 +121,16 @@ scripts/build-mac.sh --native --sign "Happy Telex Dev"
   both targets added, you can leave it out to build for both.
 - The first time, macOS asks whether **codesign** may use the key "Happy
   Telex Dev". Enter your login password and click **Always Allow**.
-- The app is put in `macos/build/Happy Telex.app`.
+- The app is put in `macos/build/happyTelex.app`.
 
-Then quit the running Happy Telex, copy the new app into **Applications**
+Then quit the running happyTelex, copy the new app into **Applications**
 (replace the old one), and open it.
 
 ### Accessibility with the signed build
 
 - **The first time** you switch to the signed build (from a CI build or an
-  older build), quit Happy Telex and remove the old permission completely with
-  this command in Terminal (it only touches Happy Telex's entry):
+  older build), quit happyTelex and remove the old permission completely with
+  this command in Terminal (it only touches happyTelex's entry):
 
   ```bash
   tccutil reset Accessibility dev.gethappy.happytelex
@@ -159,15 +159,15 @@ Telex Dev**, and delete it. Then reset the permission
 ## Troubleshooting
 
 - **Vietnamese typing does not work, or the welcome window stays on
-  "Waiting" although Happy Telex is turned on.** The permission belongs to a
-  different build than the one running. Quit Happy Telex, run
+  "Waiting" although happyTelex is turned on.** The permission belongs to a
+  different build than the one running. Quit happyTelex, run
   `tccutil reset Accessibility dev.gethappy.happytelex`, open the app and
   grant the permission again.
 - **Still "Waiting" with your own signed build.** The certificate is probably
   not trusted. Run `scripts/make-dev-cert.sh` again: it adds the missing trust
   (it asks for your password), then reset the permission as above. To check:
   `security find-identity -v -p codesigning` must list "Happy Telex Dev".
-- **No Happy Telex icon in the menu bar.** The app has no Dock icon; look for
+- **No happyTelex icon in the menu bar.** The app has no Dock icon; look for
   it in the menu bar. If the menu bar is crowded, the icon may be hidden behind
   the notch: quit some other menu bar apps.
 - **Launch at login fails.** It may fail for an app outside
