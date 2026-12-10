@@ -1,0 +1,71 @@
+# Hướng dẫn sử dụng happyTelex
+
+happyTelex là bộ gõ tiếng Việt kiểu Telex cho máy Mac. Bạn gõ tiếng Việt và tiếng Anh tự nhiên, không cần chuyển chế độ. Gõ từ tiếng Anh thì happyTelex giữ nguyên chữ tiếng Anh.
+
+```
+tooi cos meeting   →   tôi có meeting
+```
+
+## 1. Cài đặt
+
+1. Tải bản mới nhất từ GitHub của dự án: mục **Actions**, lần chạy mới nhất có dấu tích xanh, phần **Artifacts**.
+2. Giải nén và kéo **happyTelex.app** vào thư mục **Ứng dụng**.
+3. Mở lần đầu. Nếu macOS chặn, vào **Cài đặt Hệ thống › Quyền riêng tư & Bảo mật**, kéo xuống mục **Bảo mật**, bấm **Open Anyway** rồi nhập mật khẩu máy. Bước này làm một lần cho mỗi bản tải về.
+
+Dùng bàn phím ABC hoặc US. Với bộ gõ tiếng Việt khác, happyTelex tạm dừng.
+
+## 2. Cấp quyền Trợ năng
+
+happyTelex cần quyền **Trợ năng** (Accessibility) để đọc phím bạn gõ và gõ lại chữ cho bạn.
+
+1. Mở happyTelex. Cửa sổ chào mừng hiện ra. Bấm **Mở Cài Đặt Hệ Thống**.
+2. Trong **Quyền riêng tư & Bảo mật › Trợ năng**, bật **happyTelex**. Nếu không thấy tên, bấm **+** rồi chọn happyTelex trong thư mục Ứng dụng.
+3. Cửa sổ báo "Đã xong". Không cần khởi động lại.
+
+Sau mỗi lần cập nhật từ GitHub, bạn phải làm lại các bước này. Nếu gõ không được, xoá happyTelex khỏi danh sách Trợ năng (nút **−**) rồi làm lại bước 2.
+
+## 3. Cách gõ
+
+Gõ Telex như bình thường. Khi một chữ cần hai phím giống nhau, gõ cả hai phím liền nhau:
+
+- `theer` → **thể**
+- `ddi` → **đi**
+- `chaof banj` → **chào bạn**
+
+Các từ tiếng Anh như `there` và `did` luôn được giữ là tiếng Anh.
+
+## 4. Phím Delete để sửa
+
+Khi gõ xong một từ rồi bấm Space hoặc dấu câu, happyTelex chọn một cách viết. Nếu chọn sai, bấm **Delete** ngay sau từ đó. Từ sẽ đổi sang cách viết còn lại, và không chữ nào bị xoá.
+
+- **Ví dụ 1:** gõ `last`, bấm Space. Màn hình hiện **last**. Bấm Delete: thành **lát**.
+- **Ví dụ 2:** gõ `this`, bấm Space. Màn hình hiện **this**. Bấm Delete: thành **thí**.
+
+Muốn đổi lại, bấm Space rồi Delete. Với `last`: Delete ra **lát**, Delete tiếp xoá dấu cách, Space rồi Delete ra **last**.
+
+## 5. Máy học như thế nào
+
+Nếu bạn đổi cùng một từ theo cùng một hướng hai lần, happyTelex sẽ nhớ cách viết đó. Các lần sau, từ đó được viết theo cách bạn chọn.
+
+Xem danh sách trong menu **Từ đã học**. Chọn **Quên từ này** để bỏ một từ, hoặc **Xóa tất cả** để xoá hết. Danh sách chỉ lưu trên máy này.
+
+## 6. Bỏ qua một ứng dụng
+
+Trong Terminal, trình quản lý mật khẩu hay game, happyTelex không gõ tiếng Việt. Để thêm ứng dụng khác:
+
+1. Chuyển sang ứng dụng đó.
+2. Bấm biểu tượng happyTelex trên thanh menu, chọn **Ứng dụng bỏ qua › Thêm "tên ứng dụng"**.
+
+Để bỏ, chọn tên ứng dụng trong **Ứng dụng bỏ qua** rồi chọn **Bỏ khỏi danh sách**.
+
+## 7. Quyền riêng tư
+
+happyTelex không lưu và không gửi đi chữ nào bạn gõ. Trong ô nhập mật khẩu, happyTelex không can thiệp. Trên máy chỉ lưu hai danh sách nhỏ: **từ đã học** và **ứng dụng bỏ qua**.
+
+## 8. Những điều chưa hoàn hảo
+
+- Từ tiếng Anh trùng với từ tiếng Việt, như `max` hay `car`, có thể bị viết thành tiếng Việt khi nằm giữa câu tiếng Việt: `giá max` thành **giá mã**. Bấm Delete để đổi lại.
+- Ở đầu câu, hoặc sau một chữ tiếng Anh, máy có thể chọn sai. Bấm Delete để sửa.
+- Một số từ tiếng Việt ít gặp, như **bú**, **tã**, **lơ**, có thể thành tiếng Anh. Đổi cùng một từ hai lần để máy nhớ.
+- Tên riêng có thể bị đổi: `Lars` thành **Lá**. Gõ hai phím cuối giống nhau để giữ tên: `Larss` thành **Lars**. Cái giá là tên thật kết thúc bằng hai chữ giống nhau sẽ mất một chữ, ví dụ Voss thành Vos.
+- Sau Enter hoặc Tab, Delete chỉ sửa được trong một số ứng dụng như TextEdit, Notes và Safari. Trong Chrome, Slack, Zalo và VS Code, Delete thường chỉ xoá như bình thường.
