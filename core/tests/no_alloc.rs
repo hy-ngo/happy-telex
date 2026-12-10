@@ -47,7 +47,12 @@ fn typing_path_does_not_allocate() {
         }
     }
     // Delete toggles and learning: `bus` is learned on the second toggle.
-    for c in "bus \u{8}bus \u{8}bus last \u{8}\u{8}".chars() {
+    // Then repeated toggles with Space and Delete (D38), which undo and
+    // redo that learning.
+    for c in
+        "bus \u{8}bus \u{8}bus last \u{8}\u{8} \u{8}\u{8} \u{8}. bus \u{8}\u{8} \u{8}\u{8} \u{8}"
+            .chars()
+    {
         let _ = match c {
             '\u{8}' => e.feed_delete(),
             c if c.is_alphanumeric() => e.feed_key(c),
