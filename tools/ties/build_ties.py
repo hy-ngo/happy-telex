@@ -50,6 +50,10 @@ COMMON_VI = 4.5       # Vietnamese Zipf at or above this: both readings common
 DEFAULT_MARGIN = 0.75  # English default only if en exceeds vi by this much
 # Fixed by the spec (D12): default to English whatever the frequencies say.
 OVERRIDES = {"this": "english", "as": "english"}
+# Owner-reviewed words that are common in Vietnamese office chat but fall below
+# COMMON_VI in wordfreq (web text): forced to "both common" with a Vietnamese
+# default (D41). `seeps` is sếp (boss).
+FORCE_BOTH_VIETNAMESE = {"seeps"}
 
 TONES = {"̀", "́", "̃", "̉", "̣"}
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -85,6 +89,8 @@ def zipf(freq):
 
 
 def classify(word, en, vi):
+    if word in FORCE_BOTH_VIETNAMESE:
+        return "both common", "vietnamese"
     common = vi >= COMMON_VI
     if word in OVERRIDES:
         default = OVERRIDES[word]
