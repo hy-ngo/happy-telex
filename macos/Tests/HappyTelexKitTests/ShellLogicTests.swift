@@ -189,20 +189,47 @@ final class InjectionTests: XCTestCase {
 }
 
 final class FocusGuardTests: XCTestCase {
-    func testAllowsOnlyWhenTheCaretFollowsTheWord() {
-        let ok = FocusSnapshot(selectionLength: 0, textBeforeCaret: "last\t")
-        XCTAssertTrue(FocusGuard.toggleAllowed(after: ok, expected: "last\t"))
-        // Unknown app, no answer: no toggle.
-        XCTAssertFalse(FocusGuard.toggleAllowed(after: nil, expected: "last\t"))
-        XCTAssertFalse(FocusGuard.toggleAllowed(after: FocusSnapshot(selectionLength: nil, textBeforeCaret: nil), expected: "last\t"))
-        // Tab into a field: its text is selected.
-        XCTAssertFalse(FocusGuard.toggleAllowed(after: FocusSnapshot(selectionLength: 12, textBeforeCaret: nil), expected: "last\t"))
-        // Enter sent the message: the field is empty or shows other text.
-        XCTAssertFalse(FocusGuard.toggleAllowed(after: FocusSnapshot(selectionLength: 0, textBeforeCaret: nil), expected: "last\n"))
-        XCTAssertFalse(FocusGuard.toggleAllowed(after: FocusSnapshot(selectionLength: 0, textBeforeCaret: "list\n"), expected: "last\n"))
+    private let field: AnyHashable = "field-1"
+    private let other: AnyHashable = "field-2"
+
+    private func snap(_ el: AnyHashable?, _ sel: Int?, _ tail: String?) -> FocusSnapshot {
+        FocusSnapshot(element: el, selectionLength: sel, textBeforeCaret: tail)
+    }
+
+    func testTogglesWhenSameFieldAndTextMatches() {
+        // TextEdit: Tab or Enter inserted in the same document.
+        XCTAssertTrue(FocusGuard.toggleAllowed(before: field, after: snap(field, 0, "last\t"), expected: "last\t"))
+        XCTAssertTrue(FocusGuard.toggleAllowed(before: field, after: snap(field, 0, "lát\n"), expected: "lát\n"))
+    }
+
+    func testTabIntoAnotherFieldWithText() {
+        // Browser: Tab moved to field 2 and selected its text.
+        XCTAssertFalse(FocusGuard.toggleAllowed(before: field, after: snap(other, 12, nil), expected: "last\t"))
+        // Even if field 2 happened to end with the same text.
+        XCTAssertFalse(FocusGuard.toggleAllowed(before: field, after: snap(other, 0, "last\t"), expected: "last\t"))
+    }
+
+    func testEnterSentTheMessageInTheSameField() {
+        // Chat app: same field, now empty (caret at 0, no text before it).
+        XCTAssertFalse(FocusGuard.toggleAllowed(before: field, after: snap(field, 0, nil), expected: "last\n"))
+        // Or showing other text.
+        XCTAssertFalse(FocusGuard.toggleAllowed(before: field, after: snap(field, 0, "list\n"), expected: "last\n"))
+    }
+
+    func testAnyMissingAnswerMeansNoToggle() {
+        XCTAssertFalse(FocusGuard.toggleAllowed(before: nil, after: snap(field, 0, "last\t"), expected: "last\t"))
+        XCTAssertFalse(FocusGuard.toggleAllowed(before: field, after: nil, expected: "last\t"))
+        XCTAssertFalse(FocusGuard.toggleAllowed(before: field, after: snap(nil, 0, "last\t"), expected: "last\t"))
+        XCTAssertFalse(FocusGuard.toggleAllowed(before: field, after: snap(field, nil, "last\t"), expected: "last\t"))
+        XCTAssertFalse(FocusGuard.toggleAllowed(before: field, after: snap(field, 0, nil), expected: "last\t"))
+        XCTAssertFalse(FocusGuard.toggleAllowed(before: field, after: snap(field, 0, "last\t"), expected: nil))
+        XCTAssertFalse(FocusGuard.toggleAllowed(before: field, after: snap(field, 0, "last\t"), expected: ""))
+    }
+
+    func testSelectionOrDifferentNormalisationMeansNoToggle() {
+        XCTAssertFalse(FocusGuard.toggleAllowed(before: field, after: snap(field, 3, "last\t"), expected: "last\t"))
         // Same letters stored decomposed: not ours to edit.
-        XCTAssertFalse(FocusGuard.toggleAllowed(after: FocusSnapshot(selectionLength: 0, textBeforeCaret: "la\u{301}t\t"), expected: "lát\t"))
-        XCTAssertFalse(FocusGuard.toggleAllowed(after: ok, expected: nil))
+        XCTAssertFalse(FocusGuard.toggleAllowed(before: field, after: snap(field, 0, "la\u{301}t\t"), expected: "lát\t"))
     }
 }
 

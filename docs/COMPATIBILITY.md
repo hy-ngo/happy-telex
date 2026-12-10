@@ -43,13 +43,13 @@ Password fields in any app turn on macOS Secure Input, and Happy Telex then does
 
 ## Known risks to check
 
-- **Delete toggle after Enter or Tab.** The toggle deletes the word and its boundary and types
-  them again, Enter and Tab included. After Tab moves to another field, or Enter sends a
-  message, that would delete text the engine never typed, or send a stray message. The shell
-  therefore asks Accessibility, before a Delete that follows Enter or Tab, whether the caret
-  is still right after the word it typed. If the app cannot confirm it (likely in Chrome web
-  pages, Slack, Zalo, VS Code), the toggle is skipped and Delete is an ordinary delete. The
-  rule for apps that cannot confirm is waiting for the owner's decision (P2-01 pull request).
+- **Delete toggle after Enter or Tab (D36).** The toggle deletes the word and its boundary and
+  types them again, Enter and Tab included. After Tab moves to another field, or Enter sends a
+  message, that would delete text the engine never typed, or send a stray message. So before a
+  Delete that follows Enter or Tab, the shell asks Accessibility whether focus is still in the
+  same field and the text right before the cursor is the word it typed. If the app cannot
+  confirm it (likely in Chrome web pages, Slack, Zalo, VS Code), Delete is a normal delete.
+  Record in the "Enter / Tab toggle" column whether the toggle works or is off in each app.
 - **Chrome and other browsers, address bar autocomplete.** While the address bar shows a
   highlighted suggestion, the first Delete removes the suggestion, not a letter. A correction
   then leaves an extra letter (`tooi` could show `toô`). Other Vietnamese input methods work

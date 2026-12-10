@@ -34,8 +34,10 @@ final class Shell {
     /// Tab with the same key and modifiers (Shift+Return stays Shift+Return).
     private var lastBoundaryEvent: CGEvent?
     /// True right after an Enter or Tab boundary until the next event: the
-    /// next Delete must pass the focus check first (FocusGuard).
+    /// next Delete must pass the focus check first (FocusGuard, D36).
     private var deleteNeedsFocusCheck = false
+    /// The element focused when that Enter or Tab arrived.
+    private var focusAtBoundary: AnyHashable?
 
     /// Text buffer for keyboardGetUnicodeString, allocated once.
     private var charBuffer = [UniChar](repeating: 0, count: 8)
@@ -162,6 +164,7 @@ final class Shell {
         engine.reset()
         mirror.reset()
         deleteNeedsFocusCheck = false
+        focusAtBoundary = nil
     }
 
     // MARK: - Events
@@ -191,7 +194,9 @@ final class Shell {
         let keyCode = UInt16(truncatingIfNeeded: event.getIntegerValueField(.keyboardEventKeycode))
         let input = KeyMap.classify(keyCode: keyCode, modifiers: modifiers(of: event), text: typedText(of: event))
         let checkFocus = deleteNeedsFocusCheck
+        let focusBefore = focusAtBoundary
         deleteNeedsFocusCheck = false
+        focusAtBoundary = nil
 
         switch input {
         case .reset:
@@ -207,7 +212,12 @@ final class Shell {
             let action = engine.feedBoundary(s)
             mirror.applyBoundary(action, boundary: s)
             lastBoundaryEvent = event.copy()
-            deleteNeedsFocusCheck = (s == "\n" || s == "\t")
+            if s == "\n" || s == "\t" {
+                // D36: remember which field had focus before the key moves
+                // it. One Accessibility call, Enter and Tab only.
+                deleteNeedsFocusCheck = true
+                focusAtBoundary = SystemState.focusedElement().map { AnyHashable($0) }
+            }
             return perform(action, proxy: proxy, event: event)
 
         case let .boundaryThenReset(s):
@@ -221,7 +231,7 @@ final class Shell {
                 let expected = mirror.lastWordAndBoundary
                 let tail = expected.map { $0.utf16.count } ?? 0
                 let snapshot = tail > 0 ? SystemState.focusSnapshot(tailLength: tail) : nil
-                if !FocusGuard.toggleAllowed(after: snapshot, expected: expected) {
+                if !FocusGuard.toggleAllowed(before: focusBefore, after: snapshot, expected: expected) {
                     resetWord()
                 }
             }

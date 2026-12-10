@@ -26,37 +26,43 @@ enum SystemState {
         return CFEqual(type, kTISTypeKeyboardLayout) && CFBooleanGetValue(ascii)
     }
 
-    /// Asks Accessibility for the selection and the text before the caret
-    /// in the focused element. Nil fields when the app does not answer.
+    /// The focused element, or nil if Accessibility gives no answer.
+    static func focusedElement() -> AXUIElement? {
+        let system = AXUIElementCreateSystemWide()
+        var ref: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &ref) == .success,
+              let ref, CFGetTypeID(ref) == AXUIElementGetTypeID()
+        else { return nil }
+        return (ref as! AXUIElement)
+    }
+
+    /// Asks Accessibility for the focused element, its selection and the
+    /// text before the caret. Nil fields when the app does not answer.
     /// Only called for a Delete right after Enter or Tab.
     static func focusSnapshot(tailLength: Int) -> FocusSnapshot? {
-        let system = AXUIElementCreateSystemWide()
-        var focusedRef: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &focusedRef) == .success,
-              let focusedRef, CFGetTypeID(focusedRef) == AXUIElementGetTypeID()
-        else { return nil }
-        let element = focusedRef as! AXUIElement
+        guard let element = focusedElement() else { return nil }
+        let id = AnyHashable(element)
 
         var rangeRef: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &rangeRef) == .success,
               let rangeRef, CFGetTypeID(rangeRef) == AXValueGetTypeID()
-        else { return FocusSnapshot(selectionLength: nil, textBeforeCaret: nil) }
+        else { return FocusSnapshot(element: id, selectionLength: nil, textBeforeCaret: nil) }
         var range = CFRange()
         guard AXValueGetValue(rangeRef as! AXValue, .cfRange, &range) else {
-            return FocusSnapshot(selectionLength: nil, textBeforeCaret: nil)
+            return FocusSnapshot(element: id, selectionLength: nil, textBeforeCaret: nil)
         }
         guard range.length == 0, tailLength > 0, range.location >= tailLength else {
-            return FocusSnapshot(selectionLength: range.length, textBeforeCaret: nil)
+            return FocusSnapshot(element: id, selectionLength: range.length, textBeforeCaret: nil)
         }
         var tailRange = CFRange(location: range.location - tailLength, length: tailLength)
         guard let param = AXValueCreate(.cfRange, &tailRange) else {
-            return FocusSnapshot(selectionLength: range.length, textBeforeCaret: nil)
+            return FocusSnapshot(element: id, selectionLength: range.length, textBeforeCaret: nil)
         }
         var textRef: CFTypeRef?
         let rc = AXUIElementCopyParameterizedAttributeValue(
             element, kAXStringForRangeParameterizedAttribute as CFString, param, &textRef
         )
         let text = (rc == .success) ? (textRef as? String) : nil
-        return FocusSnapshot(selectionLength: range.length, textBeforeCaret: text)
+        return FocusSnapshot(element: id, selectionLength: range.length, textBeforeCaret: text)
     }
 }
