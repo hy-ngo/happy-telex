@@ -267,5 +267,11 @@ Owner decision (2026-12-10). Two items join the menu (SPEC 7):
 - A greyed-out last line, "happyTelex 0.1.0 (bản 28)": the version and build number from Info.plist (the build number is the commit count, `scripts/build-mac.sh`). A miss report (P3-01) is only useful if we know which build it came from; P4-01 also asks for the version in the menu.
 Rejected: a pause or Vietnamese/English switch (D1; Excluded apps covers per-app pausing) and a permission status line (the welcome window already appears when the permission is missing).
 
+## D49. English negative contractions before an apostrophe
+Owner report (2026-12-11): `isn't` gave "ín't", `doesn't` "doén't", `wouldn't` "ưouldn't". The apostrophe ends the word, and `isn`, `doesn`, `wasn`, `didn`, `hasn`, `needn`, `wouldn` are not dictionary words, so rule 2 or 4c kept the Telex output.
+Fix: a compiled list of the 22 first parts of English negative contractions (`ain` to `wouldn`; those that are dictionary words such as `can`, `won`, `don` are included so all behave alike). When an apostrophe ends one of them, the raw keys are restored, the word counts as English evidence, and Delete right after switches it as for any decided word. Checked over 60 common contractions: all now come out as typed. The others (`I'm`, `it's`, `you're`, `we'll`) were already right because their first part is an English word or unchanged by Telex.
+Not covered: all-caps `DOESN'T` still gives "DOÉN'T", because rule 0 makes no decision on words with two or more capitals (the same cost as `MEETING`).
+Rejected: treating the apostrophe as part of the word, which would change every boundary rule (3b's `car's`) for a problem that a short list solves.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

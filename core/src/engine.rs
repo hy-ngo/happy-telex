@@ -565,6 +565,17 @@ impl Engine {
             learnable: false,
         };
 
+        // Before an apostrophe: the first part of an English negative
+        // contraction (`isn't`, `doesn't`, `wouldn't`) is English, even though
+        // `isn` alone is not a dictionary word (D49).
+        if is_apostrophe(b) && is_contraction_stem(raw) {
+            return Decision {
+                form: Form::Raw,
+                evidence: Some(Lang::English),
+                toggle: !w.output_equals_raw(),
+                learnable: false,
+            };
+        }
         // Rule 1: Telex changed nothing. An English word counts as English
         // context, unless it is also an everyday Vietnamese word (`con`,
         // `hay`), which is no evidence for either language (D31).
@@ -726,6 +737,30 @@ const COMMON_VIETNAMESE: [&str; 53] = [
 ];
 
 fn is_common_vietnamese(raw: &[char]) -> bool {
+    in_sorted_list(raw, &COMMON_VIETNAMESE)
+}
+
+/// The part before the apostrophe of English negative contractions (`isn`
+/// in `isn't`), D49. Sorted, lowercase. Stems that are dictionary words
+/// (`can`, `won`, `don`) are listed too, so all of them behave the same.
+const CONTRACTION_STEMS: [&str; 22] = [
+    "ain", "aren", "can", "couldn", "daren", "didn", "doesn", "don", "hadn", "hasn", "haven",
+    "isn", "mightn", "mustn", "needn", "oughtn", "shan", "shouldn", "wasn", "weren", "won",
+    "wouldn",
+];
+
+fn is_contraction_stem(raw: &[char]) -> bool {
+    in_sorted_list(raw, &CONTRACTION_STEMS)
+}
+
+/// An apostrophe boundary: the typewriter one, or the curly one some apps
+/// put in its place.
+fn is_apostrophe(b: char) -> bool {
+    matches!(b, '\'' | '’')
+}
+
+/// `raw`, lowercased, is in `list` (sorted, lowercase ASCII).
+fn in_sorted_list(raw: &[char], list: &[&str]) -> bool {
     let mut buf = [0u8; MAX_WORD_LEN];
     let Some(word) = ascii_word(raw, &mut buf) else {
         return false;
@@ -735,9 +770,7 @@ fn is_common_vietnamese(raw: &[char]) -> bool {
         *d = s.to_ascii_lowercase();
     }
     let key = &lower[..word.len()];
-    COMMON_VIETNAMESE
-        .binary_search_by(|w| w.as_bytes().cmp(key))
-        .is_ok()
+    list.binary_search_by(|w| w.as_bytes().cmp(key)).is_ok()
 }
 
 fn is_english_chars(chars: &[char]) -> bool {
@@ -839,6 +872,16 @@ mod tests {
         }
         let k = |s: &str| is_common_vietnamese(&s.chars().collect::<Vec<_>>());
         assert!(k("Con") && k("HAY") && !k("a") && !k("I") && !k("need"));
+    }
+
+    #[test]
+    fn contraction_stems_are_sorted_and_lowercase() {
+        assert!(CONTRACTION_STEMS.windows(2).all(|p| p[0] < p[1]));
+        assert!(CONTRACTION_STEMS
+            .iter()
+            .all(|w| w.bytes().all(|c| c.is_ascii_lowercase())));
+        let k = |s: &str| is_contraction_stem(&s.chars().collect::<Vec<_>>());
+        assert!(k("isn") && k("Doesn") && !k("is") && !k("does"));
     }
 
     #[test]

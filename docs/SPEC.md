@@ -54,6 +54,8 @@ Evaluated when a boundary key arrives. First matching rule wins.
 
 Words skipped by rule 0 are not context for later words.
 
+**Contractions.** A word ended by an apostrophe (`'` or `’`) whose keys are the first part of an English negative contraction (`isn`, `doesn`, `wasn`, `didn`, `wouldn`, `can`, `won` and the rest of a fixed list) is restored to its keys and counts as English context: `isn't`, `doesn't`, `wouldn't` come out as typed (D49). Checked after rule 0 and before rule 1.
+
 **Rule 1. Telex changed nothing.** Output equals raw keys (`the`, `man`, `to`). Leave it.
 
 **Rule 2. Output is a valid syllable, raw keys are not an English word.** Keep Vietnamese (`trên`, `được`).
