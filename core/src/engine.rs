@@ -32,9 +32,6 @@ const _: () = assert!(MAX_WORD_KEYS * 4 <= MAX_ACTION_BYTES);
 enum Mode {
     /// The Telex output is shown; rules 1 to 4 run at the boundary.
     Telex,
-    /// Two or more capitals (rule 0): Telex output is shown, but there is no
-    /// early restore and no decision at the boundary.
-    TelexNoDecide,
     /// The raw keys are shown and nothing is decided (rule 0: text right
     /// after `. _ - / @ (`, or a word containing a digit).
     Literal,
@@ -187,7 +184,7 @@ impl Engine {
                 }
                 return Action::PassThrough;
             }
-            Mode::Telex | Mode::TelexNoDecide => {}
+            Mode::Telex => {}
         }
 
         let old = self.word.output();
@@ -202,9 +199,6 @@ impl Engine {
             self.mode = Mode::Literal;
             let w = self.word;
             return self.show(old.as_chars(), w.raw(), c);
-        }
-        if self.mode == Mode::Telex && capitals(self.word.raw()) >= 2 {
-            self.mode = Mode::TelexNoDecide;
         }
         let new = self.word.output();
         if self.mode == Mode::Telex && self.must_restore_early(new.as_chars()) {
@@ -270,7 +264,7 @@ impl Engine {
                     }
                     toggle = Some((Form::Raw, false));
                 }
-                Mode::TelexNoDecide | Mode::Literal | Mode::Untracked => {}
+                Mode::Literal | Mode::Untracked => {}
             }
         }
         // Offered after every boundary, Enter and Tab included (SPEC
@@ -344,7 +338,7 @@ impl Engine {
                 Action::PassThrough
             }
             Mode::Restored => self.delete_restored(),
-            Mode::Telex | Mode::TelexNoDecide => self.delete_telex(),
+            Mode::Telex => self.delete_telex(),
         }
     }
 
@@ -450,7 +444,6 @@ impl Engine {
         let out = w.output();
         let back_to_telex = !w.is_empty()
             && !raw.iter().any(|c| c.is_numeric())
-            && capitals(w.raw()) < 2
             && !w.is_escaped()
             && (can_extend_to_syllable(out.as_chars()) || is_vietnamese_fragment(out.as_chars()));
         if !back_to_telex {
@@ -565,6 +558,16 @@ impl Engine {
             learnable: false,
         };
 
+        // An acronym typed in capitals whose Telex output is a rare
+        // Vietnamese word (`USA` would give ÚA, `POS` PÓ): English (D50).
+        if is_acronym(raw) {
+            return Decision {
+                form: Form::Raw,
+                evidence: Some(Lang::English),
+                toggle: !w.output_equals_raw(),
+                learnable: false,
+            };
+        }
         // Before an apostrophe: the first part of an English negative
         // contraction (`isn't`, `doesn't`, `wouldn't`) is English, even though
         // `isn` alone is not a dictionary word (D49).
@@ -706,10 +709,6 @@ fn word_from(raw: &[char], len: usize, skip: Option<usize>) -> Word {
     w
 }
 
-fn capitals(raw: &[char]) -> usize {
-    raw.iter().filter(|c| c.is_uppercase()).count()
-}
-
 /// Writes `chars` into `buf` if they are all ASCII letters and fit.
 fn ascii_word<'a>(chars: &[char], buf: &'a mut [u8; MAX_WORD_LEN]) -> Option<&'a str> {
     if chars.is_empty() || chars.len() > MAX_WORD_LEN {
@@ -748,6 +747,21 @@ const CONTRACTION_STEMS: [&str; 22] = [
     "isn", "mightn", "mustn", "needn", "oughtn", "shan", "shouldn", "wasn", "weren", "won",
     "wouldn",
 ];
+
+/// Acronyms typed in capitals (two or more letters, all capitals) that
+/// Telex turns into a valid syllable whose Vietnamese reading is rare in
+/// capitals, D50. Acronyms that are common Vietnamese words in capitals
+/// (`COS` CÓ, `LAS` LÁ, `NOS` NÓ, `MAS` MÁ, `BOS` BÓ) are left out on purpose.
+/// Sorted, lowercase.
+pub const ACRONYMS: [&str; 21] = [
+    "ar", "awb", "ddp", "eos", "eow", "er", "gaap", "ias", "ifrs", "oos", "os", "pos", "posix",
+    "pow", "roas", "ros", "sas", "sos", "sow", "sox", "usa",
+];
+
+/// `raw` is all capitals and in [`ACRONYMS`].
+pub fn is_acronym(raw: &[char]) -> bool {
+    raw.len() >= 2 && raw.iter().all(|c| c.is_ascii_uppercase()) && in_sorted_list(raw, &ACRONYMS)
+}
 
 fn is_contraction_stem(raw: &[char]) -> bool {
     in_sorted_list(raw, &CONTRACTION_STEMS)
@@ -872,6 +886,13 @@ mod tests {
         }
         let k = |s: &str| is_common_vietnamese(&s.chars().collect::<Vec<_>>());
         assert!(k("Con") && k("HAY") && !k("a") && !k("I") && !k("need"));
+    }
+
+    #[test]
+    fn acronyms_are_sorted_and_only_match_capitals() {
+        assert!(ACRONYMS.windows(2).all(|p| p[0] < p[1]));
+        let k = |s: &str| is_acronym(&s.chars().collect::<Vec<_>>());
+        assert!(k("USA") && k("POS") && !k("usa") && !k("Usa") && !k("COS") && !k("U"));
     }
 
     #[test]
