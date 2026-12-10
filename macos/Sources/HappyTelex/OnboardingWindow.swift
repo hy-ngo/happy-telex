@@ -55,7 +55,7 @@ final class OnboardingWindowController: NSWindowController {
         icon.image = NSApp.applicationIconImage
         icon.imageScaling = .scaleProportionallyUpOrDown
 
-        let title = NSTextField(labelWithString: "Gõ tiếng Anh với Telex")
+        let title = NSTextField(labelWithString: "Gõ tiếng Việt và tiếng Anh cùng Telex")
         title.font = .boldSystemFont(ofSize: 17)
 
         let body = NSTextField(wrappingLabelWithString: """
