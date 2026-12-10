@@ -7,8 +7,8 @@ public struct FocusSnapshot: Equatable {
     public var element: AnyHashable?
     /// Length of the selection in UTF-16 units, if known.
     public var selectionLength: Int?
-    /// The text right before the caret (as many UTF-16 units as asked), if
-    /// the app answers.
+    /// The text right before the caret (as many UTF-16 units as asked, or
+    /// all of it when there is less), if the app answers.
     public var textBeforeCaret: String?
 
     public init(element: AnyHashable?, selectionLength: Int?, textBeforeCaret: String?) {
@@ -48,6 +48,35 @@ public enum FocusGuard {
         guard let tail = after.textBeforeCaret else { return false }
         // Compare as Unicode scalars: the engine typed NFC, and an app that
         // stored it differently is not one we can safely edit.
-        return Array(tail.unicodeScalars) == Array(expected.unicodeScalars)
+        return tail.unicodeScalars.elementsEqual(expected.unicodeScalars)
+    }
+
+    /// The Delete toggle after any other boundary, and its repeat after
+    /// Space (D40, owner decision 2026-12-10: "check, and toggle when unsure").
+    ///
+    /// macOS autocorrect (TextEdit, Notes, Safari) can change a word right
+    /// after Happy Telex typed it: `bus` restored at the Space became "bú".
+    /// The toggle then deleted what it believed was on screen and took a
+    /// letter it did not type. So before a toggle the shell asks
+    /// Accessibility for the text before the caret:
+    /// - the app answers and the text is exactly the word and boundary the
+    ///   shell typed: toggle;
+    /// - the app answers with other text, or something is selected: no
+    ///   toggle, Delete is an ordinary delete;
+    /// - the app gives no answer (many Chromium and Electron fields), or the
+    ///   shell lost track of the word: toggle, as before D40.
+    ///
+    /// - Parameters:
+    ///   - snapshot: what Accessibility says when Delete arrives, nil if
+    ///     the app answered nothing.
+    ///   - expected: `WordMirror.lastWordAndBoundary`.
+    public static func toggleAllowedAfterBoundary(snapshot: FocusSnapshot?, expected: String?) -> Bool {
+        guard let expected, !expected.isEmpty, let snapshot else { return true }
+        if let selection = snapshot.selectionLength, selection != 0 { return false }
+        // No text, or an empty one (some fields report the caret at 0 with
+        // no text at all): no answer. Deleting in an empty field cannot
+        // take anything the shell did not type.
+        guard let tail = snapshot.textBeforeCaret, !tail.isEmpty else { return true }
+        return tail.unicodeScalars.elementsEqual(expected.unicodeScalars)
     }
 }

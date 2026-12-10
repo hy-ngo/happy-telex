@@ -245,11 +245,20 @@ final class Shell {
             return result
 
         case .delete:
+            let expected = mirror.lastWordAndBoundary
             if checkFocus {
-                let expected = mirror.lastWordAndBoundary
+                // D36: after Enter or Tab, toggle only when sure.
                 let tail = expected.map { $0.utf16.count } ?? 0
                 let snapshot = tail > 0 ? SystemState.focusSnapshot(tailLength: tail) : nil
                 if !FocusGuard.toggleAllowed(before: focusBefore, after: snapshot, expected: expected) {
+                    resetWord()
+                }
+            } else if let expected {
+                // D40: right after any other boundary or a toggle, check the
+                // text before the caret (macOS autocorrect may have changed
+                // it); no answer means toggle as before.
+                let snapshot = SystemState.focusSnapshot(tailLength: expected.utf16.count)
+                if !FocusGuard.toggleAllowedAfterBoundary(snapshot: snapshot, expected: expected) {
                     resetWord()
                 }
             }

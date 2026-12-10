@@ -16,6 +16,10 @@ Status: design complete, build in progress. See the open issues.
 - If the app picks the wrong one, press Delete (Backspace) once right after the word and it switches. Do it twice for the same word and the app remembers your choice.
 - Nothing you type is stored or sent anywhere. The only saved data is your list of learned words.
 
+## Hướng dẫn tiếng Việt
+
+happyTelex là bộ gõ tiếng Việt kiểu Telex cho máy Mac. Gõ tiếng Việt và tiếng Anh tự nhiên, không cần chuyển chế độ. Cách cài đặt, cấp quyền Trợ năng, dùng phím Delete để sửa, và các giới hạn hiện tại được viết trong [docs/HUONG-DAN.md](docs/HUONG-DAN.md).
+
 ## Documents
 
 - [docs/SPEC.md](docs/SPEC.md): the full behaviour, rules, safety requirements, architecture and test gates.

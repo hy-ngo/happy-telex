@@ -52,7 +52,9 @@ enum SystemState {
 
     /// Asks Accessibility for the focused element, its selection and the
     /// text before the caret. Nil fields when the app does not answer.
-    /// Only called for a Delete right after Enter or Tab.
+    /// Only called for a Delete right after a boundary or a toggle (D36,
+    /// D40). When fewer than `tailLength` units are before the caret, the
+    /// text is all of them, so it cannot match what the shell typed.
     static func focusSnapshot(tailLength: Int) -> FocusSnapshot? {
         guard let element = focusedElement() else { return nil }
         let id = AnyHashable(element)
@@ -65,10 +67,14 @@ enum SystemState {
         guard AXValueGetValue(rangeRef as! AXValue, .cfRange, &range) else {
             return FocusSnapshot(element: id, selectionLength: nil, textBeforeCaret: nil)
         }
-        guard range.length == 0, tailLength > 0, range.location >= tailLength else {
+        guard range.length == 0, tailLength > 0, range.location >= 0 else {
             return FocusSnapshot(element: id, selectionLength: range.length, textBeforeCaret: nil)
         }
-        var tailRange = CFRange(location: range.location - tailLength, length: tailLength)
+        if range.location == 0 {
+            return FocusSnapshot(element: id, selectionLength: 0, textBeforeCaret: "")
+        }
+        let length = min(tailLength, range.location)
+        var tailRange = CFRange(location: range.location - length, length: length)
         guard let param = AXValueCreate(.cfRange, &tailRange) else {
             return FocusSnapshot(element: id, selectionLength: range.length, textBeforeCaret: nil)
         }

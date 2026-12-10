@@ -22,9 +22,27 @@ private struct Screen {
     var string: String { String(String.UnicodeScalarView(text)) }
 }
 
+/// The text before the caret as Accessibility would report it, `tailLength`
+/// UTF-16 units (or all of it when there is less).
+private func snapshot(of screen: Screen, tailLength: Int) -> FocusSnapshot {
+    let units = Array(screen.string.utf16)
+    let tail = String(decoding: units.suffix(tailLength), as: UTF16.self)
+    return FocusSnapshot(element: "field", selectionLength: 0, textBeforeCaret: tail)
+}
+
 /// Feeds a line of keys like the event tap would. `⌫` is the Delete key.
-private func type(_ keys: String, engine: CoreEngine, screen: inout Screen, mirror: inout WordMirror) {
+/// With `guarded`, a Delete right after a boundary first runs the D40 check
+/// against the fake screen, as `Shell` does.
+private func type(_ keys: String, engine: CoreEngine, screen: inout Screen, mirror: inout WordMirror,
+                  guarded: Bool = false) {
     for ch in keys {
+        if guarded, ch == "⌫", let expected = mirror.lastWordAndBoundary {
+            let snap = snapshot(of: screen, tailLength: expected.utf16.count)
+            if !FocusGuard.toggleAllowedAfterBoundary(snapshot: snap, expected: expected) {
+                engine.reset()
+                mirror.reset()
+            }
+        }
         let input: KeyInput
         if ch == "⌫" {
             input = .delete
@@ -235,7 +253,136 @@ final class FocusGuardTests: XCTestCase {
     }
 }
 
+/// D40, issue #44: macOS autocorrect changed a word after Happy Telex typed
+/// it; the toggle must not delete what it did not type.
+final class AutocorrectGuardTests: XCTestCase {
+    /// macOS autocorrect replacing the last word before the boundary.
+    private func autocorrect(_ screen: inout Screen, from: String, to: String) {
+        let s = screen.string
+        XCTAssertTrue(s.hasSuffix(from + " "), "screen is \(s)")
+        screen.text = Array((String(s.dropLast(from.count + 1)) + to + " ").unicodeScalars)
+    }
+
+    func testTheBugWithoutTheCheck() {
+        // What issue #44 saw: "đi bú " became "đi ú ".
+        let e = CoreEngine()!
+        var screen = Screen(), m = WordMirror()
+        type("ddi bus ", engine: e, screen: &screen, mirror: &m)
+        XCTAssertEqual(screen.string, "đi bus ")
+        autocorrect(&screen, from: "bus", to: "bú")
+        type("⌫", engine: e, screen: &screen, mirror: &m)
+        XCTAssertEqual(screen.string, "đi ú ")
+    }
+
+    func testChangedWordMakesDeleteOrdinary() {
+        let e = CoreEngine()!
+        var screen = Screen(), m = WordMirror()
+        type("ddi bus ", engine: e, screen: &screen, mirror: &m, guarded: true)
+        autocorrect(&screen, from: "bus", to: "bú")
+        type("⌫", engine: e, screen: &screen, mirror: &m, guarded: true)
+        XCTAssertEqual(screen.string, "đi bú")
+        // The word was forgotten: a second Delete is ordinary too.
+        type("⌫", engine: e, screen: &screen, mirror: &m, guarded: true)
+        XCTAssertEqual(screen.string, "đi b")
+    }
+
+    func testChangedWordAtTheStartOfTheField() {
+        // Fewer characters before the caret than Happy Telex typed.
+        let e = CoreEngine()!
+        var screen = Screen(), m = WordMirror()
+        type("bus ", engine: e, screen: &screen, mirror: &m, guarded: true)
+        autocorrect(&screen, from: "bus", to: "bú")
+        type("⌫", engine: e, screen: &screen, mirror: &m, guarded: true)
+        XCTAssertEqual(screen.string, "bú")
+    }
+
+    func testWordTypedAfterDeletingOtherTextIsChecked() {
+        // A Delete before the word (removing older text) must not stop the
+        // check for the word typed after it.
+        let e = CoreEngine()!
+        var screen = Screen(text: Array("abc ".unicodeScalars)), m = WordMirror()
+        type("⌫⌫⌫⌫ddi bus ", engine: e, screen: &screen, mirror: &m, guarded: true)
+        XCTAssertEqual(m.lastWordAndBoundary, "bus ")
+        autocorrect(&screen, from: "bus", to: "bú")
+        type("⌫", engine: e, screen: &screen, mirror: &m, guarded: true)
+        XCTAssertEqual(screen.string, "đi bú")
+    }
+
+    func testUnchangedWordStillToggles() {
+        let e = CoreEngine()!
+        var screen = Screen(), m = WordMirror()
+        type("ddi bus ⌫", engine: e, screen: &screen, mirror: &m, guarded: true)
+        XCTAssertEqual(screen.string, "đi bú ")
+    }
+
+    func testRepeatAfterTheCheck() {
+        // D38 repeat, each Delete checked: last ⌫ lát ⌫ lát Space ⌫ last.
+        let e = CoreEngine()!
+        var screen = Screen(), m = WordMirror()
+        type("last ⌫", engine: e, screen: &screen, mirror: &m, guarded: true)
+        XCTAssertEqual(screen.string, "lát ")
+        XCTAssertEqual(m.lastWordAndBoundary, "lát ")
+        type("⌫", engine: e, screen: &screen, mirror: &m, guarded: true)
+        XCTAssertEqual(screen.string, "lát")
+        type(" ", engine: e, screen: &screen, mirror: &m, guarded: true)
+        XCTAssertEqual(m.lastWordAndBoundary, "lát ")
+        type("⌫", engine: e, screen: &screen, mirror: &m, guarded: true)
+        XCTAssertEqual(screen.string, "last ")
+        type("⌫ ⌫", engine: e, screen: &screen, mirror: &m, guarded: true)
+        XCTAssertEqual(screen.string, "lát ")
+    }
+
+    func testAutocorrectUndoingTheToggleStopsTheRepeat() {
+        // The toggle typed "bus " and autocorrect turned it back into "bú ".
+        let e = CoreEngine()!
+        var screen = Screen(), m = WordMirror()
+        type("ddi bus ⌫⌫ ⌫", engine: e, screen: &screen, mirror: &m, guarded: true)
+        XCTAssertEqual(screen.string, "đi bus ")
+        autocorrect(&screen, from: "bus", to: "bú")
+        type("⌫", engine: e, screen: &screen, mirror: &m, guarded: true)
+        XCTAssertEqual(screen.string, "đi bú")
+        type(" ⌫", engine: e, screen: &screen, mirror: &m, guarded: true)
+        XCTAssertEqual(screen.string, "đi bú")
+    }
+
+    func testDecision() {
+        func snap(_ sel: Int?, _ text: String?) -> FocusSnapshot {
+            FocusSnapshot(element: "f", selectionLength: sel, textBeforeCaret: text)
+        }
+        let g = FocusGuard.toggleAllowedAfterBoundary
+        XCTAssertTrue(g(snap(0, "bus "), "bus "))
+        XCTAssertFalse(g(snap(0, "bú "), "bus "))
+        XCTAssertFalse(g(snap(0, " bú "), "bus "))
+        XCTAssertFalse(g(snap(2, "bus "), "bus "))
+        // Decomposed accents are not what the engine typed.
+        XCTAssertFalse(g(snap(0, "bu\u{301} "), "bú "))
+        // No answer, or the shell lost track: toggle as before D40.
+        XCTAssertTrue(g(nil, "bus "))
+        XCTAssertTrue(g(snap(nil, nil), "bus "))
+        XCTAssertTrue(g(snap(0, nil), "bus "))
+        XCTAssertTrue(g(snap(0, ""), "bus "))
+        XCTAssertTrue(g(snap(0, "bus "), nil))
+    }
+}
+
 final class WordMirrorTests: XCTestCase {
+    func testMirrorMatchesTheScreenAfterEveryKey() {
+        // Whenever the mirror vouches for a word, it is what is on screen.
+        let lines = ["last ⌫⌫ ⌫⌫ ⌫", "tooi cos meeting ⌫", "last. ⌫⌫ ⌫", "car, ⌫x ⌫",
+                     "ass ⌫⌫⌫x ", "max\t⌫⌫\t", "dd ⌫⌫a ⌫", "last  ⌫", "⌫⌫last ⌫", "ab⌫⌫⌫cd ⌫"]
+        for line in lines {
+            let e = CoreEngine()!
+            var screen = Screen(), m = WordMirror()
+            for ch in line {
+                type(String(ch), engine: e, screen: &screen, mirror: &m)
+                if let w = m.lastWordAndBoundary {
+                    XCTAssertTrue(screen.string.hasSuffix(w), "\(line): mirror \(w), screen \(screen.string)")
+                }
+            }
+        }
+    }
+
+
     func testTracksTheWordAsShown() {
         let e = CoreEngine()!
         var screen = Screen()
