@@ -68,6 +68,17 @@ else
 fi
 
 # --- 2. Swift app ---------------------------------------------------------
+# The native build (swift build without --arch) does not know that HappyTelex
+# depends on libhappy_telex_core.a (the library is found through -L, not
+# declared as an input), so after a change to core/ alone it keeps the old,
+# already linked HappyTelex and the app ships the old engine. The universal
+# build (two --arch) tracks the library and relinks by itself; the files are
+# deleted there too so both paths behave the same. Deleting every linked
+# HappyTelex in the release build folders forces a relink; Swift sources are
+# not recompiled, so this costs only the link (under a second).
+if [ -d "$mac/.build" ]; then
+    find "$mac/.build" -type f -name HappyTelex -path '*/[Rr]elease/*' -delete
+fi
 # shellcheck disable=SC2086 # swift_arch is a list of flags
 swift build -c release --package-path "$mac" $swift_arch
 # shellcheck disable=SC2086
