@@ -46,6 +46,8 @@ interface TextEditor {
 class TypingSession(
     private val engine: Engine,
     private val editor: TextEditor,
+    /** Milliseconds from any fixed start; a parameter so tests can move time. */
+    private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
     private val onLearnedChanged: (List<LearnedWord>) -> Unit = {},
 ) {
     private val mirror = WordMirror()
@@ -58,24 +60,28 @@ class TypingSession(
     private var deleteAfterEnter = false
 
     // Where this keyboard believes the selection is (UTF-16 offsets), -1 if
-    // unknown, and the cursor positions its own edits will report back.
+    // unknown, and the cursor positions its own edits will report back, each
+    // with the time of the edit. Android reports within milliseconds, so a
+    // position still unreported after EXPECTED_TTL_MS is dropped: a later tap
+    // that lands on it is a tap, not a late report of this keyboard's edit.
     private var selStart = -1
     private var selEnd = -1
     private val expected = ArrayDeque<Int>()
+    private val expectedAt = ArrayDeque<Long>()
     private var adoptNext = false
 
     /** A field got focus (SPEC 6 rule 1: a focus change forgets the word). */
     fun startInput(selectionStart: Int, selectionEnd: Int, passive: Boolean) {
         resetWord()
         this.passive = passive
-        expected.clear()
+        clearExpected()
         adoptNext = false
         setSelection(selectionStart, selectionEnd)
     }
 
     fun finishInput() {
         resetWord()
-        expected.clear()
+        clearExpected()
         adoptNext = false
     }
 
@@ -93,20 +99,21 @@ class TypingSession(
      */
     fun onSelectionChanged(newStart: Int, newEnd: Int) {
         if (newStart == newEnd) {
+            dropStaleExpected()
             val i = expected.indexOf(newEnd)
             if (i >= 0) {
-                repeat(i + 1) { expected.removeFirst() }
+                repeat(i + 1) { expected.removeFirst(); expectedAt.removeFirst() }
                 return
             }
             if (adoptNext) {
                 adoptNext = false
-                expected.clear()
+                clearExpected()
                 setSelection(newStart, newEnd)
                 return
             }
         }
         resetWord()
-        expected.clear()
+        clearExpected()
         adoptNext = false
         setSelection(newStart, newEnd)
     }
@@ -242,7 +249,21 @@ class TypingSession(
         selEnd = pos
         if (changed) {
             expected.addLast(pos)
-            while (expected.size > MAX_EXPECTED) expected.removeFirst()
+            expectedAt.addLast(clock())
+            while (expected.size > MAX_EXPECTED) { expected.removeFirst(); expectedAt.removeFirst() }
+        }
+    }
+
+    private fun clearExpected() {
+        expected.clear()
+        expectedAt.clear()
+    }
+
+    private fun dropStaleExpected() {
+        val now = clock()
+        while (expectedAt.isNotEmpty() && now - expectedAt.first() > EXPECTED_TTL_MS) {
+            expected.removeFirst()
+            expectedAt.removeFirst()
         }
     }
 
@@ -254,6 +275,7 @@ class TypingSession(
 
     companion object {
         private const val MAX_EXPECTED = 32
+        private const val EXPECTED_TTL_MS = 1000L
 
         /**
          * Letters and digits go to the engine as keys, everything else as a

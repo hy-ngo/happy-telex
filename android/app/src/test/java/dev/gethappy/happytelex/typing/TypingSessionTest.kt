@@ -21,13 +21,15 @@ class TypingSessionTest {
     private lateinit var editor: FakeEditor
     private lateinit var saved: MutableList<List<LearnedWord>>
     private lateinit var session: TypingSession
+    private var now = 0L
 
     @Before
     fun setUp() {
         engine = FakeEngine()
         editor = FakeEditor()
         saved = ArrayList()
-        session = TypingSession(engine, editor) { saved.add(it) }
+        now = 0L
+        session = TypingSession(engine, editor, clock = { now }) { saved.add(it) }
         session.startInput(0, 0, passive = false)
         engine.resets = 0
     }
@@ -77,12 +79,26 @@ class TypingSessionTest {
     fun aTapElsewhereForgetsTheWord() {
         type("abc")
         session.onSelectionChanged(1, 1)
+        session.onSelectionChanged(2, 2)
+        session.onSelectionChanged(3, 3)
+        assertEquals(0, engine.resets)
+        session.onSelectionChanged(1, 1)
         assertEquals(1, engine.resets)
         // Typing goes on from the new place without a reset.
         editor.selStart = 1
         editor.selEnd = 1
         type("x")
         session.onSelectionChanged(2, 2)
+        assertEquals(1, engine.resets)
+    }
+
+    @Test
+    fun aTapOnAnUnreportedOldPositionStillForgetsTheWord() {
+        // The field never reported the edits; later the user taps where the
+        // first letter ended. That is a tap, not a late report.
+        type("abc")
+        now += 5_000
+        session.onSelectionChanged(1, 1)
         assertEquals(1, engine.resets)
     }
 

@@ -38,7 +38,7 @@ class HappyTelexIme : InputMethodService(), KeyboardListener {
         engine.loadLearned(store.load())
         store.prefs.registerOnSharedPreferenceChangeListener(learnedListener)
         val editor = InputConnectionEditor({ currentInputConnection }, { currentInputEditorInfo })
-        session = TypingSession(engine, editor) { store.save(it) }
+        session = TypingSession(engine, editor, onLearnedChanged = { store.save(it) })
     }
 
     override fun onDestroy() {
