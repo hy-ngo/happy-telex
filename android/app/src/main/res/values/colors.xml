@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="keyboard_background">#D3D6DC</color>
+    <color name="key">#FFFFFF</color>
+    <color name="key_special">#ABB0BA</color>
+    <color name="key_pressed">#8E949E</color>
+    <color name="key_active">#1673C4</color>
+    <color name="key_text">#1B1B1F</color>
+    <color name="brand">#1673C4</color>
+</resources>

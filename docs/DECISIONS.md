@@ -297,5 +297,14 @@ Owner report (2026-12-11): in Chrome's address bar, `hoom nay meeting car ngayf`
 Remaining risk: if Chrome's Accessibility answer lags behind fast typing, the shell could miss a suggestion (the old behaviour) or, much less likely, send the extra Delete when the suggestion has just gone and remove one real letter. The owner tried the fix in Chrome's address bar (2026-12-11) and typing was right; the other browsers on the list have not been tried.
 Rejected: always sending an extra key before corrections in browsers (deletes a letter whenever there is no suggestion); excluding browsers (loses Vietnamese typing in every web page).
 
+## D53. Android: a keyboard app with its own keys, first version kept small
+Owner request (2026-12-11): an .apk of happyTelex for Android.
+- **A keyboard app.** Android has no global key tap like macOS: only the active keyboard (an InputMethodService) sees keys and changes text. So the Android shell is a keyboard with its own on-screen keys, and the user turns it on in Android's settings.
+- **Same engine.** The Rust crate builds for Android with no change. A small C file calls the existing C interface from Kotlin (JNI). No new Rust dependency and no generated bindings (uniffi), so the C interface stays the one contract for every shell.
+- **Same logic as the Mac shell where it applies.** The word mirror and the toggle check (D36, D40) are ported from the Swift shell. Buffer safety uses Android's cursor reports: any move the keyboard did not cause forgets the word (SPEC 6 rule 1).
+- **No on/off key.** D1 and D51 keep a mode switch out of typing. On Android the keyboard switcher (globe key, or a long press on space) already gives a way to type without Telex.
+- **First version only** (SPEC section 7 lists the scope). Tested by JVM tests of the typing logic, by the engine's rule cases and corpus run through the real engine and a real text field on an emulator, and by a test that taps the on-screen keys. Built as a debug .apk in GitHub Actions; not yet tried on a phone.
+Rejected for now: a toggle key on the keyboard (D1, D51), a Play Store release and a release signing key (owner's decision), Kotlin bindings generated with uniffi (a second interface to keep in step).
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

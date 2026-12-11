@@ -1,0 +1,86 @@
+package dev.gethappy.happytelex
+
+import android.content.Intent
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * End to end on an emulator: turn the happyTelex keyboard on, open the
+ * app's try-it field, tap the on-screen keys and read the field.
+ */
+@RunWith(AndroidJUnit4::class)
+class KeyboardUiTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private val device = UiDevice.getInstance(instrumentation)
+    private val imeId = "${context.packageName}/.ime.HappyTelexIme"
+
+    @Before
+    fun turnKeyboardOn() {
+        device.executeShellCommand("ime enable $imeId")
+        device.executeShellCommand("ime set $imeId")
+    }
+
+    @After
+    fun restoreKeyboard() {
+        device.executeShellCommand("ime reset")
+    }
+
+    @Test
+    fun tappingKeysTypesVietnameseAndEnglish() {
+        openTryField()
+        tap("tooi cos meeting ")
+        assertEquals("tôi có meeting ", field().text)
+    }
+
+    @Test
+    fun deleteRightAfterTheSpaceSwitchesTheWord() {
+        openTryField()
+        tap("last ")
+        assertEquals("last ", field().text)
+        key(context.getString(R.string.key_delete)).click()
+        device.waitForIdle()
+        assertEquals("lát ", field().text)
+    }
+
+    private fun openTryField(): UiObject2 {
+        context.startActivity(
+            Intent(context, SettingsActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+        )
+        val field = device.wait(Until.findObject(By.res(context.packageName, "try_field")), TIMEOUT_MS)
+        assertNotNull("the try-it field did not appear", field)
+        field.click()
+        assertNotNull("the happyTelex keyboard did not appear", device.wait(Until.findObject(By.desc("q")), TIMEOUT_MS))
+        return field
+    }
+
+    private fun field(): UiObject2 = device.findObject(By.res(context.packageName, "try_field"))
+
+    private fun key(description: String): UiObject2 {
+        val k = device.wait(Until.findObject(By.desc(description)), TIMEOUT_MS)
+        assertNotNull("no key \"$description\"", k)
+        return k
+    }
+
+    private fun tap(text: String) {
+        for (c in text) {
+            key(if (c == ' ') context.getString(R.string.key_space) else c.toString()).click()
+            device.waitForIdle()
+        }
+    }
+
+    companion object {
+        private const val TIMEOUT_MS = 10_000L
+    }
+}

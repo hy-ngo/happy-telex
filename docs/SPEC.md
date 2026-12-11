@@ -124,11 +124,20 @@ platform shell: macOS (v1)
     CGEventTap, Accessibility permission, menu bar item
 platform shell: Windows (v2)
     low-level keyboard hook, SendInput, tray icon
+platform shell: Android (first version, D53)
+    keyboard app (InputMethodService) with its own on-screen keys
 ```
 
 - **Core engine:** Rust (crate `core/`) with a small C interface, so the same engine and the same tests serve both platforms. It is a pure state machine: no allocation, file access or system calls on the typing path.
 - **macOS shell:** Swift. Requests Accessibility permission on first launch. Menu bar item (Happy mark as a single-colour template image) with only: an on/off switch (D51), Excluded apps, Learned words, Launch at login, User guide (opens the Vietnamese guide on GitHub), Quit, and a greyed-out version line at the bottom (D47).
 - **Windows shell:** separate thin layer, built after the Mac version is stable.
+- **Android shell:** Kotlin, in `android/`. Android lets only a keyboard app change what is typed, so Happy Telex is a keyboard that the user turns on in Android's settings and picks like any other (D53). The engine is the same Rust crate, built for arm64-v8a, armeabi-v7a and x86_64 and called through a small C file over the existing C interface (JNI). Scope of the first version, and nothing more:
+  - A QWERTY letter layout with Shift (tap once, tap twice for caps lock), a numbers and symbols layout, comma, dot, space, Delete (hold to repeat) and Enter (labelled with the field's action: Gửi, Tìm, Đi, Tiếp, Xong).
+  - Telex and all the rules of section 4 through the engine; Delete right after a word switches it, and learned words are kept as on the Mac.
+  - The globe key (when Android offers it) or a long press on space opens Android's keyboard switcher. There is no on/off key: D1 and D51 keep a switch out of typing, so the way to type without Telex is to switch keyboard.
+  - A settings screen: the two steps to turn the keyboard on and pick it, a field to try it, the number of learned words with a button to clear them, and the version.
+  - Not in the first version: other layouts, a numbers row, long-press accents, suggestions, emoji, voice, themes, sounds, a Play Store release.
+- **Android and section 6.** Rule 1: the word is forgotten whenever the cursor or selection moves in a way the keyboard did not cause (a tap, the app changing the text), when the field changes and when the keyboard closes. Rule 2: a correction and the key that triggered it are sent as one batch, correction first. Rule 3: no processing in password, number, phone and date fields; the app asks for no permissions (no internet) and stores only the learned words, with Android backup turned off. Rule 7: before a Delete toggle, the keyboard reads the text before the cursor; after Enter it must match, after other boundaries a field that does not answer gets the toggle. Rules 4, 5 and 6 do not apply: the user picks the keyboard per field, and the keyboard is its own layout with no tap to lose.
 
 ## 8. Testing (built before the platform shell)
 
@@ -149,12 +158,14 @@ The engine ships with a command-line test runner. Release gates:
 | 3 | Daily use by the author; tune the tie table from real misses |
 | 4 | Signed and notarized Mac release |
 | 5 | Windows shell on the same engine |
+| 6 | Android keyboard on the same engine, first version (D53) |
 
 ## 10. Distribution
 
 - Direct download from GitHub Releases (a .dmg), the same way Vikey is installed. Not the Mac App Store: a global event tap cannot run in a sandboxed app.
 - Author's own use (phase 3): built locally and signed with a self-created certificate, so the Accessibility permission survives rebuilds. No Apple account needed.
 - Public release (phase 4): signed with an Apple Developer ID and notarized, so it opens without Gatekeeper warnings and keeps its Accessibility permission across updates.
+- Android (phase 6): for now a debug .apk built by GitHub Actions on every change and installed by hand (docs/ANDROID.md). It is signed with the build machine's throwaway debug key, so each new build may need the old one removed first. A release key and a Play Store listing are decisions for later.
 
 ## 11. Reference
 

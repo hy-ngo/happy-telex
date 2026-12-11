@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every piece of text in the Android app. Vietnamese, like the Mac app (docs/UI-WORDING.md). -->
+<resources>
+    <string name="app_name">happyTelex</string>
+    <string name="ime_name">happyTelex</string>
+    <string name="subtype_vi">Tiếng Việt (Telex)</string>
+
+    <string name="intro">Bộ gõ tiếng Việt kiểu Telex. Gõ tiếng Việt và tiếng Anh tự nhiên, không cần chuyển chế độ: khi một từ là tiếng Anh, happyTelex trả lại cách viết tiếng Anh.</string>
+    <string name="status_off">Bàn phím happyTelex chưa được bật.</string>
+    <string name="status_enabled">Đã bật. Bấm nút 2 để chọn happyTelex làm bàn phím.</string>
+    <string name="status_ready">✓ happyTelex đang là bàn phím của bạn.</string>
+    <string name="enable_button">1. Bật bàn phím happyTelex</string>
+    <string name="pick_button">2. Chọn happyTelex làm bàn phím</string>
+    <string name="try_hint">Gõ thử ở đây, ví dụ: tooi cos meeting</string>
+
+    <string name="learned_title">Từ đã học</string>
+    <string name="learned_empty">Chưa có từ nào. Bấm Xóa ngay sau dấu cách để đổi cách viết từ vừa gõ. Đổi cùng một từ như vậy hai lần, từ đó sẽ được ghi nhớ.</string>
+    <string name="learned_count">Đã ghi nhớ %1$d từ.</string>
+    <string name="clear_button">Xóa tất cả</string>
+    <string name="clear_title">Xóa tất cả từ đã học?</string>
+    <string name="clear_message">Trả về mặc định. Tác vụ này không thể hoàn lại.</string>
+    <string name="clear_confirm">Xóa tất cả</string>
+    <string name="clear_cancel">Hủy</string>
+
+    <string name="privacy">Không chữ nào bạn gõ được lưu lại hay gửi đi. happyTelex không có quyền truy cập mạng và chỉ lưu trên máy này danh sách từ đã học. Android có thể cảnh báo rằng bàn phím có thể thu thập những gì bạn gõ: đó là cảnh báo chung cho mọi bàn phím không phải của hệ thống.</string>
+    <string name="version_line">happyTelex %1$s</string>
+
+    <string name="space_label">happyTelex</string>
+    <string name="space_label_passive">Không gõ Telex ở ô này</string>
+    <string name="enter_send">Gửi</string>
+    <string name="enter_search">Tìm</string>
+    <string name="enter_go">Đi</string>
+    <string name="enter_next">Tiếp</string>
+    <string name="enter_done">Xong</string>
+    <string name="enter_previous">Lùi</string>
+
+    <!-- Read aloud by screen readers. -->
+    <string name="key_shift">Shift</string>
+    <string name="key_delete">Xóa</string>
+    <string name="key_space">Dấu cách</string>
+    <string name="key_enter">Xuống dòng</string>
+    <string name="key_symbols">Số và ký hiệu</string>
+    <string name="key_letters">Chữ cái</string>
+    <string name="key_next_keyboard">Bàn phím khác</string>
+</resources>
