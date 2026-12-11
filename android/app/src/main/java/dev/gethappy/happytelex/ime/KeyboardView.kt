@@ -2,6 +2,7 @@ package dev.gethappy.happytelex.ime
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.ColorStateList
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -10,6 +11,7 @@ import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import dev.gethappy.happytelex.R
@@ -101,8 +103,21 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     }
 
     private fun shiftKey(): View {
-        val label = if (shift == Shift.LOCKED) "⇪" else "⇧"
-        val v = key(label, context.getString(R.string.key_shift), 1.5f, special = true) {
+        // Drawn icons, not the ⇧ character, which looks different on every
+        // phone: outline when off, filled when on, filled with a bar for caps lock.
+        val icon = when (shift) {
+            Shift.OFF -> R.drawable.ic_shift_off
+            Shift.ONCE -> R.drawable.ic_shift_on
+            Shift.LOCKED -> R.drawable.ic_shift_locked
+        }
+        val description = context.getString(
+            when (shift) {
+                Shift.OFF -> R.string.key_shift
+                Shift.ONCE -> R.string.key_shift_on
+                Shift.LOCKED -> R.string.key_shift_locked
+            },
+        )
+        val v = iconKey(icon, description, 1.5f) {
             val now = SystemClock.uptimeMillis()
             shift = when {
                 shift == Shift.ONCE && now - lastShiftTap < DOUBLE_TAP_MS -> Shift.LOCKED
@@ -112,7 +127,6 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
             lastShiftTap = now
             rebuild()
         }
-        if (shift != Shift.OFF) v.isActivated = true
         return v
     }
 
@@ -176,6 +190,15 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         it.layoutParams = LayoutParams(0, LayoutParams.MATCH_PARENT, weight)
     }
 
+    private fun iconKey(icon: Int, description: String, weight: Float, onPress: () -> Unit): ImageView {
+        val v = ImageView(context)
+        v.setImageResource(icon)
+        v.imageTintList = ColorStateList.valueOf(context.getColor(R.color.key_text))
+        v.scaleType = ImageView.ScaleType.CENTER
+        style(v, description, weight, special = true, onPress)
+        return v
+    }
+
     private fun key(
         label: String,
         description: String,
@@ -186,11 +209,16 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     ): TextView {
         val v = TextView(context)
         v.text = label
-        v.contentDescription = description
         v.gravity = Gravity.CENTER
         v.isSingleLine = true
         v.setTextColor(context.getColor(R.color.key_text))
         v.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (small) 14f else 20f)
+        style(v, description, weight, special, onPress)
+        return v
+    }
+
+    private fun style(v: View, description: String, weight: Float, special: Boolean, onPress: () -> Unit) {
+        v.contentDescription = description
         v.setBackgroundResource(if (special) R.drawable.key_special else R.drawable.key)
         v.isClickable = true
         v.setOnClickListener {
@@ -201,7 +229,6 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         val m = dp(3)
         lp.setMargins(m, m, m, m)
         v.layoutParams = lp
-        return v
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()

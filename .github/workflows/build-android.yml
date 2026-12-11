@@ -86,7 +86,11 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           working-directory: android
-          script: ./gradlew --no-daemon connectedDebugAndroidTest
+          script: |
+            adb shell rm -f /sdcard/Download/happytelex-*.png
+            ./gradlew --no-daemon connectedDebugAndroidTest || { mkdir -p app/build/reports/androidTests/screenshots; adb pull /sdcard/Download/. app/build/reports/androidTests/screenshots/; exit 1; }
+            mkdir -p app/build/reports/androidTests/screenshots
+            adb pull /sdcard/Download/. app/build/reports/androidTests/screenshots/
 
       - name: Keep the test report
         if: always()

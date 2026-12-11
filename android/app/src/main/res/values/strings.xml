@@ -36,6 +36,8 @@
 
     <!-- Read aloud by screen readers. -->
     <string name="key_shift">Shift</string>
+    <string name="key_shift_on">Shift, đang bật cho chữ tiếp theo</string>
+    <string name="key_shift_locked">Shift, đang khóa chữ hoa</string>
     <string name="key_delete">Xóa</string>
     <string name="key_space">Dấu cách</string>
     <string name="key_enter">Xuống dòng</string>

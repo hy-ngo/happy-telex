@@ -53,6 +53,32 @@ class KeyboardUiTest {
         assertEquals("lát ", field().text)
     }
 
+    @Test
+    fun shiftCapitalizesOneLetterAndDoubleTapLocksCapitals() {
+        openTryField()
+        screenshot("shift-off")
+        key(context.getString(R.string.key_shift)).click()
+        assertNotNull("Shift does not show as on", key(context.getString(R.string.key_shift_on)))
+        screenshot("shift-on")
+        tap("hi ")
+        assertEquals("Hi ", field().text)
+
+        // Two quick taps lock capitals.
+        val shift = key(context.getString(R.string.key_shift)).visibleCenter
+        device.click(shift.x, shift.y)
+        device.click(shift.x, shift.y)
+        assertNotNull("Shift does not show as locked", key(context.getString(R.string.key_shift_locked)))
+        screenshot("shift-locked")
+        tap("ok")
+        assertEquals("Hi OK", field().text)
+    }
+
+    /** Saved on the emulator for the CI run to keep, so the keys can be seen. */
+    private fun screenshot(name: String) {
+        device.waitForIdle()
+        device.executeShellCommand("screencap -p /sdcard/Download/happytelex-$name.png")
+    }
+
     private fun openTryField(): UiObject2 {
         context.startActivity(
             Intent(context, SettingsActivity::class.java)
