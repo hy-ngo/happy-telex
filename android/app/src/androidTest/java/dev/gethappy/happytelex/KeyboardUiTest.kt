@@ -92,8 +92,8 @@ class KeyboardUiTest {
         // The system's list shows the names of the keyboards that are on,
         // ours among them. The launcher may show the app's name too: skip it.
         val shown = waitFor { listShown() }
-        assertTrue("the keyboard list did not open: ${windowSummary()}", shown)
         screenshot("keyboard-list")
+        assertTrue("the keyboard list did not open: ${windowSummary()}", shown)
         device.pressBack()
         assertTrue("the keyboard list stayed open", waitFor { !listShown() })
     }
@@ -118,7 +118,6 @@ class KeyboardUiTest {
     /** What is on screen, for the failure message. */
     private fun windowSummary(): String =
         device.findObjects(By.textContains("")).take(20).joinToString { "${it.applicationPackage}:${it.text}" }
-    }
 
     /** Saved on the emulator for the CI run to keep, so the keys can be seen. */
     private fun screenshot(name: String) {
