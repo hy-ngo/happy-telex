@@ -317,5 +317,10 @@ Owner request (2026-12-11), after trying the first build on a Samsung phone.
 - **Back to the letters after a symbol and space.** On the symbols page, a symbol (or digit) then space returns to the letters, as on Gboard and Samsung's keyboard. Space alone on the symbols page does not switch. Number, phone and date fields open on the symbols page and stay there.
 - **Smaller launcher icon.** The H takes about 44 of the icon's 108 dp, down from 60, so it sits in white like other app icons.
 
+## D55. Android: quieter key click, and a settings screen that says each thing once
+Owner report (2026-12-11), after trying the D54 build.
+- **Key click too loud, keys slow.** The click used Android's default volume, which was loud on a Samsung phone; it now plays at 0.1 of it (about a fifth). Each key also asked Android whether the phone was on silent, a call to another process on every tap; the keyboard now reads it once and listens for changes. The letter is sent before the click is played.
+- **Settings screen.** The old screen repeated itself (the title and the intro, a "✓ in use" line above the two setup buttons, "Đổi bàn phím" in a title, a paragraph and a button). Now: a one-line tagline; one setup card showing only the next step (1/2 turn on, 2/2 pick), gone once happyTelex is the keyboard in use; then cards for trying it, coming back from another keyboard, and the learned words (count in the title, the Clear button only when there is something to clear). Android's warning about keyboards is explained only in step 1, where the user sees it. Buttons are rounded and not in capitals.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

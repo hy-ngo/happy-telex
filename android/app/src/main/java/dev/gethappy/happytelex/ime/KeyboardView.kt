@@ -1,9 +1,13 @@
 package dev.gethappy.happytelex.ime
 
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.ColorStateList
 import android.media.AudioManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -48,6 +52,16 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     private var enterIcon = R.drawable.ic_enter
     private var enterDescription = context.getString(R.string.key_enter)
     private val audio = context.getSystemService(AudioManager::class.java)
+
+    /**
+     * Read once and then kept up to date by the system's broadcast: asking
+     * AudioManager on every key is a call to another process, and it made
+     * typing feel slow (owner report, D55).
+     */
+    private var soundOn = false
+    private val ringerReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context?, i: Intent?) = readRinger()
+    }
     private var spaceLabel = context.getString(R.string.space_label)
     private val handler = Handler(Looper.getMainLooper())
 
@@ -165,8 +179,8 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     view.isPressed = true
-                    feedback(view, AudioManager.FX_KEYPRESS_DELETE)
                     listener.onDelete()
+                    feedback(view, AudioManager.FX_KEYPRESS_DELETE)
                     handler.postDelayed(repeat, REPEAT_DELAY_MS)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
@@ -267,8 +281,9 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         v.setBackgroundResource(background)
         v.isClickable = true
         v.setOnClickListener {
-            feedback(it, sound)
+            // The letter first, then the click: nothing waits on the sound.
             onPress()
+            feedback(it, sound)
         }
         // Gaps as on Google's keyboard: narrow between keys in a row, wider
         // between rows.
@@ -278,19 +293,34 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     }
 
     /**
-     * A short vibration and the phone's own key click. The click is the
-     * system sound, so it sounds like other keyboards; it is silent when the
-     * phone is on silent or vibrate, and follows the system volume.
+     * A short vibration and the phone's own key click, played quietly. It is
+     * silent when the phone is on silent or vibrate, and follows the system
+     * volume.
      */
     private fun feedback(v: View, sound: Int) {
         v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-        val a = audio ?: return
-        if (a.ringerMode == AudioManager.RINGER_MODE_NORMAL) a.playSoundEffect(sound, -1f)
+        if (soundOn) audio?.playSoundEffect(sound, CLICK_VOLUME)
+    }
+
+    private fun readRinger() {
+        soundOn = audio?.ringerMode == AudioManager.RINGER_MODE_NORMAL
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        readRinger()
+        val filter = IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION)
+        if (Build.VERSION.SDK_INT >= 33) {
+            context.registerReceiver(ringerReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            context.registerReceiver(ringerReceiver, filter)
+        }
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
 
     override fun onDetachedFromWindow() {
+        context.unregisterReceiver(ringerReceiver)
         handler.removeCallbacksAndMessages(null)
         super.onDetachedFromWindow()
     }
@@ -300,5 +330,12 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         private const val DOUBLE_TAP_MS = 400L
         private const val REPEAT_DELAY_MS = 400L
         private const val REPEAT_INTERVAL_MS = 50L
+
+        /**
+         * Volume of the key click, 0 to 1 on top of the system volume. -1
+         * (Android's default) was much too loud on a Samsung phone; 0.1 is
+         * about a fifth of that.
+         */
+        private const val CLICK_VOLUME = 0.1f
     }
 }

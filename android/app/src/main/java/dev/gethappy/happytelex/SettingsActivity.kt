@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
+import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
@@ -17,13 +18,18 @@ import dev.gethappy.happytelex.ime.HappyTelexIme
 import dev.gethappy.happytelex.switcher.KeyboardTileService
 
 /**
- * The app's only screen: how to turn the keyboard on, a field to try it,
- * and the learned words. Opened from the launcher and from the system's
- * keyboard settings.
+ * The app's only screen: the next setup step (hidden once happyTelex is in
+ * use), a field to try it, the way back from other keyboards, and the
+ * learned words. Opened from the launcher and from the system's keyboard
+ * settings.
  */
 class SettingsActivity : Activity() {
     private lateinit var store: LearnedStore
-    private lateinit var status: TextView
+    private lateinit var setupCard: View
+    private lateinit var setupStep: TextView
+    private lateinit var setupNote: TextView
+    private lateinit var setupButton: Button
+    private lateinit var ready: View
     private lateinit var learned: TextView
     private lateinit var clear: Button
 
@@ -31,16 +37,13 @@ class SettingsActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
         store = LearnedStore(this)
-        status = findViewById(R.id.status)
-        learned = findViewById(R.id.learned_count)
+        setupCard = findViewById(R.id.setup_card)
+        setupStep = findViewById(R.id.setup_step)
+        setupNote = findViewById(R.id.setup_note)
+        setupButton = findViewById(R.id.setup_button)
+        ready = findViewById(R.id.ready)
+        learned = findViewById(R.id.learned_title)
         clear = findViewById(R.id.clear_learned)
-
-        findViewById<Button>(R.id.enable_button).setOnClickListener {
-            startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
-        }
-        findViewById<Button>(R.id.pick_button).setOnClickListener {
-            getSystemService(InputMethodManager::class.java)?.showInputMethodPicker()
-        }
         findViewById<Button>(R.id.add_tile_button).setOnClickListener { addTile() }
         clear.setOnClickListener { confirmClear() }
         findViewById<TextView>(R.id.version).text = getString(R.string.version_line, appVersion())
@@ -63,16 +66,22 @@ class SettingsActivity : Activity() {
         val enabled = imm?.enabledInputMethodList?.any { it.component == id } == true
         val current = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
         val selected = current != null && ComponentName.unflattenFromString(current) == id
-        status.setText(
-            when {
-                selected -> R.string.status_ready
-                enabled -> R.string.status_enabled
-                else -> R.string.status_off
-            },
-        )
+        setupCard.visibility = if (selected) View.GONE else View.VISIBLE
+        ready.visibility = if (selected) View.VISIBLE else View.GONE
+        if (!enabled) {
+            setupStep.setText(R.string.step_enable)
+            setupNote.setText(R.string.step_enable_note)
+            setupButton.setText(R.string.enable_button)
+            setupButton.setOnClickListener { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }
+        } else if (!selected) {
+            setupStep.setText(R.string.step_pick)
+            setupNote.setText(R.string.step_pick_note)
+            setupButton.setText(R.string.pick_button)
+            setupButton.setOnClickListener { imm?.showInputMethodPicker() }
+        }
         val n = store.count()
-        learned.text = if (n == 0) getString(R.string.learned_empty) else getString(R.string.learned_count, n)
-        clear.isEnabled = n > 0
+        learned.text = getString(R.string.learned_title, n)
+        clear.visibility = if (n > 0) View.VISIBLE else View.GONE
     }
 
     /** Android 13 and later can add the tile with one tap; older phones need the steps. */

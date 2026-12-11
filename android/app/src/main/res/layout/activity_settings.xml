@@ -1,115 +1,137 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The app's one screen (D55): each thing said once. Setup shows only the
+     next step and disappears once happyTelex is the keyboard in use. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/screen"
     android:fitsSystemWindows="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:paddingStart="16dp"
+        android:paddingTop="32dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="24dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
             android:text="@string/app_name"
+            android:textColor="@color/text"
             android:textSize="28sp"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/intro"
-            android:textSize="16sp" />
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="4dp"
+            android:text="@string/tagline"
+            android:textColor="@color/text_secondary"
+            android:textSize="15sp" />
+
+        <!-- Shown until happyTelex is the keyboard in use. -->
+        <LinearLayout
+            android:id="@+id/setup_card"
+            style="@style/Card">
+
+            <TextView
+                android:id="@+id/setup_step"
+                style="@style/CardTitle" />
+
+            <TextView
+                android:id="@+id/setup_note"
+                style="@style/CardBody" />
+
+            <Button
+                android:id="@+id/setup_button"
+                style="@style/FilledButton" />
+        </LinearLayout>
 
         <TextView
-            android:id="@+id/status"
+            android:id="@+id/ready"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <Button
-            android:id="@+id/enable_button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/enable_button" />
-
-        <Button
-            android:id="@+id/pick_button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/pick_button" />
-
-        <EditText
-            android:id="@+id/try_field"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
             android:layout_marginTop="16dp"
-            android:hint="@string/try_hint"
-            android:importantForAutofill="no"
-            android:inputType="textMultiLine"
-            android:minLines="2" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/switch_back_title"
-            android:textSize="16sp"
+            android:text="@string/status_ready"
+            android:textColor="@color/ok"
+            android:textSize="15sp"
             android:textStyle="bold" />
 
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                style="@style/CardTitle"
+                android:text="@string/try_title" />
+
+            <EditText
+                android:id="@+id/try_field"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:hint="@string/try_hint"
+                android:importantForAutofill="no"
+                android:inputType="textMultiLine"
+                android:minLines="2"
+                android:textColor="@color/text"
+                android:textColorHint="@color/text_secondary"
+                android:textSize="17sp" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                style="@style/CardTitle"
+                android:text="@string/switch_title" />
+
+            <TextView
+                style="@style/CardBody"
+                android:text="@string/switch_body" />
+
+            <Button
+                android:id="@+id/add_tile_button"
+                style="@style/TonalButton"
+                android:text="@string/add_tile_button" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                android:id="@+id/learned_title"
+                style="@style/CardTitle" />
+
+            <TextView
+                style="@style/CardBody"
+                android:text="@string/learned_how" />
+
+            <Button
+                android:id="@+id/clear_learned"
+                style="@style/TonalButton"
+                android:text="@string/clear_button" />
+        </LinearLayout>
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/switch_back_body"
-            android:textSize="15sp" />
-
-        <Button
-            android:id="@+id/add_tile_button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/add_tile_button" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
             android:layout_marginTop="24dp"
-            android:text="@string/learned_title"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/learned_count"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textSize="15sp" />
-
-        <Button
-            android:id="@+id/clear_learned"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/clear_button" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginEnd="8dp"
             android:text="@string/privacy"
-            android:textSize="14sp" />
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
 
         <TextView
             android:id="@+id/version"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:alpha="0.6"
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/text_secondary"
             android:textSize="13sp" />
     </LinearLayout>
 </ScrollView>

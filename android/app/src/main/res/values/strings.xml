@@ -5,30 +5,36 @@
     <string name="ime_name">happyTelex</string>
     <string name="subtype_vi">Tiếng Việt (Telex)</string>
 
-    <string name="intro">Bộ gõ tiếng Việt kiểu Telex. Gõ tiếng Việt và tiếng Anh tự nhiên, không cần chuyển chế độ: khi một từ là tiếng Anh, happyTelex trả lại cách viết tiếng Anh.</string>
-    <string name="status_off">Bàn phím happyTelex chưa được bật.</string>
-    <string name="status_enabled">Đã bật. Bấm nút 2 để chọn happyTelex làm bàn phím.</string>
-    <string name="status_ready">✓ happyTelex đang là bàn phím của bạn.</string>
-    <string name="enable_button">1. Bật bàn phím happyTelex</string>
-    <string name="pick_button">2. Chọn happyTelex làm bàn phím</string>
-    <string name="try_hint">Gõ thử ở đây, ví dụ: tooi cos meeting</string>
+    <string name="tagline">Gõ tiếng Việt và tiếng Anh tự nhiên, không cần chuyển chế độ.</string>
 
-    <string name="switch_back_title">Quay lại happyTelex từ bàn phím khác</string>
-    <string name="switch_back_body">Trên bàn phím happyTelex, chạm phím quả địa cầu để đổi bàn phím. Bàn phím khác (như của Samsung) có thể không có phím đổi: khi đó vuốt xuống từ đầu màn hình và chạm ô "Đổi bàn phím" trong Cài đặt nhanh, rồi chọn happyTelex.</string>
-    <string name="add_tile_button">3. Thêm ô "Đổi bàn phím" vào Cài đặt nhanh</string>
+    <!-- Setup: one step at a time; hidden once happyTelex is in use. -->
+    <string name="step_enable">Bước 1/2: Bật bàn phím</string>
+    <string name="step_enable_note">Android sẽ cảnh báo rằng bàn phím có thể thu thập chữ bạn gõ. Đó là cảnh báo chung cho mọi bàn phím không phải của hệ thống.</string>
+    <string name="enable_button">Bật happyTelex</string>
+    <string name="step_pick">Bước 2/2: Chọn làm bàn phím</string>
+    <string name="step_pick_note">Chọn happyTelex trong danh sách bàn phím.</string>
+    <string name="pick_button">Chọn happyTelex</string>
+    <string name="status_ready">✓ Đang dùng happyTelex</string>
+
+    <string name="try_title">Gõ thử</string>
+    <string name="try_hint">tooi cos meeting → tôi có meeting</string>
+
+    <string name="switch_title">Quay lại từ bàn phím khác</string>
+    <string name="switch_body">Bàn phím không có phím quả địa cầu (như của Samsung): vuốt xuống từ đầu màn hình, chạm ô "Đổi bàn phím" rồi chọn happyTelex.</string>
+    <string name="add_tile_button">Thêm ô vào Cài đặt nhanh</string>
     <string name="add_tile_manual">Vuốt xuống hai lần từ đầu màn hình, chạm biểu tượng bút chì (Sửa) và kéo ô "Đổi bàn phím" vào.</string>
-    <string name="add_tile_done">Đã thêm ô "Đổi bàn phím" vào Cài đặt nhanh.</string>
+    <string name="add_tile_done">Đã thêm ô "Đổi bàn phím".</string>
     <string name="tile_label">Đổi bàn phím</string>
-    <string name="learned_title">Từ đã học</string>
-    <string name="learned_empty">Chưa có từ nào. Bấm Xóa ngay sau dấu cách để đổi cách viết từ vừa gõ. Đổi cùng một từ như vậy hai lần, từ đó sẽ được ghi nhớ.</string>
-    <string name="learned_count">Đã ghi nhớ %1$d từ.</string>
+
+    <string name="learned_title">Từ đã học: %1$d</string>
+    <string name="learned_how">Bấm Xóa ngay sau dấu cách để đổi cách viết từ vừa gõ. Đổi cùng một từ hai lần thì từ đó được ghi nhớ.</string>
     <string name="clear_button">Xóa tất cả</string>
     <string name="clear_title">Xóa tất cả từ đã học?</string>
-    <string name="clear_message">Trả về mặc định. Tác vụ này không thể hoàn lại.</string>
+    <string name="clear_message">Tác vụ này không thể hoàn lại.</string>
     <string name="clear_confirm">Xóa tất cả</string>
     <string name="clear_cancel">Hủy</string>
 
-    <string name="privacy">Không chữ nào bạn gõ được lưu lại hay gửi đi. happyTelex không có quyền truy cập mạng và chỉ lưu trên máy này danh sách từ đã học. Android có thể cảnh báo rằng bàn phím có thể thu thập những gì bạn gõ: đó là cảnh báo chung cho mọi bàn phím không phải của hệ thống.</string>
+    <string name="privacy">Không chữ nào bạn gõ được lưu lại hay gửi đi. happyTelex không truy cập mạng; chỉ danh sách từ đã học được lưu trên máy này.</string>
     <string name="version_line">happyTelex %1$s</string>
 
     <string name="space_label">happyTelex</string>
