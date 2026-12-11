@@ -31,5 +31,25 @@
                 android:name="android.view.im"
                 android:resource="@xml/method" />
         </service>
+
+        <!-- Opens the keyboard list for the Quick Settings tile. Invisible. -->
+        <activity
+            android:name=".switcher.KeyboardPickerActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- Quick Settings tile "Đổi bàn phím": a way back from any keyboard. -->
+        <service
+            android:name=".switcher.KeyboardTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_keyboard"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

@@ -7,9 +7,11 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import dev.gethappy.happytelex.switcher.KeyboardPickerActivity
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,6 +73,29 @@ class KeyboardUiTest {
         screenshot("shift-locked")
         tap("ok")
         assertEquals("Hi OK", field().text)
+    }
+
+    @Test
+    fun theNumberRowTypesDigitsAndTheGlobeKeyIsThere() {
+        openTryField()
+        tap("a1 2")
+        assertEquals("a1 2", field().text)
+        assertNotNull("no globe key", key(context.getString(R.string.key_next_keyboard)))
+    }
+
+    @Test
+    fun theQuickSettingsTileScreenOpensTheKeyboardList() {
+        context.startActivity(
+            Intent(context, KeyboardPickerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        // The list belongs to the system ("android"), not to this app.
+        assertTrue("the keyboard list did not open", device.wait(Until.hasObject(By.pkg("android")), TIMEOUT_MS))
+        screenshot("keyboard-list")
+        device.pressBack()
+        assertTrue(
+            "the invisible screen stayed open",
+            device.wait(Until.gone(By.pkg("android")), TIMEOUT_MS),
+        )
     }
 
     /** Saved on the emulator for the CI run to keep, so the keys can be seen. */

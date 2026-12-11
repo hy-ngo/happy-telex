@@ -2,14 +2,19 @@ package dev.gethappy.happytelex
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Intent
+import android.graphics.drawable.Icon
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 import dev.gethappy.happytelex.ime.HappyTelexIme
+import dev.gethappy.happytelex.switcher.KeyboardTileService
 
 /**
  * The app's only screen: how to turn the keyboard on, a field to try it,
@@ -36,6 +41,7 @@ class SettingsActivity : Activity() {
         findViewById<Button>(R.id.pick_button).setOnClickListener {
             getSystemService(InputMethodManager::class.java)?.showInputMethodPicker()
         }
+        findViewById<Button>(R.id.add_tile_button).setOnClickListener { addTile() }
         clear.setOnClickListener { confirmClear() }
         findViewById<TextView>(R.id.version).text = getString(R.string.version_line, appVersion())
     }
@@ -68,6 +74,33 @@ class SettingsActivity : Activity() {
         learned.text = if (n == 0) getString(R.string.learned_empty) else getString(R.string.learned_count, n)
         clear.isEnabled = n > 0
     }
+
+    /** Android 13 and later can add the tile with one tap; older phones need the steps. */
+    private fun addTile() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            val bar = getSystemService(StatusBarManager::class.java)
+            if (bar != null) {
+                bar.requestAddTileService(
+                    ComponentName(this, KeyboardTileService::class.java),
+                    getString(R.string.tile_label),
+                    Icon.createWithResource(this, R.drawable.ic_tile_keyboard),
+                    mainExecutor,
+                ) { result ->
+                    when (result) {
+                        StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED,
+                        StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED,
+                        -> toast(R.string.add_tile_done)
+                        StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> Unit
+                        else -> toast(R.string.add_tile_manual)
+                    }
+                }
+                return
+            }
+        }
+        toast(R.string.add_tile_manual)
+    }
+
+    private fun toast(text: Int) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
 
     private fun confirmClear() {
         AlertDialog.Builder(this)

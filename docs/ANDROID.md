@@ -32,13 +32,20 @@ Mỗi bản build mới có thể dùng một khóa thử khác. Nếu Android b
 
 - Gõ Telex như bình thường: `tooi cos meeting ` thành "tôi có meeting ".
 - Nhấn **Xóa** một lần ngay sau một từ để đổi giữa tiếng Việt và tiếng Anh (`last ` rồi Xóa thành "lát "). Đổi hai lần cho cùng một từ thì bàn phím nhớ lựa chọn của bạn.
-- Muốn gõ không có Telex: đổi sang bàn phím khác bằng phím quả địa cầu, hoặc nhấn giữ phím cách.
+- Muốn gõ không có Telex: đổi sang bàn phím khác bằng phím quả địa cầu, hoặc nhấn giữ phím cách (hay nhấn giữ phím quả địa cầu) để chọn trong danh sách.
 - Ô mật khẩu, ô số, ô số điện thoại và ô ngày: bàn phím không đổi chữ, phím cách ghi "Không gõ Telex ở ô này".
 - Xóa danh sách từ đã học trong ứng dụng happyTelex.
 
+## Quay lại happyTelex từ bàn phím khác
+
+Bàn phím khác, như bàn phím Samsung, có thể không có phím đổi bàn phím. Có hai cách quay lại:
+
+1. **Ô "Đổi bàn phím" trong Cài đặt nhanh.** Mở ứng dụng happyTelex, nhấn **3. Thêm ô "Đổi bàn phím" vào Cài đặt nhanh** (Android 13 trở lên thêm được ngay; máy cũ hơn thì vuốt xuống hai lần từ đầu màn hình, chạm biểu tượng bút chì và kéo ô vào). Sau đó, ở bất cứ đâu: vuốt xuống, chạm **Đổi bàn phím**, chọn **happyTelex**.
+2. **Nút bàn phím trên thanh điều hướng (máy Samsung, không cần ứng dụng).** Vào **Cài đặt › Quản lý chung › Danh sách bàn phím và mặc định**, bật **Nút bàn phím trên thanh điều hướng** (máy để tiếng Anh: **Settings › General management › Keyboard list and default › Keyboard button on navigation bar**). Khi đang gõ, một nút nhỏ hiện ở góc dưới màn hình để chọn bàn phím. Tên và vị trí mục này có thể khác một chút tùy phiên bản One UI.
+
 ## Giới hạn của bản thử
 
-- Chỉ có bàn phím QWERTY và một trang số, ký hiệu. Chưa có gợi ý từ, emoji, nhấn giữ để ra dấu, giọng nói hay giao diện riêng.
+- Chỉ có bàn phím QWERTY (có hàng số ở trên) và một trang ký hiệu. Chưa có gợi ý từ, emoji, nhấn giữ để ra dấu, giọng nói hay giao diện riêng.
 - Chưa thử trên điện thoại thật, chỉ thử trên máy ảo Android trong lúc build.
 
 ## Build từ mã nguồn (cho người phát triển)

@@ -13,6 +13,12 @@
     <string name="pick_button">2. Chọn happyTelex làm bàn phím</string>
     <string name="try_hint">Gõ thử ở đây, ví dụ: tooi cos meeting</string>
 
+    <string name="switch_back_title">Quay lại happyTelex từ bàn phím khác</string>
+    <string name="switch_back_body">Trên bàn phím happyTelex, chạm phím quả địa cầu để đổi bàn phím. Bàn phím khác (như của Samsung) có thể không có phím đổi: khi đó vuốt xuống từ đầu màn hình và chạm ô "Đổi bàn phím" trong Cài đặt nhanh, rồi chọn happyTelex.</string>
+    <string name="add_tile_button">3. Thêm ô "Đổi bàn phím" vào Cài đặt nhanh</string>
+    <string name="add_tile_manual">Vuốt xuống hai lần từ đầu màn hình, chạm biểu tượng bút chì (Sửa) và kéo ô "Đổi bàn phím" vào.</string>
+    <string name="add_tile_done">Đã thêm ô "Đổi bàn phím" vào Cài đặt nhanh.</string>
+    <string name="tile_label">Đổi bàn phím</string>
     <string name="learned_title">Từ đã học</string>
     <string name="learned_empty">Chưa có từ nào. Bấm Xóa ngay sau dấu cách để đổi cách viết từ vừa gõ. Đổi cùng một từ như vậy hai lần, từ đó sẽ được ghi nhớ.</string>
     <string name="learned_count">Đã ghi nhớ %1$d từ.</string>

@@ -37,7 +37,6 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     private var symbols = false
     private var shift = Shift.OFF
     private var lastShiftTap = 0L
-    private var showGlobe = false
     private var enterLabel = "⏎"
     private var spaceLabel = context.getString(R.string.space_label)
     private val handler = Handler(Looper.getMainLooper())
@@ -51,20 +50,22 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     }
 
     /** Called when a field gets focus. */
-    fun configure(startWithSymbols: Boolean, enterLabel: String, showGlobe: Boolean, passive: Boolean) {
+    fun configure(startWithSymbols: Boolean, enterLabel: String, passive: Boolean) {
         symbols = startWithSymbols
         shift = Shift.OFF
         this.enterLabel = enterLabel
-        this.showGlobe = showGlobe
         spaceLabel = context.getString(if (passive) R.string.space_label_passive else R.string.space_label)
         rebuild()
     }
 
     private fun rebuild() {
         removeAllViews()
+        // Digits stay on top on both pages, as on Samsung's and Google's
+        // keyboards, so both pages have the same height.
+        row("1234567890".map { charKey(it) })
         if (symbols) {
-            row("1234567890".map { charKey(it) })
-            row("@#%&*-+()/".map { charKey(it) })
+            row("@#$%&*-+()".map { charKey(it) })
+            row("/\\~|<>[]{}".map { charKey(it) })
             row("=\"':;!?_".map { charKey(it) } + deleteKey(2f))
         } else {
             row("qwertyuiop".map { charKey(it) })
@@ -73,9 +74,9 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         }
         val bottom = ArrayList<View>()
         bottom.add(layerKey())
-        if (showGlobe) bottom.add(globeKey())
+        bottom.add(globeKey())
         bottom.add(charKey(','))
-        bottom.add(spaceKey(if (showGlobe) 4f else 5f))
+        bottom.add(spaceKey(4f))
         bottom.add(charKey('.'))
         bottom.add(enterKey())
         row(bottom)
@@ -167,8 +168,15 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         }
     }
 
-    private fun globeKey(): View =
-        key("🌐", context.getString(R.string.key_next_keyboard), 1f, special = true) { listener.onNextKeyboard() }
+    /** Always shown: the one way out of this keyboard that does not depend on the phone. */
+    private fun globeKey(): View {
+        val v = key("🌐", context.getString(R.string.key_next_keyboard), 1f, special = true) { listener.onNextKeyboard() }
+        v.setOnLongClickListener {
+            listener.onPickKeyboard()
+            true
+        }
+        return v
+    }
 
     private fun spaceKey(weight: Float): View {
         val v = key(spaceLabel, context.getString(R.string.key_space), weight, small = true) {
@@ -239,7 +247,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     }
 
     companion object {
-        private const val KEY_HEIGHT_DP = 54
+        private const val KEY_HEIGHT_DP = 50
         private const val DOUBLE_TAP_MS = 400L
         private const val REPEAT_DELAY_MS = 400L
         private const val REPEAT_INTERVAL_MS = 50L

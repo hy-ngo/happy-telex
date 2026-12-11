@@ -64,7 +64,6 @@ class HappyTelexIme : InputMethodService(), KeyboardListener {
             startWithSymbols = cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE ||
                 cls == InputType.TYPE_CLASS_DATETIME,
             enterLabel = enterLabel(i),
-            showGlobe = shouldOfferSwitchingToNextInputMethod(),
             passive = isPassive(i),
         )
     }
@@ -95,7 +94,8 @@ class HappyTelexIme : InputMethodService(), KeyboardListener {
     override fun onEnter() = session.onEnter()
 
     override fun onNextKeyboard() {
-        switchToNextInputMethod(false)
+        // With only this keyboard turned on there is no "next": show the list.
+        if (!shouldOfferSwitchingToNextInputMethod() || !switchToNextInputMethod(false)) onPickKeyboard()
     }
 
     override fun onPickKeyboard() {
