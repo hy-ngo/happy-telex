@@ -118,8 +118,11 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
                 Shift.LOCKED -> R.string.key_shift_locked
             },
         )
+        var downAt = 0L
         val v = iconKey(icon, description, 1.5f) {
-            val now = SystemClock.uptimeMillis()
+            // Time the double tap by when the finger touched, not by when this
+            // code runs, so a slow phone does not miss it.
+            val now = if (downAt > 0) downAt else SystemClock.uptimeMillis()
             shift = when {
                 shift == Shift.ONCE && now - lastShiftTap < DOUBLE_TAP_MS -> Shift.LOCKED
                 shift == Shift.OFF -> Shift.ONCE
@@ -127,6 +130,10 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
             }
             lastShiftTap = now
             rebuild()
+        }
+        v.setOnTouchListener { _, ev ->
+            if (ev.actionMasked == MotionEvent.ACTION_DOWN) downAt = ev.eventTime
+            false
         }
         return v
     }

@@ -85,17 +85,39 @@ class KeyboardUiTest {
 
     @Test
     fun theQuickSettingsTileScreenOpensTheKeyboardList() {
+        device.pressHome()
         context.startActivity(
             Intent(context, KeyboardPickerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
-        // The list belongs to the system ("android"), not to this app.
-        assertTrue("the keyboard list did not open", device.wait(Until.hasObject(By.pkg("android")), TIMEOUT_MS))
+        // The system's list shows the names of the keyboards that are on,
+        // ours among them. The launcher may show the app's name too: skip it.
+        val shown = waitFor { listShown() }
+        assertTrue("the keyboard list did not open: ${windowSummary()}", shown)
         screenshot("keyboard-list")
         device.pressBack()
-        assertTrue(
-            "the invisible screen stayed open",
-            device.wait(Until.gone(By.pkg("android")), TIMEOUT_MS),
-        )
+        assertTrue("the keyboard list stayed open", waitFor { !listShown() })
+    }
+
+    private fun listShown(): Boolean =
+        device.findObjects(By.textStartsWith(ourName())).any {
+            val pkg = it.applicationPackage ?: ""
+            pkg != context.packageName && !pkg.contains("launcher")
+        }
+
+    private fun waitFor(condition: () -> Boolean): Boolean {
+        val end = System.currentTimeMillis() + TIMEOUT_MS
+        while (System.currentTimeMillis() < end) {
+            if (condition()) return true
+            Thread.sleep(200)
+        }
+        return false
+    }
+
+    private fun ourName() = context.getString(R.string.ime_name)
+
+    /** What is on screen, for the failure message. */
+    private fun windowSummary(): String =
+        device.findObjects(By.textContains("")).take(20).joinToString { "${it.applicationPackage}:${it.text}" }
     }
 
     /** Saved on the emulator for the CI run to keep, so the keys can be seen. */
