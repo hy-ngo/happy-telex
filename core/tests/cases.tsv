@@ -121,7 +121,18 @@
 3d	meeting car ngayf	meeting cả ngày
 3d	tooi cos meeting car ngayf	tôi có meeting cả ngày
 3d	car last	cả last		 tie words are not evidence
-3d	with this car	with this cả		 tie words are not evidence
+3d	with this car	with this car		 an English determiner before a tie word makes it English (D56)
+3d	this car	this car		 D56
+3d	the car	the car		 D56
+3d	my max	my max		 D56
+3d	This car	This car		 D56
+3d	this car ddepj	this car đẹp		 D56
+3d	tooi this car	tôi thí cả		 thí is Vietnamese, so no determiner (D56)
+3d	tooi thaays the car	tôi thấy the car		 D56
+3d	the, car	the, cả		 only a space after the determiner counts (D56)
+3d	a car ngayf	a cả ngày		 a is not on the list: anh in chat (D56)
+3d	this is car	this is cả		 tie words are not evidence
+delete	this car \b	this cả\s		 Delete switches it back (D56)
 3d	con hay car	con hay cả		 everyday Vietnamese words count for neither language
 3d	em ddi to car	em đi to cả
 3d	Jeff Wilson car ngayf	Jeff Wilson cả ngày		 names are not evidence

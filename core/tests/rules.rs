@@ -176,8 +176,23 @@ fn rule3d_context_table() {
 fn rule3d_tie_words_are_not_evidence() {
     // `car` (kept as cả) must not make `last` Vietnamese.
     check(&[("car last", "cả last")]);
-    // `this` (restored) must not count as English evidence for `car`.
-    check(&[("with this car", "with this cả")]);
+    // `this` (restored) is no evidence: `is` alone leaves `car` to its default.
+    check(&[("this is car", "this is cả")]);
+}
+
+#[test]
+fn rule3d_english_determiner_makes_the_next_tie_word_english() {
+    // D56: `this` is shown in English, and Vietnamese puts no English
+    // determiner before a word.
+    check(&[
+        ("this car", "this car"),
+        ("with this car", "with this car"),
+        ("the car", "the car"),
+        ("my max", "my max"),
+        ("tooi this car", "tôi thí cả"),
+        ("the, car", "the, cả"),
+        ("a car ngayf", "a cả ngày"),
+    ]);
 }
 
 #[test]
