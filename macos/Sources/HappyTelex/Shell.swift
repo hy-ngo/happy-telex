@@ -27,6 +27,7 @@ final class Shell {
 
     // Cached system state (SPEC 6, rules 4 and 5), refreshed by notifications.
     private var frontBundleID: String?
+    private var frontPID: pid_t?
     /// The excluded apps in effect (built-in plus the user's changes, D37).
     /// Set from the menu; a plain set so the typing path only does a lookup.
     var excludedIDs: Set<String> = ExcludedApps.defaults
@@ -120,12 +121,14 @@ final class Shell {
     private func observeSystem() {
         let ws = NSWorkspace.shared
         frontBundleID = ws.frontmostApplication?.bundleIdentifier
+        frontPID = ws.frontmostApplication?.processIdentifier
         watchFocus(of: ws.frontmostApplication)
         ws.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
         ) { [weak self] note in
             let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
             self?.frontBundleID = app?.bundleIdentifier
+            self?.frontPID = app?.processIdentifier
             self?.watchFocus(of: app)
             self?.resetWord() // Rule 1: app switch.
         }
@@ -304,7 +307,15 @@ final class Shell {
     /// correction before the boundary key (Enter included).
     private func perform(_ action: EngineAction, proxy: CGEventTapProxy, event: CGEvent) -> Unmanaged<CGEvent>? {
         saveLearnedIfChanged()
-        let steps = Injection.plan(action)
+        // D52: in a browser, a selected autocomplete suggestion would eat the
+        // first Delete of a correction. One Accessibility call, browsers and
+        // deleting corrections only.
+        var clearSelection = false
+        if action.kind != .passThrough, action.backspaces > 0,
+           let id = frontBundleID, AutocompleteGuard.browsers.contains(id), let pid = frontPID {
+            clearSelection = SystemState.suggestionSelected(pid: pid)
+        }
+        let steps = Injection.plan(action, clearSelectionFirst: clearSelection)
         if steps.isEmpty { return Unmanaged.passUnretained(event) }
         // D39: never the key code of a letter key the user is holding.
         let textCode = InjectedKey.code { CGEventSource.keyState(.hidSystemState, key: CGKeyCode($0)) }

@@ -50,6 +50,43 @@ enum SystemState {
         return (ref as! AXUIElement)
     }
 
+    /// D52: is an autocomplete suggestion selected at the end of the focused
+    /// field of app `pid`? Asks the app's own element: Chrome does not answer
+    /// the system-wide one (checked with scripts/probe-focus.swift). Reads
+    /// positions and lengths only, never the text.
+    static func suggestionSelected(pid: pid_t) -> Bool {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.05)
+        var ref: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute as CFString, &ref) == .success,
+              let ref, CFGetTypeID(ref) == AXUIElementGetTypeID()
+        else { return false }
+        let element = ref as! AXUIElement
+
+        var rangeRef: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &rangeRef) == .success,
+              let rangeRef, CFGetTypeID(rangeRef) == AXValueGetTypeID()
+        else { return false }
+        var range = CFRange()
+        guard AXValueGetValue(rangeRef as! AXValue, .cfRange, &range), range.length > 0 else { return false }
+
+        var countRef: CFTypeRef?
+        let total: Int?
+        if AXUIElementCopyAttributeValue(element, kAXNumberOfCharactersAttribute as CFString, &countRef) == .success,
+           let n = countRef as? Int {
+            total = n
+        } else if AXUIElementCopyAttributeValue(element, kAXValueAttribute as CFString, &countRef) == .success,
+                  let s = countRef as? String {
+            // Only its length is used; the text is dropped right here.
+            total = s.utf16.count
+        } else {
+            total = nil
+        }
+        return AutocompleteGuard.clearSelectionFirst(
+            selectionStart: range.location, selectionLength: range.length, fieldLength: total
+        )
+    }
+
     /// Asks Accessibility for the focused element, its selection and the
     /// text before the caret. Nil fields when the app does not answer.
     /// Only called for a Delete right after a boundary or a toggle (D36,
