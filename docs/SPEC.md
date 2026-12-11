@@ -2,7 +2,7 @@
 
 Single-mode Vietnamese Telex with English auto-correction.
 
-Version 0.9, 2026-12-10. Status: design agreed, not yet built. The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
+Version 0.9, 2026-12-10. Status: built; the macOS app is in daily use (phase 3). The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Goal
 

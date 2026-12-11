@@ -6,7 +6,7 @@ Vietnamese Telex typing for Mac with one mode and nothing to switch. Type Vietna
 tôi có mêting   becomes   tôi có meeting
 ```
 
-Status: design complete, build in progress. See the open issues.
+Status: the engine and the macOS app work and are in daily use. There is no signed download yet (issue #15): build it yourself with [docs/INSTALL.md](docs/INSTALL.md).
 
 ## How it behaves
 
@@ -14,7 +14,7 @@ Status: design complete, build in progress. See the open issues.
 - When a word is finished, the app checks it. A word that is not Vietnamese is restored to the keys you typed.
 - A short list of words is valid in both languages (`last`/lát, `max`/mã). The words before them decide.
 - If the app picks the wrong one, press Delete (Backspace) once right after the word and it switches. Do it twice for the same word and the app remembers your choice.
-- Nothing you type is stored or sent anywhere. The only saved data is your list of learned words.
+- Nothing you type is stored or sent anywhere. The only saved data is your list of learned words and your list of excluded apps.
 
 ## Hướng dẫn tiếng Việt
 
