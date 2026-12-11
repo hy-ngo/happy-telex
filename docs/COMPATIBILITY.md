@@ -31,7 +31,7 @@ Password fields in any app turn on macOS Secure Input, and Happy Telex then does
 | TextEdit | ok, also fast with overlapping keys | ok; off for a word autocorrect changed (D40) | | yes (#42, #44) | macOS autocorrect can undo an English restore; Cmd+Z undoes macOS's correction |
 | Notes | | | | no | |
 | Safari | | | | no | |
-| Chrome, address bar | broken before D52 (`hoom` gave "hoôm"); fix not yet checked | | | partly (D52) | Inline autocomplete (see below) |
+| Chrome, address bar | ok since D52 (before: `hoom` gave "hoôm") | | | typing only (#58) | Inline autocomplete (see below) |
 | Chrome, web form | | | | no | Risk: Tab moves focus (see below) |
 | Signal, search box | ok, also fast with overlapping keys | ok, and the repeat; checked (D40) | not tried (Enter not pressed) | yes (#42, #44) | Electron: repeats focus reports for the same field (D39) |
 | Claude app | | | | no | Electron. Before #42: marked letters lost when typing fast, toggle off |
