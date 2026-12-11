@@ -1,6 +1,9 @@
 package dev.gethappy.happytelex
 
 import android.content.Intent
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -65,10 +68,13 @@ class KeyboardUiTest {
         tap("hi ")
         assertEquals("Hi ", field().text)
 
-        // Two quick taps lock capitals.
+        // Two quick taps lock capitals. UiDevice.click waits for the screen to
+        // settle after each tap, which can take longer than a person's double
+        // tap, so the taps are sent straight to the screen, 150 ms apart.
         val shift = key(context.getString(R.string.key_shift)).visibleCenter
-        device.click(shift.x, shift.y)
-        device.click(shift.x, shift.y)
+        touch(shift.x, shift.y)
+        Thread.sleep(150)
+        touch(shift.x, shift.y)
         assertNotNull("Shift does not show as locked", key(context.getString(R.string.key_shift_locked)))
         screenshot("shift-locked")
         tap("ok")
@@ -118,6 +124,18 @@ class KeyboardUiTest {
     /** What is on screen, for the failure message. */
     private fun windowSummary(): String =
         device.findObjects(By.textContains("")).take(20).joinToString { "${it.applicationPackage}:${it.text}" }
+
+    private fun touch(x: Int, y: Int) {
+        val ui = instrumentation.uiAutomation
+        val down = SystemClock.uptimeMillis()
+        for ((action, time) in listOf(MotionEvent.ACTION_DOWN to down, MotionEvent.ACTION_UP to down + 60)) {
+            val ev = MotionEvent.obtain(down, time, action, x.toFloat(), y.toFloat(), 0)
+            ev.source = InputDevice.SOURCE_TOUCHSCREEN
+            ui.injectInputEvent(ev, true)
+            ev.recycle()
+            if (action == MotionEvent.ACTION_DOWN) Thread.sleep(60)
+        }
+    }
 
     /** Saved on the emulator for the CI run to keep, so the keys can be seen. */
     private fun screenshot(name: String) {
