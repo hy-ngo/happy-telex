@@ -90,6 +90,19 @@ class KeyboardUiTest {
     }
 
     @Test
+    fun aSymbolThenSpaceGoesBackToTheLetters() {
+        openTryField()
+        key(context.getString(R.string.key_symbols)).click()
+        assertNotNull("the symbols page did not open", key("!"))
+        screenshot("symbols")
+        tap("! ")
+        // The letters are back without touching ABC.
+        tap("a")
+        assertEquals("! a", field().text)
+        screenshot("letters-after-symbol")
+    }
+
+    @Test
     fun theQuickSettingsTileScreenOpensTheKeyboardList() {
         device.pressHome()
         context.startActivity(

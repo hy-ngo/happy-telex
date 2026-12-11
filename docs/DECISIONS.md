@@ -308,5 +308,14 @@ Owner request (2026-12-11): an .apk of happyTelex for Android.
 - **First version only** (SPEC section 7 lists the scope). Tested by JVM tests of the typing logic, by the engine's rule cases and corpus run through the real engine and a real text field on an emulator, and by a test that taps the on-screen keys. Built as a debug .apk in GitHub Actions; not yet tried on a phone.
 Rejected for now: a toggle key on the keyboard (D1, D51), a Play Store release and a release signing key (owner's decision), Kotlin bindings generated with uniffi (a second interface to keep in step).
 
+## D54. Android: look, sound and the symbols page like Google's keyboard
+Owner request (2026-12-11), after trying the first build on a Samsung phone.
+- **Colours and sizes like Google's keyboard (Gboard).** Light and dark follow the phone. Letter keys on a background one shade off, Shift, Delete, !#1 and the globe in a second shade, Enter alone in the accent colour (blue). Keys 44 dp tall with 6 dp between keys in a row and 10 dp between rows, corners 8 dp, letters 22 sp. The colours are picked by eye, not taken from Gboard's files.
+- **Drawn icons, one colour.** The globe, Delete and Enter are drawn icons in the key colour. The 🌐 emoji was blue on Samsung phones and looked like an advert; the ⏎ character looked different on every phone. Enter shows an icon for the field's action (return, send, search, go/next, done); the screen reader still says the action's name.
+- **"!#1" in place of "?123"**, as on Samsung's keyboard, in small type so it no longer outweighs the letters.
+- **Key sounds.** Each key plays the phone's own key click (Android's standard, Delete, space and Enter clicks), with a short vibration. There is no setting: the sound follows the phone's volume and stays off when the phone is on silent or vibrate. A sound setting was rejected for now: it would be a second stored setting (CLAUDE.md rule 2) for something the volume keys already control.
+- **Back to the letters after a symbol and space.** On the symbols page, a symbol (or digit) then space returns to the letters, as on Gboard and Samsung's keyboard. Space alone on the symbols page does not switch. Number, phone and date fields open on the symbols page and stay there.
+- **Smaller launcher icon.** The H takes about 44 of the icon's 108 dp, down from 60, so it sits in white like other app icons.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

@@ -3,6 +3,7 @@ package dev.gethappy.happytelex.ime
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
+import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -29,31 +30,42 @@ interface KeyboardListener {
  * The on-screen keyboard: QWERTY letters, a page of digits and symbols,
  * Shift, Delete (repeats while held), Space, Enter. Built in code, no
  * extra libraries. Long press on Space opens the system keyboard picker.
+ * Colours, key sizes and key sounds follow Google's keyboard (D54).
  */
 @SuppressLint("ViewConstructor")
 class KeyboardView(context: Context, private val listener: KeyboardListener) : LinearLayout(context) {
     private enum class Shift { OFF, ONCE, LOCKED }
 
     private var symbols = false
+
+    /** Number, phone and date fields: the symbols page is their home page. */
+    private var symbolsHome = false
+
+    /** Something was typed on the symbols page since it opened. */
+    private var typedOnSymbols = false
     private var shift = Shift.OFF
     private var lastShiftTap = 0L
-    private var enterLabel = "⏎"
+    private var enterIcon = R.drawable.ic_enter
+    private var enterDescription = context.getString(R.string.key_enter)
+    private val audio = context.getSystemService(AudioManager::class.java)
     private var spaceLabel = context.getString(R.string.space_label)
     private val handler = Handler(Looper.getMainLooper())
 
     init {
         orientation = VERTICAL
         setBackgroundColor(context.getColor(R.color.keyboard_background))
-        val pad = dp(3)
-        setPadding(pad, pad, pad, dp(6))
+        setPadding(dp(4), dp(6), dp(4), dp(8))
         rebuild()
     }
 
     /** Called when a field gets focus. */
-    fun configure(startWithSymbols: Boolean, enterLabel: String, passive: Boolean) {
+    fun configure(startWithSymbols: Boolean, enterIcon: Int, enterDescription: String, passive: Boolean) {
         symbols = startWithSymbols
+        symbolsHome = startWithSymbols
+        typedOnSymbols = false
         shift = Shift.OFF
-        this.enterLabel = enterLabel
+        this.enterIcon = enterIcon
+        this.enterDescription = enterDescription
         spaceLabel = context.getString(if (passive) R.string.space_label_passive else R.string.space_label)
         rebuild()
     }
@@ -96,6 +108,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         val shown = if (upper) c.uppercaseChar() else c
         return key(shown.toString(), c.toString(), 1f) {
             listener.onCharacter(shown.code)
+            if (symbols) typedOnSymbols = true
             if (shift == Shift.ONCE) {
                 shift = Shift.OFF
                 rebuild()
@@ -140,7 +153,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
 
     @SuppressLint("ClickableViewAccessibility")
     private fun deleteKey(weight: Float): View {
-        val v = key("⌫", context.getString(R.string.key_delete), weight, special = true) { listener.onDelete() }
+        val v = iconKey(R.drawable.ic_delete, context.getString(R.string.key_delete), weight) { listener.onDelete() }
         // Held down: delete again and again. Screen readers still use the click.
         val repeat = object : Runnable {
             override fun run() {
@@ -152,7 +165,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     view.isPressed = true
-                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    feedback(view, AudioManager.FX_KEYPRESS_DELETE)
                     listener.onDelete()
                     handler.postDelayed(repeat, REPEAT_DELAY_MS)
                 }
@@ -167,9 +180,12 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     }
 
     private fun layerKey(): View {
-        val label = if (symbols) "ABC" else "?123"
-        return key(label, context.getString(if (symbols) R.string.key_letters else R.string.key_symbols), 1.5f, special = true) {
+        // "!#1" as on Samsung's keyboard (owner request), in small type.
+        val label = if (symbols) "ABC" else "!#1"
+        val description = context.getString(if (symbols) R.string.key_letters else R.string.key_symbols)
+        return key(label, description, 1.5f, special = true, small = true) {
             symbols = !symbols
+            typedOnSymbols = false
             shift = Shift.OFF
             rebuild()
         }
@@ -177,7 +193,8 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
 
     /** Always shown: the one way out of this keyboard that does not depend on the phone. */
     private fun globeKey(): View {
-        val v = key("🌐", context.getString(R.string.key_next_keyboard), 1f, special = true) { listener.onNextKeyboard() }
+        // A drawn globe in the key colour: the 🌐 emoji is blue on most phones.
+        val v = iconKey(R.drawable.ic_globe, context.getString(R.string.key_next_keyboard), 1f) { listener.onNextKeyboard() }
         v.setOnLongClickListener {
             listener.onPickKeyboard()
             true
@@ -186,8 +203,15 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     }
 
     private fun spaceKey(weight: Float): View {
-        val v = key(spaceLabel, context.getString(R.string.key_space), weight, small = true) {
+        val v = key(spaceLabel, context.getString(R.string.key_space), weight, small = true, sound = AudioManager.FX_KEYPRESS_SPACEBAR) {
             listener.onCharacter(' '.code)
+            // A symbol, then space: back to the letters, as on Google's and
+            // Samsung's keyboards (owner request). Not in number fields.
+            if (symbols && typedOnSymbols && !symbolsHome) {
+                symbols = false
+                typedOnSymbols = false
+                rebuild()
+            }
         }
         v.setOnLongClickListener {
             listener.onPickKeyboard()
@@ -196,10 +220,15 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         return v
     }
 
-    private fun enterKey(): View =
-        key(enterLabel, context.getString(R.string.key_enter), 1.5f, special = true, small = enterLabel.length > 1) {
-            listener.onEnter()
-        }
+    /** A drawn icon for the field's action, on the accent colour, as on Google's keyboard. */
+    private fun enterKey(): View {
+        val v = ImageView(context)
+        v.setImageResource(enterIcon)
+        v.imageTintList = ColorStateList.valueOf(context.getColor(R.color.key_action_text))
+        v.scaleType = ImageView.ScaleType.CENTER
+        style(v, enterDescription, 1.5f, R.drawable.key_action, AudioManager.FX_KEYPRESS_RETURN) { listener.onEnter() }
+        return v
+    }
 
     private fun spacer(weight: Float): View = View(context).also {
         it.layoutParams = LayoutParams(0, LayoutParams.MATCH_PARENT, weight)
@@ -210,7 +239,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         v.setImageResource(icon)
         v.imageTintList = ColorStateList.valueOf(context.getColor(R.color.key_text))
         v.scaleType = ImageView.ScaleType.CENTER
-        style(v, description, weight, special = true, onPress)
+        style(v, description, weight, R.drawable.key_special, AudioManager.FX_KEYPRESS_STANDARD, onPress)
         return v
     }
 
@@ -220,6 +249,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         weight: Float,
         special: Boolean = false,
         small: Boolean = false,
+        sound: Int = AudioManager.FX_KEYPRESS_STANDARD,
         onPress: () -> Unit,
     ): TextView {
         val v = TextView(context)
@@ -227,23 +257,35 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         v.gravity = Gravity.CENTER
         v.isSingleLine = true
         v.setTextColor(context.getColor(R.color.key_text))
-        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (small) 14f else 20f)
-        style(v, description, weight, special, onPress)
+        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (small) 15f else 22f)
+        style(v, description, weight, if (special) R.drawable.key_special else R.drawable.key, sound, onPress)
         return v
     }
 
-    private fun style(v: View, description: String, weight: Float, special: Boolean, onPress: () -> Unit) {
+    private fun style(v: View, description: String, weight: Float, background: Int, sound: Int, onPress: () -> Unit) {
         v.contentDescription = description
-        v.setBackgroundResource(if (special) R.drawable.key_special else R.drawable.key)
+        v.setBackgroundResource(background)
         v.isClickable = true
         v.setOnClickListener {
-            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            feedback(it, sound)
             onPress()
         }
+        // Gaps as on Google's keyboard: narrow between keys in a row, wider
+        // between rows.
         val lp = LayoutParams(0, LayoutParams.MATCH_PARENT, weight)
-        val m = dp(3)
-        lp.setMargins(m, m, m, m)
+        lp.setMargins(dp(3), dp(5), dp(3), dp(5))
         v.layoutParams = lp
+    }
+
+    /**
+     * A short vibration and the phone's own key click. The click is the
+     * system sound, so it sounds like other keyboards; it is silent when the
+     * phone is on silent or vibrate, and follows the system volume.
+     */
+    private fun feedback(v: View, sound: Int) {
+        v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        val a = audio ?: return
+        if (a.ringerMode == AudioManager.RINGER_MODE_NORMAL) a.playSoundEffect(sound, -1f)
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
@@ -254,7 +296,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     }
 
     companion object {
-        private const val KEY_HEIGHT_DP = 50
+        private const val KEY_HEIGHT_DP = 54
         private const val DOUBLE_TAP_MS = 400L
         private const val REPEAT_DELAY_MS = 400L
         private const val REPEAT_INTERVAL_MS = 50L

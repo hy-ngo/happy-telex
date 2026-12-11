@@ -63,7 +63,8 @@ class HappyTelexIme : InputMethodService(), KeyboardListener {
         keyboard?.configure(
             startWithSymbols = cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE ||
                 cls == InputType.TYPE_CLASS_DATETIME,
-            enterLabel = enterLabel(i),
+            enterIcon = enterIcon(i),
+            enterDescription = enterDescription(i),
             passive = isPassive(i),
         )
     }
@@ -102,15 +103,27 @@ class HappyTelexIme : InputMethodService(), KeyboardListener {
         getSystemService(InputMethodManager::class.java)?.showInputMethodPicker()
     }
 
-    private fun enterLabel(info: EditorInfo): String = when (InputConnectionEditor.editorAction(info)) {
-        EditorInfo.IME_ACTION_SEND -> getString(R.string.enter_send)
-        EditorInfo.IME_ACTION_SEARCH -> getString(R.string.enter_search)
-        EditorInfo.IME_ACTION_GO -> getString(R.string.enter_go)
-        EditorInfo.IME_ACTION_NEXT -> getString(R.string.enter_next)
-        EditorInfo.IME_ACTION_DONE -> getString(R.string.enter_done)
-        EditorInfo.IME_ACTION_PREVIOUS -> getString(R.string.enter_previous)
-        else -> "⏎"
+    /** Icons as on Google's keyboard; the screen reader reads the action's name. */
+    private fun enterIcon(info: EditorInfo): Int = when (InputConnectionEditor.editorAction(info)) {
+        EditorInfo.IME_ACTION_SEND -> R.drawable.ic_send
+        EditorInfo.IME_ACTION_SEARCH -> R.drawable.ic_search
+        EditorInfo.IME_ACTION_GO, EditorInfo.IME_ACTION_NEXT -> R.drawable.ic_next
+        EditorInfo.IME_ACTION_DONE -> R.drawable.ic_done
+        EditorInfo.IME_ACTION_PREVIOUS -> R.drawable.ic_previous
+        else -> R.drawable.ic_enter
     }
+
+    private fun enterDescription(info: EditorInfo): String = getString(
+        when (InputConnectionEditor.editorAction(info)) {
+            EditorInfo.IME_ACTION_SEND -> R.string.enter_send
+            EditorInfo.IME_ACTION_SEARCH -> R.string.enter_search
+            EditorInfo.IME_ACTION_GO -> R.string.enter_go
+            EditorInfo.IME_ACTION_NEXT -> R.string.enter_next
+            EditorInfo.IME_ACTION_DONE -> R.string.enter_done
+            EditorInfo.IME_ACTION_PREVIOUS -> R.string.enter_previous
+            else -> R.string.key_enter
+        },
+    )
 
     companion object {
         /**
