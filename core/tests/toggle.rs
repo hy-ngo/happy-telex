@@ -531,3 +531,42 @@ fn toggling_back_undoes_an_unlearning_it_just_caused() {
     feed(&mut e, &mut out, ". last ");
     assert_eq!(out, ". lát ");
 }
+
+#[test]
+fn toggles_teach_nothing_while_learning_is_off() {
+    let mut e = Engine::new();
+    let mut out = String::new();
+    e.set_learning(false);
+    feed(&mut e, &mut out, "bus \u{8}bus \u{8}bus \u{8}");
+    assert_eq!(out, "bú bú bú ");
+    assert!(e.learned_changed().is_none());
+    assert!(e.learned().is_empty());
+    // Nothing was counted: learning still takes two toggles.
+    e.set_learning(true);
+    out.clear();
+    feed(&mut e, &mut out, ". bus \u{8}");
+    assert!(e.learned_changed().is_none());
+    feed(&mut e, &mut out, ". bus \u{8}");
+    assert_eq!(e.learned_changed().unwrap()[0].word(), "bus");
+}
+
+#[test]
+fn toggling_back_a_word_that_was_not_counted_counts_nothing() {
+    let mut e = Engine::new();
+    let mut out = String::new();
+    feed(&mut e, &mut out, "bus \u{8}. bus \u{8}");
+    assert_eq!(e.learned_changed().unwrap().len(), 1);
+    // Twice away from the learned form and back, the way there not counted:
+    // the word stays learned.
+    for _ in 0..2 {
+        out.clear();
+        e.set_learning(false);
+        feed(&mut e, &mut out, ". bus \u{8}");
+        assert_eq!(out, ". bus ");
+        e.set_learning(true);
+        feed(&mut e, &mut out, "\u{8} \u{8}");
+        assert_eq!(out, ". bú ");
+    }
+    assert!(e.learned_changed().is_none());
+    assert_eq!(e.learned().len(), 1);
+}

@@ -1,0 +1,61 @@
+[package]
+name = "happy_telex_windows"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "happyTelex for Windows: keyboard hook, text injection and tray menu around the portable engine"
+build = "build.rs"
+
+# The logic with no Windows calls. Builds and is tested on every platform.
+[lib]
+name = "happy_telex_windows"
+path = "src/lib.rs"
+
+# The app. On other systems it only prints that it needs Windows.
+[[bin]]
+name = "happyTelex"
+path = "src/main.rs"
+
+# Types real key events into a running test build and reads the result (CI).
+[[bin]]
+name = "e2e"
+path = "src/bin/e2e.rs"
+required-features = ["test-input"]
+
+[features]
+# Treats keys sent by the e2e program as if a person typed them. Never turned
+# on in a build that is given to users.
+test-input = []
+
+[dependencies]
+happy_telex_core = { path = "../core" }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies.windows]
+version = "0.101"
+features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Ole",
+    "Win32_System_Power",
+    "Win32_System_Registry",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_System_Variant",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Controls",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_TextServices",
+    "Win32_UI_WindowsAndMessaging",
+]
+
+[build-dependencies]
+winresource = { version = "0.1", default-features = false }

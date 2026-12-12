@@ -1,8 +1,10 @@
 # Happy Telex on Windows: design note
 
-Issue #17 (P5-01). Status: **draft for the owner's approval. No Windows code exists yet.**
+Issue #17 (P5-01). Status: **approved by the owner on 2026-12-12 (D67) and built in
+`windows/`.** Where the code differs from the approved note, D69 says how and why; the
+sections below have been corrected to match.
 
-This note says how the Windows app will work, before any of it is built. The typing rules do
+This note says how the Windows app works. The typing rules do
 not change: the Windows app uses the same engine (`core/`) and the same five test gates
 (SPEC section 8), unchanged. Only the platform layer is new, the Windows counterpart of the
 Swift code in `macos/`.
@@ -74,26 +76,24 @@ overlapping keys. **(verify)**
 
 ### Talking to the core
 
-The Windows shell links the core crate and calls the same `ht_*` functions the Swift shell
-uses. If the shell is written in Rust (recommended, section 10), it calls
-`happy_telex_core::ffi::ht_*` directly: no header translation, no C compiler, but the same
-contract as the Mac, including the safety net in the C interface (a panic in the engine
-becomes "let the key through", D33). Rules carried over unchanged:
+The Windows shell links the same core crate as the Swift shell. It is written in Rust (section
+10), so it calls the engine's Rust interface directly instead of the `ht_*` functions named
+above, with the same safety net (a panic in the engine becomes "let the key through", D33,
+D69). Rules carried over unchanged:
 
 - One engine, used from one thread only: the hook thread (D33). The menu's "remove a learned
   word" is sent to the hook thread as a message, never called from the menu thread.
-- No allocation across the boundary; the shell owns the `HtAction` and the 512-entry
-  learned-list buffer, allocated once at start.
-- On any error the action is pass-through; after `HT_ERR_PANIC` the shell calls `ht_reset`.
+- On any error the key passes and the shell resets the engine.
 
-Nothing in `core/` changes. The core already builds on Windows (it has no OS calls); CI adds a
+In `core/` only one switch is new: learning can be turned off (D71). The core already builds on Windows (it has no OS calls); CI adds a
 Windows job that runs `cargo test` and the C smoke test there as well.
 
 ### Threads
 
 | Thread | Does | Never does |
 |---|---|---|
-| Hook thread (high priority) | Both hooks, the engine, `SendInput`, the toggle check | File access, waiting on the menu |
+| Hook thread (high priority) | Both hooks, the engine, `SendInput` | File access, waiting on the menu, waiting more than 100 ms for an app |
+| Helper thread | Every UI Automation question (toggle check with the password question, address bar) | Anything else |
 | Menu thread | Tray icon, menu, reading which app is in front | Calling the engine |
 | Save thread | Writes the two settings files | Anything on the typing path |
 
@@ -138,7 +138,7 @@ reaches the app before the correction.
   punctuation). Modifiers the user is physically holding still apply, so Shift+Enter stays
   Shift+Enter, as on the Mac.
 - **Timing guard (new on Windows).** If handling a key takes so long that Windows may already
-  have passed it on (more than 150 ms spent in the hook for this key), the shell sends nothing,
+  have passed it on (the key was pressed more than 200 ms ago), the shell sends nothing,
   resets the engine and lets the key through. Otherwise the app could get both the user's key
   and the shell's correction, and a toggle could delete text twice.
 
@@ -149,25 +149,23 @@ the shell must find out itself:
 
 - **Windows sign-in, lock screen and "Run as administrator" prompts** run on a separate
   secure desktop. Hooks do not run there; nothing to do.
-- **Password fields in apps** are found through UI Automation, the Windows accessibility
-  interface: when focus moves (rule 1), the shell asks once whether the focused element is a
-  password field (`IsPassword`). Classic Windows password boxes (`ES_PASSWORD`) are also
-  recognised from the window style, without UI Automation. While the answer is "password", the
-  shell is passive.
-- **The gap.** An app that answers nothing (some Electron apps, games, Java apps) is treated as
-  "not a password field", so Telex could change a typed password (`passwoord` gives
-  `passwôrd`). Nothing is stored or sent, but the login fails. The Mac does not have this gap.
-  Browsers report password fields when UI Automation asks; Electron apps are uncertain.
-  **(verify)** Password managers are on the excluded list (rule 4) for the same reason.
+- **Password fields get Telex like any other field** (owner decision, D71). The Mac app cannot
+  do this: macOS does not deliver those keys to it. Cost: a password with Telex sequences can
+  come out changed (`Minhs` gives `Mính`), the user sees only dots, and the login fails. Ways
+  round it: the on/off switch, or excluding the app. Password managers are on the excluded
+  list (rule 4).
+- **Nothing is learned from a password.** A learned word is the only typed text that is saved.
+  At each toggle the shell asks through UI Automation, together with rule 7, whether the field
+  is a password field (`IsPassword`). The toggle counts for learning only when the answer is no
+  and the app shows the word before the cursor. No answer: nothing is learned.
 - Nothing typed is ever written to disk or sent anywhere, the same as on the Mac. The only
   files are the two lists in section 6.
 
 **Possible cost.** Chromium-based apps (Chrome, Edge, Electron) build their accessibility data
 only when some program asks for it, and that can make them slower. On the Mac this was a
-reason to avoid forcing it on (D36). The shell asks only once per focus change and on the
-Delete checks (rule 7), never on every key, but the effect on Chrome and Electron apps must be
-measured. If it is noticeable, the fallback is to skip the password question in those apps and
-rely on the browser's own password-field handling plus the excluded list. **(verify)**
+reason to avoid forcing it on (D36). The shell asks only on the Delete checks (rule 7) and
+before a correction in programs with an address bar (D52), never on every key or on a focus
+change, but the effect on Chrome and Electron apps must be measured. **(verify)**
 
 ### Rule 4. Excluded apps, by executable
 
@@ -268,7 +266,9 @@ The menu matches the Mac menu (SPEC 7, D47) and uses the same Vietnamese text
 (`docs/UI-WORDING.md`); left click and right click both open it.
 
 ```
-[Tạm dừng: ... lines, only when paused]
+[Tạm dừng: ... or đang tắt lines, only when paused or off]
+Bật happyTelex           ✓   (D51)
+─────────────
 Ứng dụng bỏ qua          ▸   (explanation, list with "Bỏ khỏi danh sách", Thêm “{name}”)
 Từ đã học                ▸   (list, remove one, clear all)
 ─────────────
@@ -276,7 +276,7 @@ Mở khi đăng nhập         ✓
 Hướng dẫn sử dụng
 Thoát
 ─────────────
-happyTelex 0.1.0 (bản 28)    (greyed out)
+happyTelex {version} (bản {build})    (greyed out)
 ```
 
 - **Thêm “{name}”** adds the app that was in front before the menu opened, never Happy Telex
@@ -294,7 +294,7 @@ happyTelex 0.1.0 (bản 28)    (greyed out)
 ## 5. Mở khi đăng nhập (autostart)
 
 - Stored in the user's own `Run` key in the registry
-  (`HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`, value `Happy Telex`). No
+  (`HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`, value `happyTelex`). No
   administrator rights. This is what most tray apps do.
 - Windows also lets the user turn startup apps off in Task Manager or Settings. The menu tick
   reads that switch too, so it never shows "on" while Windows keeps the app from starting.
@@ -407,13 +407,13 @@ code (section 7), and link the source. If SignPath refuses, fall back to D (Cert
 
 | Format | For | Against |
 |---|---|---|
-| **Per-user installer (Inno Setup)** | No administrator prompt; installs to `%LOCALAPPDATA%\Programs\Happy Telex`; appears in Settings > Apps with an uninstaller; can close the running app and update it in place; free and widely used | One more build tool (it runs in GitHub Actions) |
+| **Per-user installer (Inno Setup)** | No administrator prompt; installs to `%LOCALAPPDATA%\Programs\happyTelex`; appears in Settings > Apps with an uninstaller; can close the running app and update it in place; free and widely used | One more build tool (it runs in GitHub Actions) |
 | Portable zip | Simplest; nothing to install | Autostart breaks if the folder is moved; no uninstaller; users in Vietnam expect a setup file |
 | MSI (WiX) | Company deployment | More complex, usually wants administrator rights |
 | MSIX | Clean install and removal, Store-ready | Must be signed to install at all; redirects some file access; full-trust packaging for the hook |
 
-Recommendation: a per-user Inno Setup installer (`HappyTelex-Setup-0.1.0.exe`) on GitHub
-Releases, both the installer and the program signed, plus the same program as a zip for people
+Recommendation: a per-user Inno Setup installer (`happyTelex-Setup-0.1.0.exe`) on GitHub
+Releases, unsigned for now (D67), plus the same program as a zip for people
 who prefer it. `winget` (the Windows package manager) can list the installer later at no cost.
 Owner decision E.
 
@@ -433,18 +433,20 @@ later, but it would change the Mac shell and is not part of this work.
 
 Where the code lives: a new `windows/` folder, a Rust crate in the same Cargo workspace,
 compiled only on Windows. CI gains a `windows-latest` job: core tests, the C smoke test, the
-shell's unit tests, and building the installer. As on the Mac, CI can only build and run unit
-tests; the hook itself needs a real Windows session.
+shell's unit tests, and building and trying the installer. It also types real keys into a
+text box and Edge with the app running (`windows/src/bin/e2e.rs`), on Windows Server; other
+apps need a real computer (section 11).
 
 ## 11. What cannot be verified without a real Windows machine
 
-CI can compile and run unit tests. Everything below needs the owner (or a tester) on a real
-Windows 10 or 11 computer, ideally both, with a Vietnamese user's usual apps:
+CI runs the unit tests and types into a plain text box and Edge. Everything below needs the
+owner (or a tester) on a real Windows 10 or 11 computer, ideally both, with a Vietnamese user's usual apps:
 
 1. Typing and toggle in Notepad, Word, Chrome, Edge, and the Electron apps (Zalo, Slack,
    Claude, Signal, Messenger), also with fast overlapping keys (D39).
 2. The Delete toggle after Enter and Tab in each app (which apps answer UI Automation, D36).
-3. Password fields in Chrome, Edge and the Electron apps: does Happy Telex go passive?
+3. Password fields in Chrome and the Electron apps: Telex works, and two toggles of a word
+   there add nothing to the learned words.
 4. Whether asking UI Automation slows down Chrome or Electron apps noticeably.
 5. An app run as administrator (for example Task Manager): Happy Telex must not swallow keys.
 6. Switching to the Microsoft Vietnamese Telex input method, Japanese, and the Vietnamese
@@ -459,6 +461,8 @@ Windows 10 or 11 computer, ideally both, with a Vietnamese user's usual apps:
 
 ## 12. Decisions for the owner
 
+All approved as recommended on 2026-12-12 (D67, D68).
+
 | | Question | Recommendation |
 |---|---|---|
 | A | Language for the Windows shell | Rust (section 10) |
@@ -469,17 +473,6 @@ Windows 10 or 11 computer, ideally both, with a Vietnamese user's usual apps:
 | F | Remote desktop and virtual machine programs on the built-in excluded list | Yes |
 | G | Minimum Windows version | Windows 10 version 1809 and Windows 11, 64-bit |
 
-After approval: a decision entry (D48) records these choices, SPEC section 6 is reworded so
-each rule names both platforms (it now says "bundle ids", "event tap"), and follow-up issues
-are opened for the build, each with a model label. Proposed split:
-
-| Issue | Model | Content |
-|---|---|---|
-| P5-02 | sonnet | `windows/` crate, Windows CI job (core tests and C smoke test on Windows), empty tray app with the menu, version line, guide link, autostart |
-| P5-03 | opus | Keyboard and mouse hooks, key classification, `SendInput`, boundary ordering, own-event marker, timing guard, watchdog (rules 1, 2, 6) |
-| P5-04 | opus | UI Automation: focus tracking, password fields, the Delete-toggle check; port of `WordMirror` and `FocusGuard` (rules 1, 3, 7) |
-| P5-05 | sonnet | Excluded apps by program name, administrator apps, layout and input-method detection, other Vietnamese typing programs (rules 4, 5) |
-| P5-06 | sonnet | Learned-words and excluded-apps files, menu lists |
-| P5-07 | sonnet | Installer, unsigned release workflow, Windows section in the guide and in `COMPATIBILITY.md` |
-| P5-09 | sonnet | After P5-07 has been released and used: meet the SignPath conditions in section 8 (MFA, team roles, "Code signing policy" section), owner applies, then signing in CI with manual approval per release |
-| P5-08 | haiku | Windows icons (light, dark, dimmed) from the existing Happy mark |
+The build is one pull request for issue #17, not the follow-up issues first proposed here.
+Still to come, each with its own go-ahead: publishing a release, and free signing through
+SignPath (section 8).
