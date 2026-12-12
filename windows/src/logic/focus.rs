@@ -54,27 +54,85 @@ pub fn toggle_allowed_after_boundary(
     }
 }
 
-/// Windows and Chromium report focus again for the field that already has
-/// it. Only a report naming a different element is a focus change (D39).
+/// A focused element as Windows reports it: window, object id, child id.
+pub type Reported = (isize, i32, i32);
+
+/// What a focus report means for the word being typed.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum FocusChange {
+    /// The field that already has focus, reported again (D39).
+    Same,
+    /// Focus is in another field: forget the word.
+    Moved,
+    /// Focus went somewhere else just now. It may come straight back, so
+    /// the word is forgotten only when a key arrives ([`FocusTracker::settle`]).
+    Left,
+    /// Focus came straight back, with no key in between: keep the word.
+    Back,
+}
+
+/// How quickly focus must return to count as [`FocusChange::Back`].
+const BACK_MS: u32 = 150;
+
+/// Follows focus inside the app in front (SPEC 6, rule 1). Chromium repeats
+/// the report for the focused field (D39), and Edge moves focus away and
+/// back within 30 ms when the address bar first shows its suggestions (D69).
 #[derive(Default)]
 pub struct FocusTracker {
-    current: Option<(isize, i32, i32)>,
+    field: Option<Reported>,
+    /// Where focus went, and when it left `field`.
+    away: Option<(Reported, u32)>,
 }
 
 impl FocusTracker {
     /// App switch: the next report counts.
     pub fn forget(&mut self) {
-        self.current = None;
+        *self = FocusTracker::default();
     }
 
-    /// Focus was reported on (window, object id, child id). True when it
-    /// really moved.
-    pub fn report(&mut self, element: (isize, i32, i32)) -> bool {
-        if self.current == Some(element) {
-            return false;
+    /// Focus has left the field the word was typed in.
+    pub fn is_away(&self) -> bool {
+        self.away.is_some()
+    }
+
+    /// Focus was reported on `element` at tick `now`.
+    pub fn report(&mut self, element: Reported, now: u32) -> FocusChange {
+        match self.away {
+            None if self.field == Some(element) => FocusChange::Same,
+            None if self.field.is_none() => {
+                self.field = Some(element);
+                FocusChange::Moved
+            }
+            None => {
+                self.away = Some((element, now));
+                FocusChange::Left
+            }
+            Some((_, left)) if self.field == Some(element) => {
+                self.away = None;
+                if now.wrapping_sub(left) <= BACK_MS {
+                    FocusChange::Back
+                } else {
+                    FocusChange::Moved
+                }
+            }
+            Some((to, _)) if to == element => FocusChange::Same,
+            Some((_, left)) => {
+                self.away = Some((element, left));
+                FocusChange::Left
+            }
         }
-        self.current = Some(element);
-        true
+    }
+
+    /// A key arrived. True when focus is no longer where the word was typed:
+    /// the word must be forgotten.
+    pub fn settle(&mut self) -> bool {
+        match self.away.take() {
+            Some((element, _)) => {
+                self.field = Some(element);
+                true
+            }
+            None => false,
+        }
     }
 }
 
@@ -136,14 +194,46 @@ mod tests {
         ));
     }
 
+    const A: Reported = (1, -4, 7);
+    const B: Reported = (1, -4, 8);
+    const C: Reported = (1, -4, 9);
+
     #[test]
     fn a_repeated_report_is_not_a_focus_change() {
         let mut t = FocusTracker::default();
-        assert!(t.report((1, -4, 7)));
-        assert!(!t.report((1, -4, 7)));
-        assert!(t.report((1, -4, 8)));
-        assert!(t.report((1, -4, 7)));
+        assert_eq!(t.report(A, 0), FocusChange::Moved);
+        assert_eq!(t.report(A, 10), FocusChange::Same);
+        assert!(!t.settle());
         t.forget();
-        assert!(t.report((1, -4, 7)));
+        assert_eq!(t.report(A, 20), FocusChange::Moved);
+    }
+
+    #[test]
+    fn a_key_after_focus_moved_forgets_the_word() {
+        let mut t = FocusTracker::default();
+        t.report(A, 0);
+        assert_eq!(t.report(B, 10), FocusChange::Left);
+        assert_eq!(t.report(B, 12), FocusChange::Same);
+        assert!(t.is_away());
+        assert!(t.settle());
+        assert!(!t.is_away());
+        assert!(!t.settle());
+        assert_eq!(t.report(B, 500), FocusChange::Same);
+        // Typed elsewhere in between: coming back is a move like any other.
+        assert_eq!(t.report(A, 510), FocusChange::Left);
+        assert!(t.settle());
+    }
+
+    #[test]
+    fn focus_that_comes_straight_back_keeps_the_word() {
+        let mut t = FocusTracker::default();
+        t.report(A, 1000);
+        assert_eq!(t.report(B, 2000), FocusChange::Left);
+        assert_eq!(t.report(C, 2010), FocusChange::Left);
+        assert_eq!(t.report(A, 2031), FocusChange::Back);
+        assert!(!t.settle());
+        // Not straight back.
+        t.report(B, 3000);
+        assert_eq!(t.report(A, 3151), FocusChange::Moved);
     }
 }

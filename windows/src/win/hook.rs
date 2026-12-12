@@ -6,7 +6,7 @@ use super::front::{self, Front};
 use super::send::{self, PressedKey, MARKER};
 use super::shared::{lock, Command, SHARED, WM_COMMANDS};
 use super::{files, keyboard};
-use happy_telex_windows::logic::focus::FocusTracker;
+use happy_telex_windows::logic::focus::{FocusChange, FocusTracker, Reported};
 use happy_telex_windows::logic::key_map::{classify, KeyInput};
 use happy_telex_windows::logic::session::{Outcome, Session};
 use happy_telex_windows::logic::{apps, autocomplete, learned, timing};
@@ -55,6 +55,8 @@ struct Hook {
     session: Session,
     field: FieldClient,
     focus: FocusTracker,
+    /// Whether the field focus just left was a password field.
+    left_password: bool,
     window: HWND,
     front: Front,
     /// The app in front is excluded, out of reach, or happyTelex itself.
@@ -109,6 +111,7 @@ fn run(session: Session, ready: std::sync::mpsc::Sender<bool>) {
             session,
             field: FieldClient::start(),
             focus: FocusTracker::default(),
+            left_password: false,
             window,
             front: front::describe(window),
             front_passive: true,
@@ -213,9 +216,8 @@ unsafe extern "system" fn window_event(
             // SAFETY: `process` outlives the call.
             unsafe { GetWindowThreadProcessId(window, Some(&mut process)) };
             // Rule 1. Reports from apps in the background do not matter.
-            if process == h.front.process && h.focus.report((window.0 as isize, object, child)) {
-                trace!("focus report: window {window:?} object {object} child {child}");
-                h.field_changed();
+            if process == h.front.process {
+                h.focus_reported((window.0 as isize, object, child));
             }
         }
     });
@@ -314,6 +316,32 @@ impl Hook {
         self.field_changed();
     }
 
+    /// Rule 1: an app says which element has focus.
+    fn focus_reported(&mut self, element: Reported) {
+        let was_away = self.focus.is_away();
+        let change = self.focus.report(element, now());
+        trace!("focus report {element:?}: {change:?}");
+        match change {
+            FocusChange::Same => {}
+            FocusChange::Moved => self.field_changed(),
+            FocusChange::Left => {
+                // Ask about the new field now, so the answer is there when
+                // the user starts typing; `settle` forgets the word then.
+                if !self.front_passive {
+                    if !was_away {
+                        self.left_password = self.field.is_password();
+                    }
+                    self.field.focus_moved();
+                }
+            }
+            FocusChange::Back => {
+                if !self.front_passive {
+                    self.field.focus_back(self.left_password);
+                }
+            }
+        }
+    }
+
     /// Rule 1: focus moved. Rule 3: ask whether it is a password field.
     fn field_changed(&mut self) {
         self.session.reset();
@@ -397,6 +425,10 @@ impl Hook {
             return false;
         }
         let menu_open = self.look_at_window();
+        if self.focus.settle() {
+            self.session.reset();
+            self.last_boundary = None;
+        }
         let mods = keyboard::modifiers();
         let vk = key.vkCode as u16;
         let typed = keyboard::typed(vk, key.scanCode as u16, mods.shift, self.layout);

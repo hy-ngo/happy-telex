@@ -52,6 +52,9 @@ pub struct FieldClient {
     moved: Instant,
     /// The latest question that focus moved for; older answers do not count.
     moved_question: u64,
+    /// What was known about the field when focus left it, while waiting for
+    /// a newer answer after it came straight back.
+    held: Option<bool>,
     /// The program in front has inline autocomplete (D52).
     pub may_suggest: bool,
 }
@@ -65,6 +68,7 @@ impl FieldClient {
             asked: 0,
             moved: Instant::now(),
             moved_question: 1,
+            held: None,
             may_suggest: false,
         }
     }
@@ -74,6 +78,14 @@ impl FieldClient {
         self.check_again();
         self.moved_question = self.asked;
         self.moved = Instant::now();
+        self.held = None;
+    }
+
+    /// Focus came straight back to the field it left, whose state was
+    /// `was_password`: that stands until a new answer comes.
+    pub fn focus_back(&mut self, was_password: bool) {
+        self.focus_moved();
+        self.held = Some(was_password);
     }
 
     /// Focus may have moved without Windows saying so (a click, Tab). The
@@ -90,6 +102,8 @@ impl FieldClient {
         let answer = PASSWORD.load(Ordering::SeqCst);
         if answer / 2 >= self.moved_question {
             answer % 2 == 1
+        } else if let Some(was_password) = self.held {
+            was_password
         } else {
             self.moved.elapsed() < PASSWORD_WAIT
         }
