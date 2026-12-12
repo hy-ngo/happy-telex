@@ -349,7 +349,7 @@ Owner report (2026-12-12): the hide-keyboard and switch-keyboard buttons under t
 
 ## D60. Android: phones get a release build
 Owner decision (2026-12-12). The APK built for phones was a debug build: Android runs debug apps more slowly on purpose, it carried the whole Kotlin library, and it held an engine copy for the x86_64 emulator that no phone uses. CI now builds the phone APK as a release build: not debuggable, trimmed by R8 (unused code and resources removed), ARM processors only (arm64-v8a, armeabi-v7a). It is still signed with the build machine's throwaway debug key, so installing works as before; a real release key and the Play Store stay the owner's decision (D53).
-- The device tests on the emulator run against this same trimmed build (with the emulator's x86_64 engine added for that run only), so a trimming mistake fails in CI, not on a phone. CI checks that the phone APK is not debuggable and holds no x86_64 library.
+- The device tests on the emulator run against `emulatorTest`, a build trimmed with the same rules plus the Kotlin library the tests call into (the shipped app does not need it all) and the emulator's x86_64 engine. A trimming mistake in the app's own code, such as the C layer's names, fails there, not on a phone. CI checks that the phone APK is not debuggable and holds no x86_64 library.
 - The C layer finds the engine's Kotlin functions by name; a keep rule (`android/app/proguard-rules.pro`) stops R8 renaming them.
 - Tests were never in the phone APK: they build into a separate test APK.
 

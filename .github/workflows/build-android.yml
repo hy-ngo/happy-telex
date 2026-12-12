@@ -78,7 +78,7 @@ jobs:
 
       - name: Build the app and its device tests
         working-directory: android
-        run: ./gradlew --no-daemon -Pemulator assembleRelease assembleReleaseAndroidTest
+        run: ./gradlew --no-daemon assembleEmulatorTest assembleEmulatorTestAndroidTest
 
       - name: Device tests on an emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -91,7 +91,7 @@ jobs:
           working-directory: android
           script: |
             adb shell rm -f /sdcard/Download/happytelex-*.png
-            ./gradlew --no-daemon -Pemulator connectedReleaseAndroidTest || { mkdir -p app/build/reports/androidTests/screenshots; adb pull /sdcard/Download/. app/build/reports/androidTests/screenshots/; exit 1; }
+            ./gradlew --no-daemon connectedEmulatorTestAndroidTest || { mkdir -p app/build/reports/androidTests/screenshots; adb pull /sdcard/Download/. app/build/reports/androidTests/screenshots/; exit 1; }
             mkdir -p app/build/reports/androidTests/screenshots
             adb pull /sdcard/Download/. app/build/reports/androidTests/screenshots/
 

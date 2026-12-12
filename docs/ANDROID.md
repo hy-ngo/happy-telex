@@ -58,4 +58,4 @@ cd android
 ./gradlew testDebugUnitTest assembleRelease
 ```
 
-File cho điện thoại ra ở `android/app/build/outputs/apk/release/app-release.apk` (bản thu gọn, chỉ cho chip ARM, D60). Bài thử trên điện thoại đang cắm: `./gradlew connectedReleaseAndroidTest`; trên máy ảo x86_64: thêm `-Pemulator`. Bản `assembleDebug` dùng khi phát triển.
+File cho điện thoại ra ở `android/app/build/outputs/apk/release/app-release.apk` (bản thu gọn, chỉ cho chip ARM, D60). Bài thử trên máy ảo x86_64: `./gradlew connectedEmulatorTestAndroidTest` (bản thu gọn như bản cho điện thoại). Bản `assembleDebug` dùng khi phát triển.

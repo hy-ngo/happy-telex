@@ -43,9 +43,9 @@ android {
         }
     }
 
-    // The device tests run against the build that ships, trimmed by R8, so a
-    // trimming mistake fails in CI and not on a phone (D60).
-    testBuildType = "release"
+    // The device tests run against a build trimmed by R8 like the one that
+    // ships, so a trimming mistake fails in CI and not on a phone (D60).
+    testBuildType = "emulatorTest"
 
     buildTypes {
         // For working on a computer: every processor, the emulator's too.
@@ -62,11 +62,17 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             testProguardFiles("proguard-test-rules.pro")
             signingConfig = signingConfigs.getByName("debug")
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        }
+        // The release build for the CI emulator's device tests: the same
+        // trimming, plus the Kotlin library the tests call into (the app
+        // itself does not need all of it) and the emulator's x86_64 engine.
+        create("emulatorTest") {
+            initWith(getByName("release"))
+            proguardFile("proguard-emulator-rules.pro")
             ndk {
-                abiFilters += listOf("arm64-v8a", "armeabi-v7a")
-                // -Pemulator: the CI emulator's processor, for the device
-                // tests only. The APK given to phones is built without it.
-                if (providers.gradleProperty("emulator").isPresent) abiFilters += "x86_64"
+                abiFilters.clear()
+                abiFilters += "x86_64"
             }
         }
     }
