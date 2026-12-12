@@ -401,7 +401,7 @@ mod e2e {
         for (name, keys, want) in [
             ("rich text", "tooi cos meeting ", "tôi có meeting "),
             ("rich text: Backspace toggles", "bus ⌫", "bú "),
-            ("rich text: toggles again", "bus ⌫⌫ ⌫", "bus "),
+            ("rich text: toggles again", "bar ⌫⌫ ⌫", "bar "),
         ] {
             // SAFETY: our own controls.
             unsafe {
@@ -581,8 +581,8 @@ for (const e of document.querySelectorAll("textarea,input"))
             ("Edge: editable area, toggles again", "his ⌫⌫ ⌫", "his_"),
             (
                 "Edge: editable area, in a sentence",
-                "tooi ddi bus ⌫",
-                "tôi_đi_bú_",
+                "tooi ddi list ⌫",
+                "tôi_đi_lít_",
             ),
         ] {
             type_text(keys, 60);
