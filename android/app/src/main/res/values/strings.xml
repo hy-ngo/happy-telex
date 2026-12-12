@@ -59,5 +59,6 @@
     <string name="key_enter">Xuống dòng</string>
     <string name="key_symbols">Số và ký hiệu</string>
     <string name="key_letters">Chữ cái</string>
+    <string name="key_number_pad">Bàn phím số</string>
     <string name="key_next_keyboard">Bàn phím khác</string>
 </resources>

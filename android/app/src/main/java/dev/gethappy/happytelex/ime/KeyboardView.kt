@@ -25,6 +25,9 @@ import android.widget.TextView
 import dev.gethappy.happytelex.KeyboardSettings
 import dev.gethappy.happytelex.R
 
+/** The number pad a field gets, from the kind of field the app declares (D61). */
+enum class Pad { NUMBER, PHONE, DATETIME }
+
 /** What the keys do. The keyboard itself handles Shift and the symbols page. */
 interface KeyboardListener {
     fun onCharacter(codePoint: Int)
@@ -35,7 +38,8 @@ interface KeyboardListener {
 }
 
 /**
- * The on-screen keyboard: QWERTY letters, a page of digits and symbols,
+ * The on-screen keyboard: QWERTY letters, a page of digits and symbols, a
+ * number pad for number, phone and date fields (D61),
  * Shift, Delete (repeats while held), Space, Enter. Built in code, no
  * extra libraries. Long press on Space opens the system keyboard picker.
  * Colours, key sizes and key sounds follow Google's keyboard (D54).
@@ -46,8 +50,11 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
 
     private var symbols = false
 
-    /** Number, phone and date fields: the symbols page is their home page. */
-    private var symbolsHome = false
+    /** The field's number pad, or null for a text field (D61). */
+    private var pad: Pad? = null
+
+    /** The number pad is on screen (a number field, until ABC is pressed). */
+    private var onPad = false
 
     /** Something was typed on the symbols page since it opened. */
     private var typedOnSymbols = false
@@ -88,9 +95,10 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     }
 
     /** Called when a field gets focus. */
-    fun configure(startWithSymbols: Boolean, enterIcon: Int, enterDescription: String, passive: Boolean) {
-        symbols = startWithSymbols
-        symbolsHome = startWithSymbols
+    fun configure(pad: Pad?, enterIcon: Int, enterDescription: String, passive: Boolean) {
+        this.pad = pad
+        onPad = pad != null
+        symbols = false
         typedOnSymbols = false
         shift = Shift.OFF
         this.enterIcon = enterIcon
@@ -116,6 +124,11 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
 
     private fun rebuild() {
         removeAllViews()
+        val p = pad
+        if (onPad && p != null) {
+            numberPad(p)
+            return
+        }
         // Digits stay on top on both pages, as on Samsung's and Google's
         // keyboards, so both pages have the same height.
         row("1234567890".map { charKey(it) })
@@ -140,11 +153,45 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         row(bottom)
     }
 
-    private fun row(keys: List<View>) {
+    /**
+     * Digits in a 3 by 3 grid with 0 below, as on a phone dial and on
+     * Google's keyboard, and the few signs the kind of field needs (D61).
+     * ABC opens the full keyboard for a field that wrongly says it takes
+     * only numbers. Four rows as tall as the full keyboard's five.
+     */
+    private fun numberPad(p: Pad) {
+        val signs = when (p) {
+            Pad.NUMBER -> "-,."
+            Pad.PHONE -> "+*#"
+            Pad.DATETIME -> "/:-"
+        }
+        val h = KEY_HEIGHT_DP * 5 / 4
+        row("123".map { padKey(it) } + padKey(signs[0], special = true), h)
+        row("456".map { padKey(it) } + padKey(signs[1], special = true), h)
+        row("789".map { padKey(it) } + deleteKey(1f), h)
+        row(listOf(lettersKey(), padKey('0'), padKey(signs[2], special = true), enterKey(1f)), h)
+    }
+
+    private fun padKey(c: Char, special: Boolean = false): View {
+        val v = key(c.toString(), c.toString(), 1f, special = special) { listener.onCharacter(c.code) }
+        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
+        return v
+    }
+
+    /** On the number pad: the full keyboard. */
+    private fun lettersKey(): View =
+        key("ABC", context.getString(R.string.key_letters), 1f, special = true, small = true) {
+            onPad = false
+            symbols = false
+            shift = Shift.OFF
+            rebuildSoon()
+        }
+
+    private fun row(keys: List<View>, heightDp: Int = KEY_HEIGHT_DP) {
         val r = LinearLayout(context)
         r.orientation = HORIZONTAL
         keys.forEach { r.addView(it) }
-        addView(r, LayoutParams(LayoutParams.MATCH_PARENT, dp(KEY_HEIGHT_DP)))
+        addView(r, LayoutParams(LayoutParams.MATCH_PARENT, dp(heightDp)))
     }
 
     // ---- keys --------------------------------------------------------------
@@ -220,6 +267,13 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     }
 
     private fun layerKey(): View {
+        // In a number field the letters page leads back to the number pad.
+        if (pad != null && !symbols) {
+            return key("123", context.getString(R.string.key_number_pad), 1.5f, special = true, small = true) {
+                onPad = true
+                rebuildSoon()
+            }
+        }
         // "!#1" as on Samsung's keyboard (owner request), in small type.
         val label = if (symbols) "ABC" else "!#1"
         val description = context.getString(if (symbols) R.string.key_letters else R.string.key_symbols)
@@ -253,8 +307,8 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         ) {
             listener.onCharacter(' '.code)
             // A symbol, then space: back to the letters, as on Google's and
-            // Samsung's keyboards (owner request). Not in number fields.
-            if (symbols && typedOnSymbols && !symbolsHome) {
+            // Samsung's keyboards (owner request).
+            if (symbols && typedOnSymbols) {
                 symbols = false
                 typedOnSymbols = false
                 rebuildSoon()
@@ -263,12 +317,12 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     }
 
     /** A drawn icon for the field's action, on the accent colour, as on Google's keyboard. */
-    private fun enterKey(): View {
+    private fun enterKey(weight: Float = 1.5f): View {
         val v = ImageView(context)
         v.setImageResource(enterIcon)
         v.imageTintList = ColorStateList.valueOf(context.getColor(R.color.key_action_text))
         v.scaleType = ImageView.ScaleType.CENTER
-        style(v, enterDescription, 1.5f, R.drawable.key_action, AudioManager.FX_KEYPRESS_RETURN, null) { listener.onEnter() }
+        style(v, enterDescription, weight, R.drawable.key_action, AudioManager.FX_KEYPRESS_RETURN, null) { listener.onEnter() }
         return v
     }
 

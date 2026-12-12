@@ -353,5 +353,12 @@ Owner decision (2026-12-12). The APK built for phones was a debug build: Android
 - The C layer finds the engine's Kotlin functions by name; a keep rule (`android/app/proguard-rules.pro`) stops R8 renaming them.
 - Tests were never in the phone APK: they build into a separate test APK.
 
+## D61. Android: a number pad for number, phone and date fields
+Owner request (2026-12-12): when the field takes only numbers, show only number keys. Apps declare the kind of each field; until now such fields opened the full keyboard on its symbols page.
+- **Number fields** get 1 to 9 in a 3 by 3 grid with 0 below, as on a phone dial and on Google's keyboard, plus `-` `,` `.`, Delete and Enter. **Phone fields** get `+` `*` `#` in place of the three signs; **date and time fields** get `/` `:` `-`.
+- **ABC** on the pad opens the full keyboard, for an app that marks a field as numbers when it takes more; **123** on the letters page goes back to the pad. The pad's four rows are as tall as the full keyboard's five, so the keyboard does not change height.
+- Nothing else changes in those fields: they already got no Telex (SPEC 6 rule 3). The rule "a symbol then space returns to the letters" (D54) now applies on the symbols page in every field, since number fields no longer use that page.
+- Tested on the emulator by turning the try-it field into a number field and a phone field, as an app would.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

@@ -66,8 +66,12 @@ class HappyTelexIme : InputMethodService(), KeyboardListener {
         val i = info ?: EditorInfo()
         val cls = i.inputType and InputType.TYPE_MASK_CLASS
         keyboard?.configure(
-            startWithSymbols = cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE ||
-                cls == InputType.TYPE_CLASS_DATETIME,
+            pad = when (cls) {
+                InputType.TYPE_CLASS_NUMBER -> Pad.NUMBER
+                InputType.TYPE_CLASS_PHONE -> Pad.PHONE
+                InputType.TYPE_CLASS_DATETIME -> Pad.DATETIME
+                else -> null
+            },
             enterIcon = enterIcon(i),
             enterDescription = enterDescription(i),
             passive = isPassive(i),

@@ -2,10 +2,15 @@ package dev.gethappy.happytelex
 
 import android.content.Intent
 import android.os.SystemClock
+import android.text.InputType
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
@@ -131,6 +136,30 @@ class KeyboardUiTest {
     }
 
     @Test
+    fun aNumberFieldGetsTheNumberPad() {
+        openTryField()
+        setTryFieldType(InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        assertTrue("the letters stayed on screen", device.wait(Until.gone(By.desc("q")), TIMEOUT_MS))
+        screenshot("number-pad")
+        tap("12.5")
+        assertEquals("12.5", field().text)
+        // ABC opens the full keyboard; 123 comes back to the pad.
+        key(context.getString(R.string.key_letters)).click()
+        assertNotNull("ABC did not open the letters", key("q"))
+        key(context.getString(R.string.key_number_pad)).click()
+        assertTrue("123 did not bring the pad back", device.wait(Until.gone(By.desc("q")), TIMEOUT_MS))
+    }
+
+    @Test
+    fun aPhoneFieldGetsTheDialPad() {
+        openTryField()
+        setTryFieldType(InputType.TYPE_CLASS_PHONE)
+        assertTrue("the letters stayed on screen", device.wait(Until.gone(By.desc("q")), TIMEOUT_MS))
+        tap("+84")
+        assertEquals("+84", field().text)
+    }
+
+    @Test
     fun theQuickSettingsTileScreenOpensTheKeyboardList() {
         device.pressHome()
         context.startActivity(
@@ -176,6 +205,18 @@ class KeyboardUiTest {
             ev.recycle()
             if (action == MotionEvent.ACTION_DOWN) Thread.sleep(60)
         }
+    }
+
+    /** Makes the try-it field a number, phone or date field, as an app would. */
+    private fun setTryFieldType(type: Int) {
+        instrumentation.runOnMainSync {
+            val activity = ActivityLifecycleMonitorRegistry.getInstance()
+                .getActivitiesInStage(Stage.RESUMED).first()
+            val f = activity.findViewById<EditText>(R.id.try_field)
+            f.inputType = type
+            activity.getSystemService(InputMethodManager::class.java).restartInput(f)
+        }
+        device.waitForIdle()
     }
 
     /**
