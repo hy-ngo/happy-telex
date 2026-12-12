@@ -360,5 +360,10 @@ Owner request (2026-12-12): when the field takes only numbers, show only number 
 - Nothing else changes in those fields: they already got no Telex (SPEC 6 rule 3). The rule "a symbol then space returns to the letters" (D54) now applies on the symbols page in every field, since number fields no longer use that page.
 - Tested on the emulator by turning the try-it field into a number field and a phone field, as an app would.
 
+## D62. `rasp` and `raps` are "both common" words with a Vietnamese default
+Owner request (2026-12-12): `tooi muoons rasp` should give "tôi muốn ráp". Both typings of `ráp`, `rasp` and `raps`, were "Vietnamese rare" because wordfreq puts `ráp` (to assemble) at Zipf 4.14, under the 4.5 line (D28), so `ráp` could not be typed without Delete, even after Vietnamese words. The English words are rarer (`rasp` 2.40, `raps` 3.10). Same fix as `seeps` (D41): the rows in `data/tie_table.csv` and `FORCE_BOTH_VIETNAMESE` in `tools/ties/build_ties.py`. Table: 222 entries, 73 both common, 149 rare.
+- **What the user sees.** Alone, after a Vietnamese word or after one English word: `ráp`. After two English words in a row, or right after a determiner such as `the` (D56): `rasp` or `raps` as typed. One Delete switches either way.
+- **Cost.** The English words "rasp" and "raps" at the start of a sentence or after one English word ("he raps") give `ráp`; Delete fixes it. The owner accepted this for `raps`, the commoner English word of the two.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

@@ -252,6 +252,16 @@ telex	zz	zz
 3d	meeting seeps	meeting sếp		one English word: the default (Vietnamese)
 3d	please send seeps	please send seeps		two English words in a row: English
 delete	seeps \b	seeps\s		sếp can be switched to English
+# ---- rasp is ráp (D62)
+3d	tooi muoons rasp	tôi muốn ráp		D62: ráp is both common; after Vietnamese words it stays
+3d	rasp	ráp		alone: the default (Vietnamese)
+3d	please use rasp	please use rasp		two English words in a row: English
+3d	the rasp	the rasp		after an English determiner: English (D56)
+delete	rasp \b	rasp\s		ráp can be switched to English
+3d	tooi muoons raps	tôi muốn ráp		D62: the tone key last gives ráp too
+3d	raps	ráp		alone: the default (Vietnamese)
+3d	please use raps	please use raps		two English words in a row: English
+delete	raps \b	raps\s		ráp can be switched to English
 # ---- rust defaults to English (D45)
 3d	rust	rust		D45: rust is both common with an English default
 3d	learn rust	learn rust
