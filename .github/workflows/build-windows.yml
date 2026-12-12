@@ -43,7 +43,7 @@ jobs:
         run: |
           cargo build --release -p happy_telex_core
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
-          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && cl /nologo /W3 /MT /Icore\include core\tests\c\smoke.c /Fe:target\smoke.exe /Fo:target\ /link target\release\happy_telex_core.lib kernel32.lib ntdll.lib userenv.lib ws2_32.lib dbghelp.lib"
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && cl /nologo /W3 /MT /Icore\include core\tests\c\smoke.c /Fe:target\smoke.exe /Fo:target\ /link target\release\happy_telex_core.lib kernel32.lib ntdll.lib userenv.lib ws2_32.lib dbghelp.lib synchronization.lib"
           if ($LASTEXITCODE) { exit 1 }
           target\smoke.exe
           if ($LASTEXITCODE) { exit 1 }
