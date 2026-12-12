@@ -6,9 +6,10 @@
 # installing (no rsvg-convert). Renderer: NSImage draws each SVG at the exact pixel
 # size, so every size is rendered from the vector source, not resampled.
 #
-# Input:   assets/logo/Favicon_SkyOnWhite.svg (blue mark on white): the favicon of
-#          the Happy Solutions logo kit v1.4 with its two colours swapped. The app
-#          icon is drawn from it as is, the menu bar mark without the white tile.
+# Inputs, both unchanged from the Happy Solutions logo kit v1.4:
+#   assets/logo/Mark_WhiteSky_OnSky.svg  app icon (white mark on blue); the script
+#                                        only rounds the corners of the blue square
+#   assets/logo/Favicon_WhiteSky.svg     menu bar mark, without its blue tile
 # Outputs: macos/Resources/MenuBarIcon.png      18 px  (template, black + alpha)
 #          macos/Resources/MenuBarIcon@2x.png   36 px  (template, black + alpha)
 #          macos/Resources/MenuBarIcon.pdf      vector template
@@ -42,16 +43,16 @@ PREVIEW="${TMPDIR:-/tmp}/happy-telex-menubar_preview.png"
 # 1. Menu bar mark: the favicon without its tile, pure black (template image).
 # The swaps below are plain text substitutions; stop if the source no longer
 # matches them, instead of silently producing a filled or coloured icon.
-TILE='<rect [^>]*fill="#FFFFFF"/>'
-SOURCE="$LOGO/Favicon_SkyOnWhite.svg"
-for needle in "$TILE" 'stroke="#1673C4"'; do
+TILE='<rect [^>]*fill="#1673C4"/>'
+SOURCE="$LOGO/Favicon_WhiteSky.svg"
+for needle in "$TILE" 'stroke="#FFFFFF"'; do
   if ! grep -q "$needle" "$SOURCE"; then
-    echo "Favicon_SkyOnWhite.svg no longer contains $needle; update build_icons.sh." >&2
+    echo "Favicon_WhiteSky.svg no longer contains $needle; update build_icons.sh." >&2
     exit 1
   fi
 done
-sed -e "s|$TILE||" -e 's/#1673C4/#000000/' "$SOURCE" > "$WORK/menubar_black.svg"
-sed -e "s|$TILE||" -e 's/#1673C4/#FFFFFF/' "$SOURCE" > "$WORK/menubar_white.svg"
+sed -e "s|$TILE||" -e 's/#FFFFFF/#000000/' "$SOURCE" > "$WORK/menubar_black.svg"
+sed -e "s|$TILE||" "$SOURCE" > "$WORK/menubar_white.svg"
 
 swift "$RENDER" png "$WORK/menubar_black.svg" black \
   "$OUT/MenuBarIcon.png:18" "$OUT/MenuBarIcon@2x.png:36"
@@ -61,7 +62,15 @@ swift "$RENDER" pdf "$WORK/menubar_black.svg" "$OUT/MenuBarIcon.pdf" 18
 # 2. App icon: every size rendered from the SVG, then packed into an .iconset.
 ICONSET="$WORK/AppIcon.iconset"
 mkdir -p "$ICONSET"
-swift "$RENDER" png "$SOURCE" keep \
+SQUARE='<rect width="200" height="200" fill="#1673C4"/>'
+if ! grep -q "$SQUARE" "$LOGO/Mark_WhiteSky_OnSky.svg"; then
+  echo "Mark_WhiteSky_OnSky.svg no longer contains $SQUARE; update build_icons.sh." >&2
+  exit 1
+fi
+# The same corners as the kit's favicon (22% of the width).
+sed -e "s|$SQUARE|<rect width=\"200\" height=\"200\" rx=\"44\" fill=\"#1673C4\"/>|" \
+  "$LOGO/Mark_WhiteSky_OnSky.svg" > "$WORK/app_icon.svg"
+swift "$RENDER" png "$WORK/app_icon.svg" keep \
   "$ICONSET/icon_16x16.png:16" "$ICONSET/icon_16x16@2x.png:32" \
   "$ICONSET/icon_32x32.png:32" "$ICONSET/icon_32x32@2x.png:64" \
   "$ICONSET/icon_128x128.png:128" "$ICONSET/icon_128x128@2x.png:256" \

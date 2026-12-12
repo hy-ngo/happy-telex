@@ -28,6 +28,15 @@ NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
 NSColor(deviceRed: 0x3D / 255, green: 0x78 / 255, blue: 0xC4 / 255, alpha: 1).setFill()
 NSRect(x: 0, y: 0, width: width, height: height).fill()
 
+// A white edge around the app icon, which is blue too. 112 is the icon size in
+// build_layout.sh, 22% its corner radius.
+let edge = 4.0, icon = 112.0
+NSColor.white.setFill()
+NSBezierPath(
+    roundedRect: NSRect(x: appX - icon / 2 - edge, y: Double(height) - iconY - icon / 2 - edge,
+                        width: icon + 2 * edge, height: icon + 2 * edge),
+    xRadius: icon * 0.22 + edge, yRadius: icon * 0.22 + edge).fill()
+
 func write(_ text: String, top: Double, size: Double, weight: NSFont.Weight) {
     let style = NSMutableParagraphStyle()
     style.alignment = .center

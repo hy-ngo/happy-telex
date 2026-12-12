@@ -388,7 +388,7 @@ Owner decision (2026-12-12): the first draft opened as a plain white Finder wind
 - **The window.** happyTelex on the left, an arrow, Applications on the right, "Kéo happyTelex vào Applications", and below it how to get past macOS's block ("Open Anyway"). One mid-tone blue behind everything, because Finder may write the icon names in black or white.
 - **The layout is committed, not made by the release build.** Finder saves it in a `.DS_Store`; `tools/dmg/build_layout.sh` makes that file once on a Mac and blanks the disk ids in it, and `scripts/make-dmg.sh` copies it. Driving Finder on GitHub's machines would be one more thing that can fail in a release.
 - **The disk is called "happyTelex Installer".** Finder finds the picture by the disk name, so the two scripts must use the same one.
-- **Icon.** The app and menu bar icons use the favicon shape of the Happy Solutions logo kit v1.4, still blue on white (the kit's is white on blue). The Android icon keeps its own closer spacing, as the owner asked on 2026-12-11.
+- **Icon.** The owner chose `Mark_WhiteSky_OnSky` from the Happy Solutions logo kit v1.4: a thin white H on blue, replacing the blue H on white. The menu bar icon uses the kit's favicon shape, whose thicker strokes stay sharp at 18 px. The Android icon keeps its own drawing (owner request, 2026-12-11).
 Rejected: `create-dmg` or `dmgbuild` (a new dependency in the job that holds the signing key).
 
 ## Open questions
