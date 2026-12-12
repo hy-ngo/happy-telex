@@ -322,7 +322,7 @@ impl Hook {
     /// Rule 1: an app says which element has focus.
     fn focus_reported(&mut self, element: Reported) {
         let was_away = self.focus.is_away();
-        let change = self.focus.report(element, now());
+        let change = self.focus.report(element, now(), self.field.may_suggest);
         trace!("focus report {element:?}: {change:?}");
         match change {
             FocusChange::Same => {}

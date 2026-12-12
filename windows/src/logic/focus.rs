@@ -96,8 +96,10 @@ impl FocusTracker {
         self.away.is_some()
     }
 
-    /// Focus was reported on `element` at tick `now`.
-    pub fn report(&mut self, element: Reported, now: u32) -> FocusChange {
+    /// Focus was reported on `element` at tick `now`. `may_return` is true in
+    /// programs whose address bar sends focus away and back; elsewhere a
+    /// field that focus returns to may hold other text by then.
+    pub fn report(&mut self, element: Reported, now: u32, may_return: bool) -> FocusChange {
         match self.away {
             None if self.field == Some(element) => FocusChange::Same,
             None if self.field.is_none() => {
@@ -110,7 +112,7 @@ impl FocusTracker {
             }
             Some((_, left)) if self.field == Some(element) => {
                 self.away = None;
-                if now.wrapping_sub(left) <= BACK_MS {
+                if may_return && now.wrapping_sub(left) <= BACK_MS {
                     FocusChange::Back
                 } else {
                     FocusChange::Moved
@@ -206,54 +208,63 @@ mod tests {
     #[test]
     fn a_repeated_report_is_not_a_focus_change() {
         let mut t = FocusTracker::default();
-        assert_eq!(t.report(A, 0), FocusChange::Moved);
-        assert_eq!(t.report(A, 10), FocusChange::Same);
+        assert_eq!(t.report(A, 0, true), FocusChange::Moved);
+        assert_eq!(t.report(A, 10, true), FocusChange::Same);
         assert!(!t.gone(600, false));
         t.forget();
-        assert_eq!(t.report(A, 20), FocusChange::Moved);
+        assert_eq!(t.report(A, 20, true), FocusChange::Moved);
     }
 
     #[test]
     fn a_key_after_focus_moved_forgets_the_word() {
         let mut t = FocusTracker::default();
-        t.report(A, 0);
-        assert_eq!(t.report(B, 10), FocusChange::Left);
-        assert_eq!(t.report(B, 12), FocusChange::Same);
+        t.report(A, 0, true);
+        assert_eq!(t.report(B, 10, true), FocusChange::Left);
+        assert_eq!(t.report(B, 12, true), FocusChange::Same);
         assert!(t.is_away());
         assert!(t.gone(600, false));
         assert!(!t.is_away());
         assert!(!t.gone(600, false));
-        assert_eq!(t.report(B, 500), FocusChange::Same);
+        assert_eq!(t.report(B, 500, true), FocusChange::Same);
         // Typed elsewhere in between: coming back is a move like any other.
-        assert_eq!(t.report(A, 510), FocusChange::Left);
+        assert_eq!(t.report(A, 510, true), FocusChange::Left);
         assert!(t.gone(600, false));
     }
 
     #[test]
     fn focus_that_comes_straight_back_keeps_the_word() {
         let mut t = FocusTracker::default();
-        t.report(A, 1000);
-        assert_eq!(t.report(B, 2000), FocusChange::Left);
-        assert_eq!(t.report(C, 2010), FocusChange::Left);
-        assert_eq!(t.report(A, 2031), FocusChange::Back);
+        t.report(A, 1000, true);
+        assert_eq!(t.report(B, 2000, true), FocusChange::Left);
+        assert_eq!(t.report(C, 2010, true), FocusChange::Left);
+        assert_eq!(t.report(A, 2031, true), FocusChange::Back);
         assert!(!t.gone(600, false));
         // Not straight back.
-        t.report(B, 3000);
-        assert_eq!(t.report(A, 3151), FocusChange::Moved);
+        t.report(B, 3000, true);
+        assert_eq!(t.report(A, 3151, true), FocusChange::Moved);
     }
 
     #[test]
     fn a_key_while_focus_may_still_return_decides_nothing() {
         let mut t = FocusTracker::default();
-        t.report(A, 1000);
-        t.report(B, 2000);
+        t.report(A, 1000, true);
+        t.report(B, 2000, true);
         assert!(!t.gone(2024, true));
         assert!(t.is_away());
-        assert_eq!(t.report(A, 2031), FocusChange::Back);
+        assert_eq!(t.report(A, 2031, true), FocusChange::Back);
         // It did not return.
-        t.report(B, 3000);
+        t.report(B, 3000, true);
         assert!(!t.gone(3150, true));
         assert!(t.gone(3151, true));
-        assert_eq!(t.report(B, 3160), FocusChange::Same);
+        assert_eq!(t.report(B, 3160, true), FocusChange::Same);
+    }
+
+    #[test]
+    fn elsewhere_a_quick_return_is_a_new_field() {
+        let mut t = FocusTracker::default();
+        t.report(A, 1000, false);
+        assert_eq!(t.report(B, 2000, false), FocusChange::Left);
+        assert_eq!(t.report(A, 2050, false), FocusChange::Moved);
+        assert!(!t.is_away());
     }
 }

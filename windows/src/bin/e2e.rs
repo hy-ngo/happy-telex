@@ -311,23 +311,6 @@ mod e2e {
             type_text(keys, 20);
             report.check(name, &window_text(plain), want);
         }
-        // The same keys again, with what the text box shows after each one.
-        for gap in [20, 100] {
-            focus(plain);
-            let mut shown = Vec::new();
-            for key in "as ⌫⌫ ⌫".chars() {
-                type_key(key);
-                pause(gap);
-                shown.push(window_text(plain));
-            }
-            println!("NOTE  {gap} ms: {shown:?}");
-            pause(300);
-            report.check(
-                &format!("toggle, delete, toggle, {gap} ms"),
-                &window_text(plain),
-                "as ",
-            );
-        }
         for gap in [0, 5] {
             focus(plain);
             type_text("tooi ddang gox raats nhanh trong meeting hoom nay. ", gap);

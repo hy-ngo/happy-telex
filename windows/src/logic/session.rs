@@ -15,10 +15,9 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 pub trait Field {
     /// The focused element.
     fn focused(&mut self) -> Option<ElementId>;
-    /// The focused element, its selection and the text before the caret, as
-    /// long as `expected`. An app may still be showing the last keys, so
-    /// other text than `expected` is the answer only when it stays.
-    fn snapshot(&mut self, expected: &str) -> Option<FocusSnapshot>;
+    /// The focused element, its selection and the `tail` characters before
+    /// the caret.
+    fn snapshot(&mut self, tail: usize) -> Option<FocusSnapshot>;
     /// D52: is an autocomplete suggestion selected at the end of the field?
     /// False without asking in programs that have no inline autocomplete.
     fn suggestion_selected(&mut self) -> bool;
@@ -161,7 +160,7 @@ impl Session {
         expected: Option<&str>,
         field: &mut dyn Field,
     ) -> bool {
-        let snapshot = expected.and_then(|e| field.snapshot(e));
+        let snapshot = expected.and_then(|e| field.snapshot(e.chars().count()));
         match strict {
             Some(before) => focus::toggle_allowed(before.as_ref(), snapshot.as_ref(), expected),
             None => focus::toggle_allowed_after_boundary(snapshot.as_ref(), expected),
@@ -235,8 +234,7 @@ mod tests {
             self.asks += 1;
             self.answers.then(|| vec![self.id])
         }
-        fn snapshot(&mut self, expected: &str) -> Option<FocusSnapshot> {
-            let tail = expected.chars().count();
+        fn snapshot(&mut self, tail: usize) -> Option<FocusSnapshot> {
             self.asks += 1;
             self.answers.then(|| FocusSnapshot {
                 element: Some(vec![self.id]),
