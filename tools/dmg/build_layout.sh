@@ -54,11 +54,11 @@ tell application "Finder"
         set bounds of w to {300, 200, 900, 628}
         set o to icon view options of w
         set arrangement of o to not arranged
-        set icon size of o to 112
+        set icon size of o to 80
         set text size of o to 13
         set background picture of o to file ".background:background.tiff"
-        set position of item "happyTelex.app" to {150, 190}
-        set position of item "Applications" to {450, 190}
+        set position of item "happyTelex.app" to {180, 150}
+        set position of item "Applications" to {420, 150}
         update without registering applications
         delay 2
         close

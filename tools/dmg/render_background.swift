@@ -4,8 +4,8 @@
 // Usage: swift render_background.swift <out.png> <scale>
 //
 // The size and the two icon centres must match tools/dmg/build_layout.sh.
-// One mid-tone blue everywhere: Finder may write the icon names in black or in
-// white (dark mode), and both are readable on it (at least 4.4 to 1).
+// White, with the logo kit's blue and navy (D66). The icons are 80 wide and bring
+// their own names, which Finder writes below them: keep that area empty.
 
 import AppKit
 
@@ -15,7 +15,13 @@ guard args.count == 3, let scale = Int(args[2]), scale > 0 else {
     exit(1)
 }
 let width = 600, height = 400
-let appX = 150.0, applicationsX = 450.0, iconY = 190.0  // measured from the top
+let appX = 180.0, applicationsX = 420.0, iconY = 150.0  // measured from the top
+
+func rgb(_ hex: Int) -> NSColor {
+    NSColor(deviceRed: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255, alpha: 1)
+}
+let navy = rgb(0x0B1F3A), blue = rgb(0x1A8FE3), grey = rgb(0x4A5A6E), line = rgb(0xE1E8EF)
 
 let rep = NSBitmapImageRep(
     bitmapDataPlanes: nil, pixelsWide: width * scale, pixelsHigh: height * scale,
@@ -25,54 +31,49 @@ rep.size = NSSize(width: width, height: height)
 NSGraphicsContext.saveGraphicsState()
 NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
 
-NSColor(deviceRed: 0x3D / 255, green: 0x78 / 255, blue: 0xC4 / 255, alpha: 1).setFill()
+NSColor.white.setFill()
 NSRect(x: 0, y: 0, width: width, height: height).fill()
 
-// A white edge around the app icon, which is blue too. 112 is the icon size in
-// build_layout.sh, 22% its corner radius.
-let edge = 4.0, icon = 112.0
-NSColor.white.setFill()
-NSBezierPath(
-    roundedRect: NSRect(x: appX - icon / 2 - edge, y: Double(height) - iconY - icon / 2 - edge,
-                        width: icon + 2 * edge, height: icon + 2 * edge),
-    xRadius: icon * 0.22 + edge, yRadius: icon * 0.22 + edge).fill()
-
-func write(_ text: String, top: Double, size: Double, weight: NSFont.Weight) {
-    let style = NSMutableParagraphStyle()
-    style.alignment = .center
-    style.lineSpacing = 3
-    let attributes: [NSAttributedString.Key: Any] = [
-        .font: NSFont.systemFont(ofSize: size, weight: weight),
-        .foregroundColor: NSColor.white, .paragraphStyle: style,
-    ]
-    let box = NSSize(width: Double(width) - 60, height: 200)
-    let options: NSString.DrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
-    let used = (text as NSString).boundingRect(with: box, options: options, attributes: attributes)
-    (text as NSString).draw(
-        with: NSRect(x: 30, y: Double(height) - top - used.height, width: box.width, height: used.height),
-        options: options, attributes: attributes)
+func write(_ text: String, x: Double = 0, top: Double, size: Double, weight: NSFont.Weight,
+           color: NSColor, centred: Bool = false) {
+    let font = NSFont.systemFont(ofSize: size, weight: weight)
+    let string = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color])
+    let used = string.size()
+    let left = centred ? (Double(width) - Double(used.width)) / 2 : x
+    string.draw(at: NSPoint(x: left,
+                            y: Double(height) - top - Double(used.height)))
 }
 
-write("Kéo happyTelex vào Applications", top: 36, size: 24, weight: .semibold)
-write("""
-    Sau đó mở happyTelex từ thư mục Applications.
-    Lần đầu macOS sẽ chặn: bấm Xong (Done), rồi vào Cài đặt Hệ thống ›
-    Quyền riêng tư & Bảo mật, kéo xuống và bấm Vẫn mở (Open Anyway).
-    """, top: 312, size: 13, weight: .medium)
+write("Kéo happyTelex vào Applications", top: 34, size: 22, weight: .semibold, color: navy, centred: true)
 
-NSColor.white.setStroke()
+blue.setStroke()
 let y = Double(height) - iconY
 let arrow = NSBezierPath()
-arrow.lineWidth = 6
+arrow.lineWidth = 3
 arrow.lineCapStyle = .round
 arrow.lineJoinStyle = .round
 let middle = (appX + applicationsX) / 2
-arrow.move(to: NSPoint(x: middle - 42, y: y))
-arrow.line(to: NSPoint(x: middle + 42, y: y))
-arrow.move(to: NSPoint(x: middle + 22, y: y + 20))
-arrow.line(to: NSPoint(x: middle + 42, y: y))
-arrow.line(to: NSPoint(x: middle + 22, y: y - 20))
+arrow.move(to: NSPoint(x: middle - 30, y: y))
+arrow.line(to: NSPoint(x: middle + 30, y: y))
+arrow.move(to: NSPoint(x: middle + 18, y: y + 12))
+arrow.line(to: NSPoint(x: middle + 30, y: y))
+arrow.line(to: NSPoint(x: middle + 18, y: y - 12))
 arrow.stroke()
+
+line.setFill()
+NSRect(x: 60, y: height - 252, width: width - 120, height: 1).fill()
+
+write("Lần đầu mở, macOS sẽ chặn. Cách mở:", x: 60, top: 270, size: 13, weight: .semibold, color: navy)
+let steps = [
+    "Mở happyTelex từ thư mục Applications, bấm Xong (Done).",
+    "Vào Cài đặt Hệ thống › Quyền riêng tư & Bảo mật.",
+    "Kéo xuống, bấm Vẫn mở (Open Anyway).",
+]
+for (index, step) in steps.enumerated() {
+    let top = 296 + Double(index) * 24
+    write("\(index + 1)", x: 60, top: top, size: 13, weight: .semibold, color: rgb(0x1477C9))
+    write(step, x: 80, top: top, size: 13, weight: .regular, color: grey)
+}
 
 NSGraphicsContext.restoreGraphicsState()
 try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: args[1]))
