@@ -435,5 +435,10 @@ Owner decision 2026-12-12 on PR 63: "vẫn cho gõ Telex vào ô password cho c�
 - **Engine.** One switch, `set_learning`, on by default; off, a toggle changes the text but counts for nothing. No rule of section 4 changes, and the Mac and Android apps do not use it.
 - **The Mac cannot follow.** While a password field has Secure Input on, macOS does not deliver key presses to event taps, so the Mac app never sees those keys. Its code does not change. Android was not part of the decision and still does nothing in password fields.
 
+## D72. Mac and Android: a no-break space counts as a space in the toggle check
+Owner request 2026-12-12, after D70 fixed the fault on Windows: check the Mac and Android apps too. Extends D70's rule to them; the check after Enter and Tab (D36) is unchanged.
+- **Mac: the fault is real in Safari's engine.** Measured on GitHub's macOS 15 with a small test page: after `last ` in an editable area, Accessibility gives the last character as U+00A0. The check of D40 found "other text", so Delete only removed the space. Version 0.1.0 has this fault. Plain text fields do not.
+- **Android: not found.** In an editable area of a web page (Android's built-in web view, which uses Chrome's engine, Android 14 emulator) the toggle worked before any change, and that is now a device test. The Android check gets the same rule anyway, so that all three apps follow one rule; other browsers, such as Firefox, were not tried.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

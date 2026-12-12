@@ -114,7 +114,7 @@ These prevent damage to the user's text and are mandatory.
 4. **Excluded apps.** A user-editable list where the app is fully passive (terminals, password managers, games). A sensible default list ships with the app; the user can add apps and remove built-in ones, and the app saves those changes as bundle ids (D37).
 5. **Other layouts.** Active only when the system input source is a Latin layout (ABC, US). Fully passive under Japanese, Chinese, Korean input sources.
 6. **Tap watchdog.** macOS can disable an event tap; re-enable it and check on a timer.
-7. **Toggle check.** Before a Delete toggle, the shell compares the text before the cursor with the word and boundary it typed, when the app can tell it, and toggles only if they are the same. After Enter and Tab the app must be able to tell (D36); after other boundaries and on a repeat, an app that cannot tell gets the toggle as before (D40).
+7. **Toggle check.** Before a Delete toggle, the shell compares the text before the cursor with the word and boundary it typed, when the app can tell it, and toggles only if they are the same. After Enter and Tab the app must be able to tell (D36); after other boundaries and on a repeat, an app that cannot tell gets the toggle as before (D40), and a no-break space before the cursor counts as a space, because editable areas of web pages keep a space at the end of a line that way (D70, D72).
 
 ## 7. Architecture
 
