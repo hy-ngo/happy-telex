@@ -16,10 +16,12 @@ mod shared;
 mod tray;
 
 use windows::core::{w, PCWSTR};
-use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS, LPARAM, WPARAM};
-use windows::Win32::System::Threading::CreateMutexW;
+use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, LPARAM, WPARAM};
+use windows::Win32::System::Threading::{
+    CreateMutexW, OpenProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, IsWindow, PostMessageW, RegisterWindowMessageW, WM_CLOSE,
+    FindWindowW, GetWindowThreadProcessId, PostMessageW, RegisterWindowMessageW, WM_CLOSE,
 };
 
 /// Class of the hidden main window; a second copy finds the first by it.
@@ -59,12 +61,15 @@ fn quit_running_copy() {
         let Ok(window) = FindWindowW(WINDOW_CLASS, None) else {
             return;
         };
+        // Wait for the process, not only its window: the installer replaces
+        // the file next, and Windows locks it until the process is gone.
+        let mut id = 0;
+        GetWindowThreadProcessId(window, Some(&mut id));
+        let process = OpenProcess(PROCESS_SYNCHRONIZE, false, id);
         let _ = PostMessageW(Some(window), WM_CLOSE, WPARAM(0), LPARAM(0));
-        for _ in 0..50 {
-            if !IsWindow(Some(window)).as_bool() {
-                break;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(100));
+        if let Ok(process) = process {
+            WaitForSingleObject(process, 5000);
+            let _ = CloseHandle(process);
         }
     }
 }

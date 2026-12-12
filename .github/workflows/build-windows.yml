@@ -77,6 +77,7 @@ jobs:
           if ($info.ProductName -ne 'happyTelex' -or $info.ProductVersion -ne $env:VERSION) { throw 'wrong version information' }
 
       - name: Install, update, uninstall
+        timeout-minutes: 8
         shell: pwsh
         run: windows\installer\check.ps1 "windows\installer\output\happyTelex-Setup-$env:VERSION.exe"
 

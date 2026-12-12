@@ -2,6 +2,7 @@
 # update), then uninstalls it, checking each time what is left. Used in CI.
 param([Parameter(Mandatory)][string]$Setup)
 $ErrorActionPreference = 'Stop'
+$Setup = (Resolve-Path $Setup).Path
 
 $exe = "$env:LOCALAPPDATA\Programs\happyTelex\happyTelex.exe"
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
@@ -12,9 +13,15 @@ function Need($what, $ok) {
 }
 function Running { @(Get-Process happyTelex -ErrorAction SilentlyContinue) }
 function Autostart { (Get-ItemProperty $run -ErrorAction SilentlyContinue).happyTelex }
+# Not "Start-Process -Wait": that also waits for the programs it starts, and
+# setup starts happyTelex.
+function Finish($file, $arguments) {
+    $p = [Diagnostics.Process]::Start($file, $arguments)
+    if (-not $p.WaitForExit(120000)) { throw "FAIL: $file did not finish" }
+    $p.ExitCode
+}
 function Install {
-    $p = Start-Process $Setup '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
-    Need 'setup succeeds' ($p.ExitCode -eq 0)
+    Need 'setup succeeds' ((Finish $Setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART') -eq 0)
     Start-Sleep 3
 }
 
@@ -29,12 +36,11 @@ Need 'update leaves one copy running' ((Running).Count -eq 1)
 Need 'the old copy was replaced' ((Running)[0].Id -ne $first)
 
 # A second start only shows where the icon is.
-Start-Process $exe -Wait
+Need 'a second start ends by itself' ((Finish $exe '') -eq 0)
 Need 'a second start does not add a copy' ((Running).Count -eq 1)
 
 $un = Get-ChildItem (Split-Path $exe) 'unins*.exe' | Select-Object -First 1
-$p = Start-Process $un.FullName '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait -PassThru
-Need 'uninstaller succeeds' ($p.ExitCode -eq 0)
+Need 'uninstaller succeeds' ((Finish $un.FullName '/VERYSILENT /SUPPRESSMSGBOXES') -eq 0)
 Start-Sleep 3
 Need 'program stopped' ((Running).Count -eq 0)
 Need 'program removed' (-not (Test-Path $exe))
