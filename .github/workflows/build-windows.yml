@@ -1,0 +1,99 @@
+name: Build Windows app
+
+# Tests the engine and the Windows shell on Windows, types real keys into a
+# running test build, then builds the installer and the zip. On main and on
+# pull requests these are what the owner downloads to try (docs/WINDOWS.md).
+# Nothing here publishes a release or signs anything (D67).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # No Visual C++ runtime to install on the user's computer.
+  RUSTFLAGS: -C target-feature=+crt-static
+
+jobs:
+  app:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the build number counts commits
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Clippy
+        run: cargo clippy -p happy_telex_windows --all-targets --features test-input -- -D warnings
+
+      - name: Engine gates and shell tests
+        run: cargo test
+
+      - name: C interface smoke test
+        shell: pwsh
+        run: |
+          cargo build --release -p happy_telex_core
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && cl /nologo /W3 /MT /Icore\include core\tests\c\smoke.c /Fe:target\smoke.exe /Fo:target\ /link target\release\happy_telex_core.lib kernel32.lib ntdll.lib userenv.lib ws2_32.lib dbghelp.lib"
+          if ($LASTEXITCODE) { exit 1 }
+          target\smoke.exe
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Type real keys into a test build
+        run: |
+          cargo build --release -p happy_telex_windows --features test-input --target-dir target/e2e
+          target/e2e/release/e2e.exe target/e2e/release/happyTelex.exe
+
+      - name: Build
+        run: |
+          export HT_BUILD="$(git rev-list --count HEAD)"
+          cargo build --release -p happy_telex_windows
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' windows/Cargo.toml | head -1)"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          ls -l target/release/happyTelex.exe
+
+      - name: Installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y | Out-Host }
+          & $iscc "/DAppVersion=$env:VERSION" "/DExe=$pwd\target\release\happyTelex.exe" windows\installer\happyTelex.iss
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Check the program
+        shell: pwsh
+        run: |
+          $info = (Get-Item target\release\happyTelex.exe).VersionInfo
+          $info | Format-List ProductName, FileDescription, CompanyName, ProductVersion
+          if ($info.ProductName -ne 'happyTelex' -or $info.ProductVersion -ne $env:VERSION) { throw 'wrong version information' }
+
+      - name: Install, update, uninstall
+        shell: pwsh
+        run: windows\installer\check.ps1 "windows\installer\output\happyTelex-Setup-$env:VERSION.exe"
+
+      - name: Pack
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist, zip | Out-Null
+          Copy-Item target\release\happyTelex.exe zip
+          Copy-Item LICENSE zip\LICENSE.txt
+          Copy-Item NOTICE zip\NOTICE.txt
+          Compress-Archive zip\* "dist\happyTelex-$env:VERSION-windows.zip"
+          Copy-Item "windows\installer\output\*.exe" dist
+          Get-ChildItem dist | Get-FileHash | Format-List
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: happyTelex-Windows-${{ github.sha }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
