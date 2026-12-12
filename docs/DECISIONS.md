@@ -395,7 +395,7 @@ Rejected: `create-dmg` or `dmgbuild` (a new dependency in the job that holds the
 Owner decision (2026-12-12), after installing the 0.1.0 draft: the icons in the blue window were too big. Supersedes the colours and the app icon of D65; how the layout is made does not change.
 - **The window.** White, icons 80 wide instead of 112, a thin blue arrow, and the steps to get past macOS's block as a numbered list.
 - **App icon.** `Mark_SkyNavy` from logo kit v1.4, the blue H, on a white rounded tile with a thin grey edge. The tile follows Apple's grid (824 of 1024 with an empty margin); the old icon filled the whole square and looked bigger than its neighbours in the Dock. The menu bar and Android icons do not change.
-- **Cost.** Finder chooses the colour of the icon names. D65 used a mid-tone blue so that black and white names were both readable; on white, white names would not be. Seen in light mode only; dark mode is to be checked by hand.
+- **Dark mode.** D65 used a mid-tone blue in case Finder wrote the icon names in white. Checked on macOS 15.5: with this picture Finder writes them in black in dark mode too, so they are readable on white.
 
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.
