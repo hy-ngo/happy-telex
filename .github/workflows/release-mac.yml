@@ -1,0 +1,121 @@
+name: Release Mac app
+
+# Builds the public happyTelex.dmg, signed with the owner's release
+# certificate (D64).
+#
+# - Pushing a tag such as v0.1.0 also creates a DRAFT GitHub Release with the
+#   .dmg attached. Nobody but the owner sees it until they press Publish.
+# - Running it by hand (Actions > Run workflow) only builds the .dmg and keeps
+#   it as a workflow artifact, for trying it before a release.
+#
+# Secrets, created by the owner with scripts/make-release-cert.sh:
+# MAC_CERT_P12_BASE64 and MAC_CERT_PASSWORD. This workflow never runs for pull
+# requests, and uses no third-party actions, because it holds the signing key.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dmg:
+    runs-on: macos-15
+    permissions:
+      contents: write # create the draft release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the build number counts commits
+          persist-credentials: false
+
+      - name: Check the tag is on main
+        if: github.ref_type == 'tag'
+        run: |
+          git merge-base --is-ancestor HEAD origin/main || {
+            echo "::error::$GITHUB_REF_NAME is not on main. Release only merged code."; exit 1; }
+
+      - name: Add the Rust targets
+        run: |
+          rustup toolchain install stable --profile minimal \
+            --target aarch64-apple-darwin --target x86_64-apple-darwin
+          rustup default stable
+
+      - name: Test the engine
+        run: cargo test --release --manifest-path core/Cargo.toml
+
+      - name: Import the release certificate
+        env:
+          P12: ${{ secrets.MAC_CERT_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+        run: |
+          if [ -z "$P12" ] || [ -z "$P12_PASSWORD" ]; then
+            echo "::error::No release certificate. The owner runs scripts/make-release-cert.sh once."; exit 1
+          fi
+          kc="$RUNNER_TEMP/release.keychain-db"
+          pass="$(uuidgen)"
+          security create-keychain -p "$pass" "$kc"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "$pass" "$kc"
+          printf '%s' "$P12" | base64 --decode > "$RUNNER_TEMP/release.p12"
+          security import "$RUNNER_TEMP/release.p12" -k "$kc" -f pkcs12 -P "$P12_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/release.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pass" "$kc" >/dev/null
+          security list-keychains -d user -s "$kc" login.keychain-db
+          sha1="$(security find-certificate -c "happyTelex Release" -Z "$kc" | awk '/SHA-1 hash/ {print $3}')"
+          [ -n "$sha1" ] || { echo "::error::The secret has no 'happyTelex Release' certificate."; exit 1; }
+          echo "CERT_SHA1=$sha1" >> "$GITHUB_ENV"
+          echo "KEYCHAIN=$kc" >> "$GITHUB_ENV"
+
+      - name: Build and sign
+        run: scripts/build-mac.sh --sign "$CERT_SHA1" --keychain "$KEYCHAIN"
+
+      - name: Check the app
+        run: |
+          app="macos/build/happyTelex.app"
+          archs="$(lipo -archs "$app/Contents/MacOS/HappyTelex")"
+          case "$archs" in *arm64*) ;; *) echo "::error::no arm64 ($archs)"; exit 1 ;; esac
+          case "$archs" in *x86_64*) ;; *) echo "::error::no x86_64 ($archs)"; exit 1 ;; esac
+
+          # macOS keeps the Accessibility permission across updates only when
+          # the app is identified by its id and certificate, not by its build.
+          hash="$(printf '%s' "$CERT_SHA1" | tr 'A-F' 'a-f')"
+          want="identifier \"dev.gethappy.happytelex\" and certificate leaf = H\"$hash\""
+          got="$(codesign -d -r- "$app" 2>/dev/null | sed -n 's/^.*designated => //p')"
+          [ "$got" = "$want" ] || { echo "::error::identity is '$got', expected '$want'"; exit 1; }
+
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in scripts/build-mac.sh"; exit 1
+          fi
+          echo "OK: $version, $archs, $got" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Make the .dmg
+        run: scripts/make-dmg.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: happyTelex-dmg
+          path: macos/build/happyTelex.dmg
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create the draft release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          Bộ gõ Telex cho máy Mac, macOS 12 trở lên, chip Apple và Intel.
+
+          **Cài đặt:** tải **happyTelex.dmg** bên dưới, mở ra, kéo **happyTelex** vào **Applications**. Đang dùng bản cũ thì thoát happyTelex trước.
+
+          App chưa được Apple xác nhận nên macOS sẽ chặn ở lần mở đầu tiên. Cách mở và cách cấp quyền Trợ năng: [Hướng dẫn cài đặt](https://github.com/hy-ngo/happy-telex/blob/main/docs/HUONG-DAN.md#1-cài-đặt).
+          NOTES
+          gh release create "$GITHUB_REF_NAME" macos/build/happyTelex.dmg --repo "$GITHUB_REPOSITORY" \
+            --draft --verify-tag --title "happyTelex ${GITHUB_REF_NAME#v} cho Mac" --notes-file "$RUNNER_TEMP/notes.md"
+
+      - name: Remove the keychain
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.p12"; security delete-keychain "$RUNNER_TEMP/release.keychain-db" || true

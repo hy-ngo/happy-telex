@@ -159,7 +159,7 @@ The engine ships with a command-line test runner. Release gates:
 | 1 | Core engine, data tables, test runner passing gates 1 to 5 |
 | 2 | macOS shell: event tap, corrections, undo, safety rules |
 | 3 | Daily use by the author; tune the tie table from real misses |
-| 4 | Signed and notarized Mac release |
+| 4 | Public Mac release: a signed .dmg on GitHub Releases (D64) |
 | 5 | Windows shell on the same engine |
 | 6 | Android keyboard on the same engine, first version (D53) |
 
@@ -167,7 +167,7 @@ The engine ships with a command-line test runner. Release gates:
 
 - Direct download from GitHub Releases (a .dmg), the same way Vikey is installed. Not the Mac App Store: a global event tap cannot run in a sandboxed app.
 - Author's own use (phase 3): built locally and signed with a self-created certificate, so the Accessibility permission survives rebuilds. No Apple account needed.
-- Public release (phase 4): signed with an Apple Developer ID and notarized, so it opens without Gatekeeper warnings and keeps its Accessibility permission across updates.
+- Public release (phase 4): a .dmg on GitHub Releases, free of charge and not notarized by Apple (D64). Every release is signed with the same self-created release certificate, so the Accessibility permission survives updates. macOS blocks the first opening of each download; the user allows it once with "Open Anyway" (docs/HUONG-DAN.md). A version tag builds the .dmg and a draft release; the owner publishes it. An Apple Developer ID and notarization, which remove that step, can be added later.
 - Android (phase 6): for now a release .apk (trimmed, ARM only, D60) built by GitHub Actions on every change and installed by hand (docs/ANDROID.md). It is signed with the owner's release key, kept in the repository's GitHub secrets and never in the code (D63), so a newer build installs over the older one. A Play Store listing is a decision for later.
 
 ## 11. Reference

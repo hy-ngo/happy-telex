@@ -1,11 +1,15 @@
 # Installing happyTelex on your Mac
 
-There are two ways to get the app. Both give the same app; they differ in how
-macOS treats it.
+**Most people want the release:** download
+[happyTelex.dmg](https://github.com/hy-ngo/happy-telex/releases/latest/download/happyTelex.dmg)
+and follow [HUONG-DAN.md](HUONG-DAN.md) (in Vietnamese). It opens after one
+"Open Anyway", and the Accessibility permission stays after updates (D64).
 
-| | Download from GitHub (CI build) | Build it yourself (signed build) |
+This page is for the two other ways, and for making a release (section C).
+
+| | A. Test build from GitHub Actions | B. Build it yourself (signed build) |
 |---|---|---|
-| What you need | A web browser | Xcode Command Line Tools and Rust |
+| What you need | A GitHub account | Xcode Command Line Tools and Rust |
 | Warning when you first open it | Yes ("Open Anyway", once per download) | No |
 | Accessibility permission after an update | **Must be granted again** | Kept |
 | Runs on | Apple silicon and Intel Macs | Your own Mac |
@@ -24,7 +28,7 @@ files: your learned words and your excluded apps
 
 ---
 
-## A. Download the build from GitHub
+## A. Download a test build from GitHub Actions
 
 Every change merged into `main` is built automatically.
 
@@ -41,8 +45,7 @@ Every change merged into `main` is built automatically.
 
 ### Getting past the Gatekeeper warning
 
-This build is not signed with an Apple Developer ID yet (that comes before the
-public release), so macOS blocks it the first time.
+This build is not notarized by Apple, so macOS blocks it the first time.
 
 1. Double-click **happyTelex** in Applications. macOS says it "cannot be
    opened" or "could not verify" the app. Click **Done** (or **OK**). Do not
@@ -158,6 +161,44 @@ Gatekeeper does not block an app you built on your own Mac, so there is no
 Open **Keychain Access**, choose **login › My Certificates**, find
 **happyTelex**, and delete it. Then reset the permission
 (`tccutil reset Accessibility dev.gethappy.happytelex`).
+
+---
+
+## C. Make a public release (owner)
+
+### Once: the release certificate
+
+Run this yourself in Terminal, from the repository folder. It needs the GitHub
+CLI, signed in (`gh auth login`). You choose a password.
+
+```bash
+scripts/make-release-cert.sh
+```
+
+It sets the two GitHub secrets that sign releases and writes your backup,
+`happyTelex-release.p12`, to your home folder. Keep that file and the password
+somewhere safe, such as a password manager. If the certificate is lost, the next release
+needs a new certificate and every user must grant Accessibility again.
+
+### Each release
+
+1. For a new version number, change `CFBundleShortVersionString` in
+   `scripts/build-mac.sh` through a pull request.
+2. To try the .dmg first: GitHub › **Actions** › **Release Mac app** ›
+   **Run workflow**, then download it from **Artifacts**.
+3. Tag `main` with the same number (here 0.1.0):
+
+   ```bash
+   git fetch origin && git tag v0.1.0 origin/main && git push origin v0.1.0
+   ```
+
+4. After a few minutes a **draft** appears under **Releases**. Download its
+   .dmg and install it, then press **Publish release**. Only now can others see
+   it and does the download link point to it.
+
+If you use your own build (section B) on the same Mac, the release is signed
+with a different certificate: switching between the two needs the permission
+reset described under Troubleshooting.
 
 ---
 

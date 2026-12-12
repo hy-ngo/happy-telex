@@ -43,6 +43,11 @@ jobs:
           [ "$ui" = "true" ] || { echo "::error::LSUIElement is '$ui'"; exit 1; }
           echo "OK: $archs, signature valid, $id, LSUIElement=$ui"
 
+      - name: Pack a .dmg
+        # Not uploaded: this only proves the packing used by release-mac.yml
+        # still works.
+        run: scripts/make-dmg.sh
+
       - name: Zip
         # ditto keeps the bundle's structure, symlinks and signature intact.
         run: |
