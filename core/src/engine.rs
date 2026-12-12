@@ -135,6 +135,10 @@ pub struct Engine {
     after_glue: bool,
     /// The nearest certain words in the current sentence, newest first.
     context: [Option<Lang>; 2],
+    /// The last word, shown in English and followed by a space, is an
+    /// English determiner (`this`, `the`, `my`): the next tie word is
+    /// English (D56).
+    determiner: bool,
     /// The Delete toggle on offer, only right after a boundary.
     toggle: Option<Toggle>,
     /// The last toggled word, for repeating the toggle with Space (D38).
@@ -157,6 +161,7 @@ impl Engine {
             glued: false,
             after_glue: false,
             context: [None, None],
+            determiner: false,
             toggle: None,
             repeat: None,
             learning: Learning::new(),
@@ -215,6 +220,9 @@ impl Engine {
     pub fn feed_boundary(&mut self, b: char) -> Action {
         self.toggle = None;
         let repeat = self.repeat.take();
+        // Read by `decide` below for this word; set again at the end.
+        let after_determiner = self.determiner;
+        self.determiner = false;
         if self.word.is_empty() && b == ' ' {
             if let Some(Repeat {
                 switch,
@@ -231,13 +239,15 @@ impl Engine {
         let had_word = !self.word.is_empty();
         let mut action = Action::PassThrough;
         let mut evidence = None;
+        // The word is shown in English (unchanged by Telex or restored).
+        let mut english_shown = false;
         // What the screen shows for the word once the boundary is applied,
         // if the Delete toggle may switch it: (form shown, learning).
         let mut toggle = None;
         if !self.word.is_empty() {
             match self.mode {
                 Mode::Telex => {
-                    let d = self.decide(b);
+                    let d = self.decide(b, after_determiner);
                     evidence = d.evidence;
                     let mut shown = Form::Output;
                     if d.form != Form::Output {
@@ -257,8 +267,10 @@ impl Engine {
                     if d.toggle && shown == d.form {
                         toggle = Some((shown, d.learnable));
                     }
+                    english_shown = shown == Form::Raw || self.word.output_equals_raw();
                 }
                 Mode::Restored => {
+                    english_shown = true;
                     if is_english_chars(self.word.raw()) {
                         evidence = Some(Lang::English);
                     }
@@ -287,6 +299,7 @@ impl Engine {
             };
             self.toggle = self.make_toggle(b, switch);
         }
+        self.determiner = english_shown && b == ' ' && is_determiner(self.word.raw());
         self.word.clear();
         self.mode = Mode::Telex;
         if let Some(lang) = evidence {
@@ -315,6 +328,8 @@ impl Engine {
         let repeat = self.repeat.take();
         if self.word.is_empty() {
             self.after_glue = false;
+            // The space after a determiner is gone.
+            self.determiner = false;
             // D38: the Delete right after a toggle removes the boundary;
             // a Space next offers the toggle again.
             if let Some(Repeat {
@@ -351,6 +366,7 @@ impl Engine {
         self.glued = false;
         self.after_glue = false;
         self.context = [None, None];
+        self.determiner = false;
         self.toggle = None;
         self.repeat = None;
         Action::PassThrough
@@ -517,6 +533,8 @@ impl Engine {
     /// back to it cancels that count (D32, D38).
     fn apply_toggle(&mut self, t: Toggle) -> Action {
         self.context = t.context;
+        // A switched word is no determiner in either form.
+        self.determiner = false;
         let s = t.switch;
         let mut back = None;
         if let Some(undo) = s.back {
@@ -543,8 +561,9 @@ impl Engine {
 
     // ----- decision -----------------------------------------------------
 
-    /// Rules 1 to 4 for a word ended by boundary `b`.
-    fn decide(&self, b: char) -> Decision {
+    /// Rules 1 to 4 for a word ended by boundary `b`. `after_determiner`:
+    /// the word before, followed by a space, was an English determiner.
+    fn decide(&self, b: char, after_determiner: bool) -> Decision {
         let w = &self.word;
         let out = w.output();
         let out = out.as_chars();
@@ -593,7 +612,7 @@ impl Engine {
         // Rule 3: tie word. Evidence only when the word is English whatever
         // the context (3a, 3c): a context call (3d) never spreads (D46).
         if valid {
-            let (reading, learnable, evidence) = self.decide_tie(b);
+            let (reading, learnable, evidence) = self.decide_tie(b, after_determiner);
             return Decision {
                 form: if reading == Reading::English {
                     Form::Raw
@@ -650,7 +669,7 @@ impl Engine {
     /// rule 3c, where learning applies (D32), and the word's evidence: English
     /// when rule 3a or 3c made it English without looking at the context and
     /// the user has not taught the app this word (D46).
-    fn decide_tie(&self, b: char) -> (Reading, bool, Option<Lang>) {
+    fn decide_tie(&self, b: char, after_determiner: bool) -> (Reading, bool, Option<Lang>) {
         // 3a: split double or two tone keys.
         if !self.word.is_standard_typing() {
             return (Reading::English, false, Some(Lang::English));
@@ -673,7 +692,13 @@ impl Engine {
                 }
             }
         };
-        // 3d: both readings common; the nearest certain words decide.
+        // 3d: both readings common. Right after an English determiner
+        // (`this car`, `the max`), English: Vietnamese puts no English
+        // determiner before a word (D56). Otherwise the nearest certain
+        // words decide.
+        if after_determiner {
+            return (Reading::English, true, None);
+        }
         let reading = match self.context {
             [Some(Lang::Vietnamese), _] => Reading::Vietnamese,
             [Some(Lang::English), Some(Lang::English)] => Reading::English,
@@ -737,6 +762,19 @@ const COMMON_VIETNAMESE: [&str; 53] = [
 
 fn is_common_vietnamese(raw: &[char]) -> bool {
     in_sorted_list(raw, &COMMON_VIETNAMESE)
+}
+
+/// English determiners that make the next tie word English when they are
+/// shown in English and followed by a space (D56). `a` and `an` are left out:
+/// `a` is short for "anh" in Vietnamese chat (`a car ngayf`, anh cả ngày) and
+/// `an` is an everyday Vietnamese word. Sorted, lowercase.
+const DETERMINERS: [&str; 14] = [
+    "each", "every", "her", "his", "its", "my", "our", "that", "the", "their", "these", "this",
+    "those", "your",
+];
+
+fn is_determiner(raw: &[char]) -> bool {
+    in_sorted_list(raw, &DETERMINERS)
 }
 
 /// The part before the apostrophe of English negative contractions (`isn`
@@ -878,6 +916,7 @@ mod tests {
     #[test]
     fn common_vietnamese_list_is_sorted_english_and_unmarked_syllables() {
         assert!(COMMON_VIETNAMESE.windows(2).all(|p| p[0] < p[1]));
+        assert!(DETERMINERS.windows(2).all(|p| p[0] < p[1]));
         for w in COMMON_VIETNAMESE {
             let c: Vec<char> = w.chars().collect();
             assert!(english::is_english(w), "{w}");

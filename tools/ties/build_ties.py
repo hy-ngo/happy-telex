@@ -53,8 +53,9 @@ DEFAULT_MARGIN = 0.75  # English default only if en exceeds vi by this much
 OVERRIDES = {"this": "english", "as": "english", "rust": "english"}
 # Owner-reviewed words that are common in Vietnamese office chat but fall below
 # COMMON_VI in wordfreq (web text): forced to "both common" with a Vietnamese
-# default (D41). `seeps` is sếp (boss).
-FORCE_BOTH_VIETNAMESE = {"seeps"}
+# default. `seeps` is sếp (boss, D41), `rasp` and `raps` are ráp
+# (to assemble, D62).
+FORCE_BOTH_VIETNAMESE = {"seeps", "rasp", "raps"}
 
 TONES = {"̀", "́", "̃", "̉", "̣"}
 HERE = os.path.dirname(os.path.abspath(__file__))

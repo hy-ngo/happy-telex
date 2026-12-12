@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every piece of text in the Android app. Vietnamese, like the Mac app (docs/UI-WORDING.md). -->
+<resources>
+    <string name="app_name">happyTelex</string>
+    <string name="ime_name">happyTelex</string>
+    <string name="subtype_vi">Tiếng Việt (Telex)</string>
+
+    <string name="tagline">Gõ tiếng Việt và tiếng Anh tự nhiên, không cần chuyển chế độ.</string>
+
+    <!-- Setup: one step at a time; hidden once happyTelex is in use. -->
+    <string name="step_enable">Bước 1/2: Bật bàn phím</string>
+    <string name="step_enable_note">Android sẽ cảnh báo rằng bàn phím có thể thu thập chữ bạn gõ. Đó là cảnh báo chung cho mọi bàn phím không phải của hệ thống.</string>
+    <string name="enable_button">Bật happyTelex</string>
+    <string name="step_pick">Bước 2/2: Chọn làm bàn phím</string>
+    <string name="step_pick_note">Chọn happyTelex trong danh sách bàn phím.</string>
+    <string name="pick_button">Chọn happyTelex</string>
+    <string name="status_ready">✓ Đang dùng happyTelex</string>
+
+    <string name="try_title">Gõ thử</string>
+    <string name="try_hint">tooi cos meeting → tôi có meeting</string>
+
+    <string name="keys_title">Phím</string>
+    <string name="sound_switch">Âm thanh khi gõ</string>
+    <string name="vibration_switch">Rung khi gõ</string>
+
+    <string name="switch_title">Quay lại từ bàn phím khác</string>
+    <string name="switch_body">Bàn phím không có phím quả địa cầu (như của Samsung): vuốt xuống từ đầu màn hình, chạm ô "Đổi bàn phím" rồi chọn happyTelex.</string>
+    <string name="add_tile_button">Thêm ô vào Cài đặt nhanh</string>
+    <string name="add_tile_manual">Vuốt xuống hai lần từ đầu màn hình, chạm biểu tượng bút chì (Sửa) và kéo ô "Đổi bàn phím" vào.</string>
+    <string name="add_tile_done">Đã thêm ô "Đổi bàn phím".</string>
+    <string name="tile_label">Đổi bàn phím</string>
+
+    <string name="learned_title">Từ đã học: %1$d</string>
+    <string name="learned_how">Bấm Xóa ngay sau dấu cách để đổi cách viết từ vừa gõ. Đổi cùng một từ hai lần thì từ đó được ghi nhớ.</string>
+    <string name="clear_button">Xóa tất cả</string>
+    <string name="clear_title">Xóa tất cả từ đã học?</string>
+    <string name="clear_message">Tác vụ này không thể hoàn lại.</string>
+    <string name="clear_confirm">Xóa tất cả</string>
+    <string name="clear_cancel">Hủy</string>
+
+    <string name="privacy">Không chữ nào bạn gõ được lưu lại hay gửi đi. happyTelex không truy cập mạng; chỉ danh sách từ đã học được lưu trên máy này.</string>
+    <string name="version_line">happyTelex %1$s</string>
+
+    <string name="space_label">happyTelex</string>
+    <string name="space_label_passive">Không gõ Telex ở ô này</string>
+    <string name="enter_send">Gửi</string>
+    <string name="enter_search">Tìm</string>
+    <string name="enter_go">Đi</string>
+    <string name="enter_next">Tiếp</string>
+    <string name="enter_done">Xong</string>
+    <string name="enter_previous">Lùi</string>
+
+    <!-- Read aloud by screen readers. -->
+    <string name="key_shift">Shift</string>
+    <string name="key_shift_on">Shift, đang bật cho chữ tiếp theo</string>
+    <string name="key_shift_locked">Shift, đang khóa chữ hoa</string>
+    <string name="key_delete">Xóa</string>
+    <string name="key_space">Dấu cách</string>
+    <string name="key_enter">Xuống dòng</string>
+    <string name="key_symbols">Số và ký hiệu</string>
+    <string name="key_letters">Chữ cái</string>
+    <string name="key_number_pad">Bàn phím số</string>
+    <string name="key_next_keyboard">Bàn phím khác</string>
+</resources>

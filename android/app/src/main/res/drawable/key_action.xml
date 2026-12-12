@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Enter: the one key in the accent colour, as on Google's keyboard. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle"><corners android:radius="8dp" /><solid android:color="@color/key_action_pressed" /></shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle"><corners android:radius="8dp" /><solid android:color="@color/key_action" /></shape>
+    </item>
+</selector>

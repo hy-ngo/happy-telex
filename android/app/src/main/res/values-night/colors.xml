@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keyboard colours close to Google's keyboard (Gboard) default theme, dark. -->
+<resources>
+    <color name="keyboard_background">#202124</color>
+    <color name="key">#3C4043</color>
+    <color name="key_special">#2D2F33</color>
+    <color name="key_pressed">#5F6368</color>
+    <color name="key_text">#E8EAED</color>
+    <color name="key_action">#8AB4F8</color>
+    <color name="key_action_pressed">#AECBFA</color>
+    <color name="key_action_text">#202124</color>
+    <color name="brand">#3D8BD9</color>
+    <!-- Settings screen. -->
+    <color name="screen">#17181A</color>
+    <color name="card">#26282B</color>
+    <color name="text">#E8EAED</color>
+    <color name="text_secondary">#A8ACB2</color>
+    <color name="accent">#8AB4F8</color>
+    <color name="accent_soft">#2B3A50</color>
+    <color name="on_accent">#0B1F3A</color>
+    <color name="ok">#81C995</color>
+</resources>

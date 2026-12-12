@@ -1,0 +1,306 @@
+package dev.gethappy.happytelex
+
+import android.content.Intent
+import android.os.SystemClock
+import android.text.InputType
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
+import dev.gethappy.happytelex.switcher.KeyboardPickerActivity
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * End to end on an emulator: turn the happyTelex keyboard on, open the
+ * app's try-it field, tap the on-screen keys and read the field.
+ */
+@RunWith(AndroidJUnit4::class)
+class KeyboardUiTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private val device = UiDevice.getInstance(instrumentation)
+    private val imeId = "${context.packageName}/.ime.HappyTelexIme"
+
+    @Before
+    fun turnKeyboardOn() {
+        device.executeShellCommand("ime enable $imeId")
+        device.executeShellCommand("ime set $imeId")
+    }
+
+    @After
+    fun restoreKeyboard() {
+        device.executeShellCommand("ime reset")
+    }
+
+    @Test
+    fun tappingKeysTypesVietnameseAndEnglish() {
+        openTryField()
+        tap("tooi cos meeting ")
+        assertEquals("tôi có meeting ", field().text)
+    }
+
+    @Test
+    fun deleteRightAfterTheSpaceSwitchesTheWord() {
+        openTryField()
+        tap("last ")
+        assertEquals("last ", field().text)
+        key(context.getString(R.string.key_delete)).click()
+        device.waitForIdle()
+        assertEquals("lát ", field().text)
+    }
+
+    @Test
+    fun shiftCapitalizesOneLetterAndDoubleTapLocksCapitals() {
+        openTryField()
+        screenshot("shift-off")
+        key(context.getString(R.string.key_shift)).click()
+        assertNotNull("Shift does not show as on", key(context.getString(R.string.key_shift_on)))
+        screenshot("shift-on")
+        tap("hi ")
+        assertEquals("Hi ", field().text)
+
+        // Two quick taps lock capitals. UiDevice.click waits for the screen to
+        // settle after each tap, which can take longer than a person's double
+        // tap, so the taps are sent straight to the screen, 150 ms apart.
+        val shift = key(context.getString(R.string.key_shift)).visibleCenter
+        touch(shift.x, shift.y)
+        Thread.sleep(150)
+        touch(shift.x, shift.y)
+        assertNotNull("Shift does not show as locked", key(context.getString(R.string.key_shift_locked)))
+        screenshot("shift-locked")
+        tap("ok")
+        assertEquals("Hi OK", field().text)
+    }
+
+    @Test
+    fun theNumberRowTypesDigitsAndTheGlobeKeyIsThere() {
+        openTryField()
+        tap("a1 2")
+        assertEquals("a1 2", field().text)
+        assertNotNull("no globe key", key(context.getString(R.string.key_next_keyboard)))
+    }
+
+    @Test
+    fun aSymbolThenSpaceGoesBackToTheLetters() {
+        openTryField()
+        key(context.getString(R.string.key_symbols)).click()
+        assertNotNull("the symbols page did not open", key("!"))
+        screenshot("symbols")
+        tap("! ")
+        // The letters are back without touching ABC.
+        tap("a")
+        assertEquals("! a", field().text)
+        screenshot("letters-after-symbol")
+    }
+
+    @Test
+    fun fastOverlappingTapsTypeEveryLetter() {
+        openTryField()
+        // Two thumbs: each key goes down before the one before it comes up,
+        // 30 ms apart, as in fast typing (D58).
+        val text = "tooi cos meeting "
+        val points = text.map { c ->
+            key(if (c == ' ') context.getString(R.string.key_space) else c.toString()).visibleCenter
+        }
+        roll(points)
+        device.waitForIdle()
+        assertEquals("tôi có meeting ", field().text)
+    }
+
+    @Test
+    fun aTapInTheGapOrBesideAStillTypesTheNearestKey() {
+        openTryField()
+        // The bottom edge of q's cell is the drawn gap between the rows.
+        val q = key("q").visibleBounds
+        touch(q.centerX(), q.bottom - 2)
+        device.waitForIdle()
+        // Left of a is the half-key space at the row's end.
+        val a = key("a").visibleBounds
+        touch(a.left - a.width() / 4, a.centerY())
+        device.waitForIdle()
+        assertEquals("qa", field().text)
+    }
+
+    @Test
+    fun aNumberFieldGetsTheNumberPad() {
+        openTryField()
+        setTryFieldType(InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        assertTrue("the letters stayed on screen", device.wait(Until.gone(By.desc("q")), TIMEOUT_MS))
+        screenshot("number-pad")
+        tap("12.5")
+        assertEquals("12.5", field().text)
+        // ABC opens the full keyboard; 123 comes back to the pad.
+        key(context.getString(R.string.key_letters)).click()
+        assertNotNull("ABC did not open the letters", key("q"))
+        key(context.getString(R.string.key_number_pad)).click()
+        assertTrue("123 did not bring the pad back", device.wait(Until.gone(By.desc("q")), TIMEOUT_MS))
+    }
+
+    @Test
+    fun aPhoneFieldGetsTheDialPad() {
+        openTryField()
+        setTryFieldType(InputType.TYPE_CLASS_PHONE)
+        assertTrue("the letters stayed on screen", device.wait(Until.gone(By.desc("q")), TIMEOUT_MS))
+        tap("+84")
+        assertEquals("+84", field().text)
+    }
+
+    @Test
+    fun theQuickSettingsTileScreenOpensTheKeyboardList() {
+        device.pressHome()
+        context.startActivity(
+            Intent(context, KeyboardPickerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        // The system's list shows the names of the keyboards that are on,
+        // ours among them. The launcher may show the app's name too: skip it.
+        val shown = waitFor { listShown() }
+        screenshot("keyboard-list")
+        assertTrue("the keyboard list did not open: ${windowSummary()}", shown)
+        device.pressBack()
+        assertTrue("the keyboard list stayed open", waitFor { !listShown() })
+    }
+
+    private fun listShown(): Boolean =
+        device.findObjects(By.textStartsWith(ourName())).any {
+            val pkg = it.applicationPackage ?: ""
+            pkg != context.packageName && !pkg.contains("launcher")
+        }
+
+    private fun waitFor(condition: () -> Boolean): Boolean {
+        val end = System.currentTimeMillis() + TIMEOUT_MS
+        while (System.currentTimeMillis() < end) {
+            if (condition()) return true
+            Thread.sleep(200)
+        }
+        return false
+    }
+
+    private fun ourName() = context.getString(R.string.ime_name)
+
+    /** What is on screen, for the failure message. */
+    private fun windowSummary(): String =
+        device.findObjects(By.textContains("")).take(20).joinToString { "${it.applicationPackage}:${it.text}" }
+
+    private fun touch(x: Int, y: Int) {
+        val ui = instrumentation.uiAutomation
+        val down = SystemClock.uptimeMillis()
+        for ((action, time) in listOf(MotionEvent.ACTION_DOWN to down, MotionEvent.ACTION_UP to down + 60)) {
+            val ev = MotionEvent.obtain(down, time, action, x.toFloat(), y.toFloat(), 0)
+            ev.source = InputDevice.SOURCE_TOUCHSCREEN
+            ui.injectInputEvent(ev, true)
+            ev.recycle()
+            if (action == MotionEvent.ACTION_DOWN) Thread.sleep(60)
+        }
+    }
+
+    /** Makes the try-it field a number, phone or date field, as an app would. */
+    private fun setTryFieldType(type: Int) {
+        instrumentation.runOnMainSync {
+            val activity = ActivityLifecycleMonitorRegistry.getInstance()
+                .getActivitiesInStage(Stage.RESUMED).first()
+            val f = activity.findViewById<EditText>(R.id.try_field)
+            f.inputType = type
+            activity.getSystemService(InputMethodManager::class.java).restartInput(f)
+        }
+        device.waitForIdle()
+    }
+
+    /**
+     * Rolling taps with two fingers: key i+1 goes down while key i is still
+     * held, then key i comes up. Pointer ids alternate 0, 1.
+     */
+    private fun roll(points: List<android.graphics.Point>) {
+        val ui = instrumentation.uiAutomation
+        val start = SystemClock.uptimeMillis()
+        var t = start
+        fun send(action: Int, ids: List<Int>, at: List<android.graphics.Point>) {
+            val props = ids.map { id ->
+                MotionEvent.PointerProperties().apply {
+                    this.id = id
+                    toolType = MotionEvent.TOOL_TYPE_FINGER
+                }
+            }.toTypedArray()
+            val coords = at.map { p ->
+                MotionEvent.PointerCoords().apply {
+                    x = p.x.toFloat()
+                    y = p.y.toFloat()
+                    pressure = 1f
+                    size = 1f
+                }
+            }.toTypedArray()
+            val ev = MotionEvent.obtain(
+                start, t, action, ids.size, props, coords, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0,
+            )
+            ui.injectInputEvent(ev, true)
+            ev.recycle()
+            t += 15
+            Thread.sleep(15)
+        }
+        send(MotionEvent.ACTION_DOWN, listOf(0), listOf(points[0]))
+        for (i in 1 until points.size) {
+            val held = (i - 1) % 2
+            val next = i % 2
+            // Pointers sorted by id; the action index is the one that changes.
+            val ids = listOf(0, 1)
+            val at = if (held == 0) listOf(points[i - 1], points[i]) else listOf(points[i], points[i - 1])
+            val nextIndex = ids.indexOf(next)
+            val heldIndex = ids.indexOf(held)
+            send(MotionEvent.ACTION_POINTER_DOWN or (nextIndex shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), ids, at)
+            send(MotionEvent.ACTION_POINTER_UP or (heldIndex shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), ids, at)
+            // The held finger is gone: the next event has one pointer.
+            if (i == points.size - 1) send(MotionEvent.ACTION_UP, listOf(next), listOf(points[i]))
+            else send(MotionEvent.ACTION_MOVE, listOf(next), listOf(points[i]))
+        }
+    }
+
+    /** Saved on the emulator for the CI run to keep, so the keys can be seen. */
+    private fun screenshot(name: String) {
+        device.waitForIdle()
+        device.executeShellCommand("screencap -p /sdcard/Download/happytelex-$name.png")
+    }
+
+    private fun openTryField(): UiObject2 {
+        context.startActivity(
+            Intent(context, SettingsActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+        )
+        val field = device.wait(Until.findObject(By.res(context.packageName, "try_field")), TIMEOUT_MS)
+        assertNotNull("the try-it field did not appear", field)
+        field.click()
+        assertNotNull("the happyTelex keyboard did not appear", device.wait(Until.findObject(By.desc("q")), TIMEOUT_MS))
+        return field
+    }
+
+    private fun field(): UiObject2 = device.findObject(By.res(context.packageName, "try_field"))
+
+    private fun key(description: String): UiObject2 {
+        val k = device.wait(Until.findObject(By.desc(description)), TIMEOUT_MS)
+        assertNotNull("no key \"$description\"", k)
+        return k
+    }
+
+    private fun tap(text: String) {
+        for (c in text) {
+            key(if (c == ' ') context.getString(R.string.key_space) else c.toString()).click()
+            device.waitForIdle()
+        }
+    }
+
+    companion object {
+        private const val TIMEOUT_MS = 10_000L
+    }
+}
