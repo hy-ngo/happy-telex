@@ -23,6 +23,7 @@ mod e2e {
     use windows::Win32::System::Com::{
         CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED,
     };
+    use windows::Win32::System::LibraryLoader::LoadLibraryW;
     use windows::Win32::UI::Accessibility::{
         CUIAutomation8, IUIAutomation, IUIAutomationValuePattern, UIA_ValuePatternId,
     };
@@ -74,6 +75,7 @@ mod e2e {
         pause(500);
 
         text_box(&mut report);
+        rich_text_box(&mut report);
         browser(&mut report);
         files(&mut report);
 
@@ -347,9 +349,74 @@ mod e2e {
         }
     }
 
+    /// The text box of WordPad, and of Notepad on Windows 11.
+    fn rich_text_box(report: &mut Report) {
+        // SAFETY: a system library and standard classes with constant
+        // strings; used on this thread only.
+        let (window, field) = unsafe {
+            let _ = LoadLibraryW(w!("Msftedit.dll"));
+            let window = CreateWindowExW(
+                WINDOW_EX_STYLE(0),
+                w!("#32770"),
+                w!("happyTelex rich text test"),
+                WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+                100,
+                100,
+                600,
+                300,
+                None,
+                None,
+                None,
+                None,
+            )
+            .expect("window");
+            let field = CreateWindowExW(
+                WINDOW_EX_STYLE(0),
+                w!("RICHEDIT50W"),
+                PCWSTR::null(),
+                WS_CHILD | WS_VISIBLE | WINDOW_STYLE(ES_MULTILINE),
+                0,
+                0,
+                500,
+                200,
+                Some(window),
+                None,
+                None,
+                None,
+            )
+            .expect("rich text box");
+            (window, field)
+        };
+        let front = bring_to_front(window);
+        report.check("rich text window is in front", &front.to_string(), "true");
+        for (name, keys, want) in [
+            ("rich text", "tooi cos meeting ", "tôi có meeting "),
+            ("rich text: Backspace toggles", "bus ⌫", "bú "),
+            ("rich text: toggles again", "bus ⌫⌫ ⌫", "bus "),
+        ] {
+            // SAFETY: our own controls.
+            unsafe {
+                let _ = SetWindowTextW(field, w!(""));
+                let _ = SetFocus(Some(window));
+                pause(50);
+                let _ = SetFocus(Some(field));
+            }
+            pause(500);
+            type_text(keys, 20);
+            report.check(name, &window_text(field), want);
+        }
+        // SAFETY: our own window.
+        unsafe {
+            let _ = windows::Win32::UI::WindowsAndMessaging::DestroyWindow(window);
+        }
+    }
+
     const PAGE: &str = r#"<!doctype html><meta charset="utf-8"><title>ready</title>
 <textarea id="t" autofocus></textarea><input id="u"><input id="p" type="password">
+<div id="c" contenteditable style="border:1px solid;min-height:2em"></div>
 <script>
+const c = document.getElementById("c");
+c.addEventListener("input", () => { document.title = "c[" + c.innerText.replace(/[ \u00a0]/g, "_").replaceAll("\n", "|") + "]"; });
 for (const e of document.querySelectorAll("textarea,input"))
   e.addEventListener("input", () => { document.title = e.id + "[" + e.value.replaceAll(" ", "_").replaceAll("\n", "|") + "]"; });
 </script>"#;
@@ -490,6 +557,30 @@ for (const e of document.querySelectorAll("textarea,input"))
             &value("p").unwrap_or_default(),
             "tooi_passwoord_",
         );
+
+        // Zalo, Messenger, Gmail: an editable area, not a text field. It
+        // keeps a space at the end of the line as a no-break space.
+        press(VK_TAB);
+        pause(600);
+        for (name, keys, want) in [
+            (
+                "Edge: editable area",
+                "tooi cos meeting ",
+                "tôi_có_meeting_",
+            ),
+            ("Edge: editable area, Backspace toggles", "bus ⌫", "bú_"),
+            ("Edge: editable area, toggles again", "bus ⌫⌫ ⌫", "bus_"),
+            (
+                "Edge: editable area, in a sentence",
+                "tooi ddi bus ⌫",
+                "tôi_đi_bú_",
+            ),
+        ] {
+            type_text(keys, 60);
+            pause(300);
+            report.check(name, &value("c").unwrap_or_default(), want);
+            clear();
+        }
 
         for (keys, want) in [("hoom", "hôm"), ("car", "cả"), ("vieetj", "việt")] {
             with(VK_CONTROL, VIRTUAL_KEY(u16::from(b'L')));

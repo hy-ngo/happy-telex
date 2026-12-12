@@ -173,6 +173,14 @@ fn helper(questions: Receiver<Question>) {
             }
             Question::Snapshot(tail, tx, until) if !late(until) => {
                 if let Ok(s) = snapshot(&automation, tail) {
+                    // For the e2e log: what kind of answer, never the text.
+                    #[cfg(feature = "test-input")]
+                    eprintln!(
+                        "NOTE  before a toggle: asked {tail}, got {:?}, selected {:?}, no-break space at the end {:?}",
+                        s.before_caret.as_ref().map(|t| t.chars().count()),
+                        s.selected,
+                        s.before_caret.as_ref().map(|t| t.ends_with('\u{a0}')),
+                    );
                     let _ = tx.send(s);
                 }
             }
