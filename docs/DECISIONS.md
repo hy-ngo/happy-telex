@@ -330,5 +330,12 @@ Owner report (2026-12-11): `this car` gave "this cả". The owner: "this" is not
 - Delete right after switches the word as before, and learning counts it as for any rule 3d word.
 Rejected: counting every tie word shown in English as English evidence (D9: one wrong call would spread), and making one English word enough (it would turn "meeting cả ngày" into "meeting car ngày").
 
+## D57. Android: key feedback when the finger lands
+Owner report (2026-12-12): keys still felt slow after D55. Each letter's typing path was already quick (the engine, and an edit sent to the app without waiting), so the delay was in the keys themselves.
+- **Feedback on touch, letter on lift.** Android's standard click ran everything when the finger lifted: highlight, vibration, sound and the letter. Now the key lights up, vibrates and clicks the moment the finger lands, and types when it lifts, as on Google's keyboard.
+- **A finger that slides a little off the key still types it.** Android's click drops a tap that ends outside the key, which in fast typing feels like a missed key.
+- **The click sound on its own thread.** On some phones the sound call waits for Android's sound service; the keyboard no longer waits with it.
+- Long press on space and the globe (the keyboard list) and Delete's repeat work as before. Screen readers still use the standard click.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

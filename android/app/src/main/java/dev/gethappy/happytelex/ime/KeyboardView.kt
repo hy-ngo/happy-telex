@@ -9,6 +9,7 @@ import android.content.res.ColorStateList
 import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
 import android.util.TypedValue
@@ -16,6 +17,7 @@ import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -49,6 +51,9 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     private var typedOnSymbols = false
     private var shift = Shift.OFF
     private var lastShiftTap = 0L
+
+    /** When the finger last touched a key (for the Shift double tap). */
+    private var lastDownAt = 0L
     private var enterIcon = R.drawable.ic_enter
     private var enterDescription = context.getString(R.string.key_enter)
     private val audio = context.getSystemService(AudioManager::class.java)
@@ -82,6 +87,21 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         this.enterDescription = enterDescription
         spaceLabel = context.getString(if (passive) R.string.space_label_passive else R.string.space_label)
         rebuild()
+    }
+
+    private var rebuildPending = false
+
+    /**
+     * From a key's touch: rebuild right after Android has finished handing
+     * the touch to that key, not while it is still doing so.
+     */
+    private fun rebuildSoon() {
+        if (rebuildPending) return
+        rebuildPending = true
+        handler.post {
+            rebuildPending = false
+            rebuild()
+        }
     }
 
     private fun rebuild() {
@@ -125,7 +145,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
             if (symbols) typedOnSymbols = true
             if (shift == Shift.ONCE) {
                 shift = Shift.OFF
-                rebuild()
+                rebuildSoon()
             }
         }
     }
@@ -145,24 +165,18 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
                 Shift.LOCKED -> R.string.key_shift_locked
             },
         )
-        var downAt = 0L
-        val v = iconKey(icon, description, 1.5f) {
+        return iconKey(icon, description, 1.5f) {
             // Time the double tap by when the finger touched, not by when this
             // code runs, so a slow phone does not miss it.
-            val now = if (downAt > 0) downAt else SystemClock.uptimeMillis()
+            val now = if (lastDownAt > 0) lastDownAt else SystemClock.uptimeMillis()
             shift = when {
                 shift == Shift.ONCE && now - lastShiftTap < DOUBLE_TAP_MS -> Shift.LOCKED
                 shift == Shift.OFF -> Shift.ONCE
                 else -> Shift.OFF
             }
             lastShiftTap = now
-            rebuild()
+            rebuildSoon()
         }
-        v.setOnTouchListener { _, ev ->
-            if (ev.actionMasked == MotionEvent.ACTION_DOWN) downAt = ev.eventTime
-            false
-        }
-        return v
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -179,8 +193,8 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     view.isPressed = true
-                    listener.onDelete()
                     feedback(view, AudioManager.FX_KEYPRESS_DELETE)
+                    listener.onDelete()
                     handler.postDelayed(repeat, REPEAT_DELAY_MS)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
@@ -201,37 +215,39 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
             symbols = !symbols
             typedOnSymbols = false
             shift = Shift.OFF
-            rebuild()
+            rebuildSoon()
         }
     }
 
     /** Always shown: the one way out of this keyboard that does not depend on the phone. */
     private fun globeKey(): View {
         // A drawn globe in the key colour: the 🌐 emoji is blue on most phones.
-        val v = iconKey(R.drawable.ic_globe, context.getString(R.string.key_next_keyboard), 1f) { listener.onNextKeyboard() }
-        v.setOnLongClickListener {
-            listener.onPickKeyboard()
-            true
-        }
-        return v
+        return iconKey(
+            R.drawable.ic_globe,
+            context.getString(R.string.key_next_keyboard),
+            1f,
+            onLongPress = listener::onPickKeyboard,
+        ) { listener.onNextKeyboard() }
     }
 
     private fun spaceKey(weight: Float): View {
-        val v = key(spaceLabel, context.getString(R.string.key_space), weight, small = true, sound = AudioManager.FX_KEYPRESS_SPACEBAR) {
+        return key(
+            spaceLabel,
+            context.getString(R.string.key_space),
+            weight,
+            small = true,
+            sound = AudioManager.FX_KEYPRESS_SPACEBAR,
+            onLongPress = listener::onPickKeyboard,
+        ) {
             listener.onCharacter(' '.code)
             // A symbol, then space: back to the letters, as on Google's and
             // Samsung's keyboards (owner request). Not in number fields.
             if (symbols && typedOnSymbols && !symbolsHome) {
                 symbols = false
                 typedOnSymbols = false
-                rebuild()
+                rebuildSoon()
             }
         }
-        v.setOnLongClickListener {
-            listener.onPickKeyboard()
-            true
-        }
-        return v
     }
 
     /** A drawn icon for the field's action, on the accent colour, as on Google's keyboard. */
@@ -240,7 +256,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         v.setImageResource(enterIcon)
         v.imageTintList = ColorStateList.valueOf(context.getColor(R.color.key_action_text))
         v.scaleType = ImageView.ScaleType.CENTER
-        style(v, enterDescription, 1.5f, R.drawable.key_action, AudioManager.FX_KEYPRESS_RETURN) { listener.onEnter() }
+        style(v, enterDescription, 1.5f, R.drawable.key_action, AudioManager.FX_KEYPRESS_RETURN, null) { listener.onEnter() }
         return v
     }
 
@@ -248,12 +264,18 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         it.layoutParams = LayoutParams(0, LayoutParams.MATCH_PARENT, weight)
     }
 
-    private fun iconKey(icon: Int, description: String, weight: Float, onPress: () -> Unit): ImageView {
+    private fun iconKey(
+        icon: Int,
+        description: String,
+        weight: Float,
+        onLongPress: (() -> Unit)? = null,
+        onPress: () -> Unit,
+    ): ImageView {
         val v = ImageView(context)
         v.setImageResource(icon)
         v.imageTintList = ColorStateList.valueOf(context.getColor(R.color.key_text))
         v.scaleType = ImageView.ScaleType.CENTER
-        style(v, description, weight, R.drawable.key_special, AudioManager.FX_KEYPRESS_STANDARD, onPress)
+        style(v, description, weight, R.drawable.key_special, AudioManager.FX_KEYPRESS_STANDARD, onLongPress, onPress)
         return v
     }
 
@@ -264,6 +286,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         special: Boolean = false,
         small: Boolean = false,
         sound: Int = AudioManager.FX_KEYPRESS_STANDARD,
+        onLongPress: (() -> Unit)? = null,
         onPress: () -> Unit,
     ): TextView {
         val v = TextView(context)
@@ -272,18 +295,59 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         v.isSingleLine = true
         v.setTextColor(context.getColor(R.color.key_text))
         v.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (small) 15f else 22f)
-        style(v, description, weight, if (special) R.drawable.key_special else R.drawable.key, sound, onPress)
+        style(v, description, weight, if (special) R.drawable.key_special else R.drawable.key, sound, onLongPress, onPress)
         return v
     }
 
-    private fun style(v: View, description: String, weight: Float, background: Int, sound: Int, onPress: () -> Unit) {
+    /**
+     * Key touch, handled here rather than by Android's click (D57): the key
+     * lights up, vibrates and clicks the moment the finger lands, and types
+     * when the finger lifts, as on Google's keyboard. A finger that slides a
+     * little off the key still types it. Screen readers use the click.
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun style(
+        v: View,
+        description: String,
+        weight: Float,
+        background: Int,
+        sound: Int,
+        onLongPress: (() -> Unit)?,
+        onPress: () -> Unit,
+    ) {
         v.contentDescription = description
         v.setBackgroundResource(background)
         v.isClickable = true
         v.setOnClickListener {
-            // The letter first, then the click: nothing waits on the sound.
-            onPress()
             feedback(it, sound)
+            onPress()
+        }
+        var longFired = false
+        val long = Runnable {
+            longFired = true
+            v.isPressed = false
+            onLongPress?.invoke()
+        }
+        v.setOnTouchListener { view, ev ->
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    lastDownAt = ev.eventTime
+                    longFired = false
+                    view.isPressed = true
+                    feedback(view, sound)
+                    if (onLongPress != null) handler.postDelayed(long, LONG_PRESS_MS)
+                }
+                MotionEvent.ACTION_UP -> {
+                    handler.removeCallbacks(long)
+                    view.isPressed = false
+                    if (!longFired) onPress()
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    handler.removeCallbacks(long)
+                    view.isPressed = false
+                }
+            }
+            true
         }
         // Gaps as on Google's keyboard: narrow between keys in a row, wider
         // between rows.
@@ -299,7 +363,10 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
      */
     private fun feedback(v: View, sound: Int) {
         v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-        if (soundOn) audio?.playSoundEffect(sound, CLICK_VOLUME)
+        // On its own thread: on some phones the call waits for Android's
+        // sound service, and the keyboard must not wait with it.
+        val a = audio ?: return
+        if (soundOn) clickThread.post { a.playSoundEffect(sound, CLICK_VOLUME) }
     }
 
     private fun readRinger() {
@@ -322,6 +389,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     override fun onDetachedFromWindow() {
         context.unregisterReceiver(ringerReceiver)
         handler.removeCallbacksAndMessages(null)
+        rebuildPending = false
         super.onDetachedFromWindow()
     }
 
@@ -337,5 +405,12 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
          * about a fifth of that.
          */
         private const val CLICK_VOLUME = 0.1f
+
+        private val LONG_PRESS_MS = ViewConfiguration.getLongPressTimeout().toLong()
+
+        /** One thread for key clicks, for the life of the keyboard's process. */
+        private val clickThread: Handler by lazy {
+            Handler(HandlerThread("happytelex-click").apply { start() }.looper)
+        }
     }
 }
