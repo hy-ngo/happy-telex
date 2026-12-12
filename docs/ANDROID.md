@@ -9,7 +9,7 @@ Trên Android, happyTelex là một bàn phím. Bạn bật nó trong Cài đặ
 1. Mở trang **Actions** của kho mã trên GitHub, chọn workflow **Build Android app**.
 2. Chọn lần chạy mới nhất có dấu tích xanh.
 3. Kéo xuống phần **Artifacts**, tải **Happy-Telex-Android-…** (cần đăng nhập GitHub). File tải về là một file .zip.
-4. Giải nén để lấy file **happyTelex-debug.apk**.
+4. Giải nén để lấy file **happyTelex.apk**.
 
 ## 2. Cài trên điện thoại
 
@@ -55,7 +55,7 @@ Cần JDK 17, Android SDK và NDK 27.2.12479018, Rust với ba target Android:
 ```
 rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
 cd android
-./gradlew testDebugUnitTest assembleDebug
+./gradlew testDebugUnitTest assembleRelease
 ```
 
-File ra ở `android/app/build/outputs/apk/debug/app-debug.apk`. Bài thử trên máy ảo hoặc điện thoại đang cắm: `./gradlew connectedDebugAndroidTest`.
+File cho điện thoại ra ở `android/app/build/outputs/apk/release/app-release.apk` (bản thu gọn, chỉ cho chip ARM, D60). Bài thử trên điện thoại đang cắm: `./gradlew connectedReleaseAndroidTest`; trên máy ảo x86_64: thêm `-Pemulator`. Bản `assembleDebug` dùng khi phát triển.

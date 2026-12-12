@@ -26,9 +26,6 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
-        }
         externalNativeBuild {
             cmake {
                 arguments += listOf(
@@ -46,9 +43,30 @@ android {
         }
     }
 
+    // The device tests run against the build that ships, trimmed by R8, so a
+    // trimming mistake fails in CI and not on a phone (D60).
+    testBuildType = "release"
+
     buildTypes {
+        // For working on a computer: every processor, the emulator's too.
+        debug {
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+        }
+        // For phones (D60): not debuggable (Android runs debug apps slower),
+        // trimmed by R8, phone processors only. Signed with the build
+        // machine's throwaway debug key, as before; a real release key is
+        // still the owner's decision for later.
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("debug")
+            ndk {
+                abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+                // -Pemulator: the CI emulator's processor, for the device
+                // tests only. The APK given to phones is built without it.
+                if (providers.gradleProperty("emulator").isPresent) abiFilters += "x86_64"
+            }
         }
     }
 

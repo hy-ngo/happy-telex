@@ -347,5 +347,11 @@ Owner report (2026-12-12): still slow when typing fast, after D57. Owner request
 ## D59. Android: the bar under the keys matches the keyboard
 Owner report (2026-12-12): the hide-keyboard and switch-keyboard buttons under the keys were hard to see. They are Android's own navigation bar buttons; Android drew them light grey on a light strip because the keyboard did not say its background was light. Now the strip has the keyboard's colour and the buttons are dark on the light keyboard and light on the dark one. Checked only on an emulator; the look on Samsung phones needs a manual check.
 
+## D60. Android: phones get a release build
+Owner decision (2026-12-12). The APK built for phones was a debug build: Android runs debug apps more slowly on purpose, it carried the whole Kotlin library, and it held an engine copy for the x86_64 emulator that no phone uses. CI now builds the phone APK as a release build: not debuggable, trimmed by R8 (unused code and resources removed), ARM processors only (arm64-v8a, armeabi-v7a). It is still signed with the build machine's throwaway debug key, so installing works as before; a real release key and the Play Store stay the owner's decision (D53).
+- The device tests on the emulator run against this same trimmed build (with the emulator's x86_64 engine added for that run only), so a trimming mistake fails in CI, not on a phone. CI checks that the phone APK is not debuggable and holds no x86_64 library.
+- The C layer finds the engine's Kotlin functions by name; a keep rule (`android/app/proguard-rules.pro`) stops R8 renaming them.
+- Tests were never in the phone APK: they build into a separate test APK.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.
