@@ -383,5 +383,13 @@ Owner decision (2026-12-12, issue #15): "Làm bản miễn phí", no paid Apple 
 Cost: people who do not trust the warning will not install. If the owner later buys a Developer ID, the certificate changes, so users grant the permission once more.
 Rejected: ad hoc releases (permission lost at every update); signing with the owner's own development certificate (its key would leave their Mac, where it is trusted).
 
+## D65. The .dmg window shows how to install; logo kit v1.4
+Owner decision (2026-12-12): the first draft opened as a plain white Finder window with Applications on the left, and the owner double-clicked the app inside it instead of dragging it.
+- **The window.** happyTelex on the left, an arrow, Applications on the right, "Kéo happyTelex vào Applications", and below it how to get past macOS's block ("Open Anyway"). One mid-tone blue behind everything, because Finder may write the icon names in black or white.
+- **The layout is committed, not made by the release build.** Finder saves it in a `.DS_Store`; `tools/dmg/build_layout.sh` makes that file once on a Mac and blanks the disk ids in it, and `scripts/make-dmg.sh` copies it. Driving Finder on GitHub's machines would be one more thing that can fail in a release.
+- **The disk is called "happyTelex Installer".** Finder finds the picture by the disk name, so the two scripts must use the same one.
+- **Icon.** The app and menu bar icons use the favicon shape of the Happy Solutions logo kit v1.4, still blue on white (the kit's is white on blue). The Android icon keeps its own closer spacing, as the owner asked on 2026-12-11.
+Rejected: `create-dmg` or `dmgbuild` (a new dependency in the job that holds the signing key).
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

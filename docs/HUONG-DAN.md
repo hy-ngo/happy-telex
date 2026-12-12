@@ -11,7 +11,7 @@ tooi cos meeting   →   tôi có meeting
 Cần macOS 12 trở lên, máy chip Apple hoặc Intel.
 
 1. Tải **[happyTelex.dmg](https://github.com/hy-ngo/happy-telex/releases/latest/download/happyTelex.dmg)**. Chỉ tải từ trang GitHub này.
-2. Mở file vừa tải, kéo **happyTelex** vào **Applications** (Ứng dụng).
+2. Mở file vừa tải, kéo **happyTelex** theo mũi tên vào **Applications** (Ứng dụng).
 3. Mở happyTelex từ thư mục Ứng dụng, không mở ngay trong cửa sổ vừa kéo.
 4. Lần đầu, macOS sẽ chặn vì app chưa được Apple xác nhận. Bấm **Xong** (Done), đừng bấm "Chuyển vào Thùng rác".
 5. Vào **Cài đặt Hệ thống › Quyền riêng tư & Bảo mật**, kéo xuống mục **Bảo mật**, bấm **Vẫn mở** (Open Anyway) rồi nhập mật khẩu máy. Nút này chỉ hiện trong khoảng một giờ sau khi app bị chặn. Không thấy thì mở app lại một lần nữa.
