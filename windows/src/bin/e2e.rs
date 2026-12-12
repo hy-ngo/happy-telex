@@ -577,8 +577,8 @@ for (const e of document.querySelectorAll("textarea,input"))
                 "tooi cos meeting ",
                 "tôi_có_meeting_",
             ),
-            ("Edge: editable area, Backspace toggles", "bus ⌫", "bú_"),
-            ("Edge: editable area, toggles again", "bus ⌫⌫ ⌫", "bus_"),
+            ("Edge: editable area, Backspace toggles", "has ⌫", "há_"),
+            ("Edge: editable area, toggles again", "his ⌫⌫ ⌫", "his_"),
             (
                 "Edge: editable area, in a sentence",
                 "tooi ddi bus ⌫",
