@@ -420,5 +420,12 @@ Choices made while building (2026-12-12), no typing rule changes.
 - **No first-run flag on disk.** The installer starts the program with an option that shows where the icon is, and so does opening the program a second time. Nothing new is saved (SPEC 6 rule 3).
 - **Real keys in CI.** A test program types into a text box and Edge on GitHub's Windows machine. The app ignores keys from other programs, so a separate build with the `test-input` feature accepts them; the build users get does not contain it.
 
+## D70. Windows: a no-break space counts as a space in the toggle check
+Owner report 2026-12-12 from the first try on a real Windows computer: typing works, but Space then Backspace does not switch the word. Reproduced in CI in an editable area of a web page in Edge (the kind chat and mail pages use).
+- **Cause.** Such an area keeps a space at the end of the line as a no-break space (U+00A0). The check of D40 compared it with the plain space the shell typed, found "other text", and made Backspace an ordinary delete. Plain text fields, the only ones CI tried before, keep the plain space.
+- **Rule.** In the check after any boundary other than Enter or Tab, a no-break space and a space are the same. It looks the same and one Backspace deletes it. Any other difference still means no toggle. The check after Enter and Tab (D36) is unchanged.
+- **Windows only.** The Mac check has the same comparison and may have the same fault; not tried.
+- **Tests.** The CI test now types in an editable web area and in a rich text box, and types from a thread of its own: before, its own text boxes could not answer the check in time, so the check was not really tried there.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

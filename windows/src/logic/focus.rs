@@ -35,6 +35,8 @@ pub fn toggle_allowed(
 
 /// The toggle after any other boundary, and its repeat (D40): not when the
 /// app answers with other text or a selection; no answer means toggle.
+/// A no-break space counts as a space (D70): editable areas of web pages
+/// keep a space at the end of a line that way.
 pub fn toggle_allowed_after_boundary(
     snapshot: Option<&FocusSnapshot>,
     expected: Option<&str>,
@@ -50,7 +52,10 @@ pub fn toggle_allowed_after_boundary(
     }
     match snapshot.before_caret.as_deref() {
         None | Some("") => true,
-        Some(tail) => tail == expected,
+        Some(tail) => {
+            let plain = |c| if c == '\u{a0}' { ' ' } else { c };
+            tail.chars().map(plain).eq(expected.chars().map(plain))
+        }
     }
 }
 
@@ -199,6 +204,20 @@ mod tests {
             Some(&snap(Some(1), Some(false), Some("x"))),
             None
         ));
+    }
+
+    #[test]
+    fn a_no_break_space_after_the_word_is_a_space() {
+        let ok = |tail: &str| {
+            toggle_allowed_after_boundary(
+                Some(&snap(Some(1), Some(false), Some(tail))),
+                Some("bus "),
+            )
+        };
+        assert!(ok("bus\u{a0}"));
+        assert!(!ok("bú\u{a0}"));
+        assert!(!ok("us\u{a0}\u{a0}"));
+        assert!(!ok("bus\u{2003}"));
     }
 
     const A: Reported = (1, -4, 7);

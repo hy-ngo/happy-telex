@@ -173,12 +173,21 @@ mod e2e {
         ]);
     }
 
-    /// Types text; `⌫` is Backspace, `←` and `→` the arrows.
+    /// Types text; `⌫` is Backspace, `←` and `→` the arrows. On a thread of
+    /// its own: sending a key waits for the hook, and the hook asks this
+    /// program's window about its text, which must be free to answer.
     fn type_text(text: &str, gap: u64) {
-        for c in text.chars() {
-            type_key(c);
-            pause(gap);
+        let text = text.to_string();
+        let typing = std::thread::spawn(move || {
+            for c in text.chars() {
+                type_key(c);
+                std::thread::sleep(Duration::from_millis(gap));
+            }
+        });
+        while !typing.is_finished() {
+            pause(1);
         }
+        typing.join().expect("typing thread");
         pause(150);
     }
 

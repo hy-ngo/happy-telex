@@ -111,6 +111,8 @@ and Edge. The owner fills in the rest on a real computer.
 |---|---|---|---|---|---|
 | Classic text box | ok | ok | ok | CI | |
 | Edge, web page | ok | ok | | CI | |
+| Edge, editable area (chat, mail) | ok | ok since D70 | | CI | The space at the end is a no-break space |
+| Rich text box | ok | ok | | CI | |
 | Edge, address bar | ok | | | CI | Inline autocomplete (D52) |
 | Password field in Edge | passive | | | CI | |
 | Notepad | | | | no | |
