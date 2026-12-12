@@ -75,6 +75,12 @@ jobs:
           $info = (Get-Item target\release\happyTelex.exe).VersionInfo
           $info | Format-List ProductName, FileDescription, CompanyName, ProductVersion
           if ($info.ProductName -ne 'happyTelex' -or $info.ProductVersion -ne $env:VERSION) { throw 'wrong version information' }
+          # The build for users must not take keys from other programs, nor
+          # print the traces of the test build.
+          $probe = 'letter while focus is unsure'
+          $has = { param($f) [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$pwd\$f")).Contains($probe) }
+          if (-not (& $has 'target\e2e\release\happyTelex.exe')) { throw 'the probe text is not in the test build' }
+          if (& $has 'target\release\happyTelex.exe') { throw 'test code in the build for users' }
 
       - name: Install, update, uninstall
         timeout-minutes: 8

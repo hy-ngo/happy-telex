@@ -2,7 +2,7 @@
 
 Single-mode Vietnamese Telex with English auto-correction.
 
-Version 0.9, 2026-12-10. Status: built; the macOS app is in daily use (phase 3). The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
+Version 0.10, 2026-12-12. Status: built; the macOS app is public (phase 4), the Windows app is a first version to try (phase 5). The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Goal
 
@@ -110,7 +110,7 @@ These prevent damage to the user's text and are mandatory.
 
 1. **Buffer safety.** The word buffer is cleared on mouse click, arrow keys, any Cmd/Ctrl shortcut, paste, focus change and app switch. A focus change is a move to a different element; a repeated report for the field that already has focus is not one (D39). A word that was not typed continuously is never rewritten.
 2. **Boundary ordering.** The boundary key is held back, the correction is injected, then the boundary key is re-sent. Enter must never reach the app before the correction. In a browser, if the focused field has a selection reaching its end (an address bar's inline autocomplete), a correction that deletes first sends one extra Delete to remove that selection (D52).
-3. **Secure input.** No processing in password fields. No typed text is ever written to disk or sent anywhere. The only stored data is the per-word preference list from the Learning rule and the excluded app ids from rule 4 (bundle ids only, D37).
+3. **Secure input.** No processing in password fields. No typed text is ever written to disk or sent anywhere. The only stored data is the per-word preference list from the Learning rule and the excluded app ids from rule 4 (bundle ids on the Mac, D37; program file names on Windows, D68).
 4. **Excluded apps.** A user-editable list where the app is fully passive (terminals, password managers, games). A sensible default list ships with the app; the user can add apps and remove built-in ones, and the app saves those changes as bundle ids (D37).
 5. **Other layouts.** Active only when the system input source is a Latin layout (ABC, US). Fully passive under Japanese, Chinese, Korean input sources.
 6. **Tap watchdog.** macOS can disable an event tap; re-enable it and check on a timer.
@@ -124,15 +124,22 @@ core engine (portable, no OS calls)
     out: actions = [backspace N, type "text"] or pass-through
 platform shell: macOS (v1)
     CGEventTap, Accessibility permission, menu bar item
-platform shell: Windows (v2)
-    low-level keyboard hook, SendInput, tray icon
+platform shell: Windows (first version, D67)
+    low-level keyboard hook, SendInput, UI Automation, tray icon
 platform shell: Android (first version, D53)
     keyboard app (InputMethodService) with its own on-screen keys
 ```
 
 - **Core engine:** Rust (crate `core/`) with a small C interface, so the same engine and the same tests serve both platforms. It is a pure state machine: no allocation, file access or system calls on the typing path.
 - **macOS shell:** Swift. Requests Accessibility permission on first launch. Menu bar item (Happy mark as a single-colour template image) with only: an on/off switch (D51), Excluded apps, Learned words, Launch at login, User guide (opens the Vietnamese guide on GitHub), Quit, and a greyed-out version line at the bottom (D47).
-- **Windows shell:** separate thin layer, built after the Mac version is stable.
+- **Windows shell:** Rust, in `windows/`, on the same crate (D67, docs/WINDOWS.md). Windows 10 version 1809 or later and Windows 11, 64-bit Intel/AMD. A tray icon with the same menu as on the Mac; no permission to grant.
+- **Windows and section 6.** The rules keep their meaning; what differs:
+  - Rule 1: in browsers, the Run box and File Explorer, focus that leaves a field and returns within 150 ms is not a focus change; nothing is corrected while it is away (D69). A word that began while the app was passive, or after a dead key (an accent waiting for its letter), is left alone to its end. Keys sent by other programs (password managers, AutoHotkey, the on-screen keyboard) reset the word and pass untouched.
+  - Rule 2: the correction and the boundary key go out in one `SendInput` call. A key that is already 200 ms old passes uncorrected, because Windows may have delivered it. The D52 check covers browsers, the Run box and File Explorer.
+  - Rule 3: Windows has no system-wide switch for password fields, so the shell asks the app through UI Automation, and reads the style of classic text boxes. A newly focused field is left alone until the app answers, at most 300 ms. **An app that never answers gets Telex, password fields included** (D67): a password can come out wrong there, but nothing is stored or sent.
+  - Rule 4: apps are program file names, compared without regard to case. Also passive in any app that runs as administrator while happyTelex does not, because Windows silently drops the keys a normal program sends there.
+  - Rule 5: passive under Japanese, Chinese and Korean, non-Latin layouts, Windows' Vietnamese layout and its Vietnamese input methods. Also paused, with the reason in the menu, while UniKey, EVKey or OpenKey is running.
+  - Rule 6: Windows removes a slow hook without telling. Every 3 seconds the shell compares the last input Windows saw with the last call of its hook and puts the hook back; it also does so after sleep and unlocking.
 - **Android shell:** Kotlin, in `android/`. Android lets only a keyboard app change what is typed, so Happy Telex is a keyboard that the user turns on in Android's settings and picks like any other (D53). The engine is the same Rust crate, built for arm64-v8a, armeabi-v7a and x86_64 and called through a small C file over the existing C interface (JNI). Scope of the first version, and nothing more:
   - A QWERTY letter layout with a row of digits on top and Shift (tap once, tap twice for caps lock), a symbols layout opened with "!#1", comma, dot, space, Delete (hold to repeat) and Enter (an icon for the field's action: return, send, search, go/next, done). A symbol then space returns to the letters (D54). Number, phone and date fields get a number pad: digits in a 3 by 3 grid with 0 below and the signs that kind of field needs, with ABC to open the full keyboard (D61).
   - Colours, key sizes and spacing close to Google's keyboard, light and dark following the phone; each key plays the phone's own key click, quietly (silent on silent or vibrate), and vibrates briefly (D54, D55). Two switches on the settings screen turn the key sound and the vibration off (D58). A tap in the gap between keys types the nearest key, and the half-key space at each end of the a to l row types a or l (D58).
@@ -160,7 +167,7 @@ The engine ships with a command-line test runner. Release gates:
 | 2 | macOS shell: event tap, corrections, undo, safety rules |
 | 3 | Daily use by the author; tune the tie table from real misses |
 | 4 | Public Mac release: a signed .dmg on GitHub Releases (D64) |
-| 5 | Windows shell on the same engine |
+| 5 | Windows shell on the same engine: an unsigned installer and zip (D67) |
 | 6 | Android keyboard on the same engine, first version (D53) |
 
 ## 10. Distribution
@@ -168,6 +175,7 @@ The engine ships with a command-line test runner. Release gates:
 - Direct download from GitHub Releases (a .dmg), the same way Vikey is installed. Not the Mac App Store: a global event tap cannot run in a sandboxed app.
 - Author's own use (phase 3): built locally and signed with a self-created certificate, so the Accessibility permission survives rebuilds. No Apple account needed.
 - Public release (phase 4): a .dmg on GitHub Releases, free of charge and not notarized by Apple (D64). Every release is signed with the same self-created release certificate, so the Accessibility permission survives updates. macOS blocks the first opening of each download; the user allows it once with "Open Anyway" (docs/HUONG-DAN.md). The .dmg opens on a window that shows to drag the app into Applications and how to allow it (D65, D66). A version tag builds the .dmg and a draft release; the owner publishes it. An Apple Developer ID and notarization, which remove that step, can be added later.
+- Windows (phase 5): an installer for the current user (no administrator rights) and a zip, built by GitHub Actions, not signed (D67). Windows warns before the first start; the user chooses "More info", then "Run anyway". A Windows release must not be marked "latest" on GitHub, or the Mac download link breaks (D64).
 - Android (phase 6): for now a release .apk (trimmed, ARM only, D60) built by GitHub Actions on every change and installed by hand (docs/ANDROID.md). It is signed with the owner's release key, kept in the repository's GitHub secrets and never in the code (D63), so a newer build installs over the older one. A Play Store listing is a decision for later.
 
 ## 11. Reference

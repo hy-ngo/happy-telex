@@ -101,3 +101,22 @@ Password fields in any app turn on macOS Secure Input, and Happy Telex then does
   boundary or a toggle; other Deletes are untouched. Measured: 0.3 to 1.1 ms in TextEdit,
   0.3 to 0.8 ms in Signal's search box (the slowest of about 15 was 4.8 ms). Signal answers with
   the text, so its toggle is checked too. Apps that answer nothing get the toggle as before.
+
+# App compatibility (Windows)
+
+Checked by CI on Windows Server with real keys (`windows/src/bin/e2e.rs`): a classic text box
+and Edge. The owner fills in the rest on a real computer.
+
+| App | Typing (`tôi có meeting`) | Backspace toggle (`last`) | Enter toggle | Checked | Notes |
+|---|---|---|---|---|---|
+| Classic text box | ok | ok | ok | CI | |
+| Edge, web page | ok | ok | | CI | |
+| Edge, address bar | ok | | | CI | Inline autocomplete (D52) |
+| Password field in Edge | passive | | | CI | |
+| Notepad | | | | no | |
+| Word | | | | no | AutoCorrect can change a word after Space (D40) |
+| Excel | | | | no | Risk: cell autocomplete selects a suggestion, as in D52, and Excel is not on that list |
+| Chrome | | | | no | |
+| Zalo | | | | no | Electron |
+| Slack, Claude, Messenger | | | | no | Electron |
+| Windows Terminal, cmd, PowerShell | passive | passive | passive | no | Excluded |

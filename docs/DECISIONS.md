@@ -397,5 +397,28 @@ Owner decision (2026-12-12), after installing the 0.1.0 draft: the icons in the 
 - **App icon.** `Mark_SkyNavy` from logo kit v1.4, the blue H, on a white rounded tile with a thin grey edge. The tile follows Apple's grid (824 of 1024 with an empty margin); the old icon filled the whole square and looked bigger than its neighbours in the Dock. The menu bar and Android icons do not change.
 - **Dark mode.** D65 used a mid-tone blue in case Finder wrote the icon names in white. Checked on macOS 15.5: with this picture Finder writes them in black in dark mode too, so they are readable on white.
 
+## D67. Windows: first version
+Owner decision (2026-12-12, issue #17): approved the design note `docs/WINDOWS.md` with the recommended choices, built in one pull request instead of the follow-up issues the note had proposed.
+- **What it is.** The same engine and the same menu in the tray. Windows 10 version 1809 or later and Windows 11, 64-bit Intel/AMD. Written in Rust, so the part that sees every key is memory-safe (D17) and no runtime has to be installed.
+- **Password fields.** SPEC 6 rule 3 says no processing there. Windows has no system-wide sign of a password field, so the shell asks the app. Owner's choice for an app that does not answer: go on with Telex. Cost: a password typed in such an app can be changed (`passwoord`) and the login fails. Nothing is stored or sent. Rejected: passive whenever the app is silent, because Vietnamese typing would stop in those apps with no visible reason.
+- **Not signed, free.** Windows shows "Windows protected your PC" on the first start, and antivirus programs are more likely to raise a false alarm. Free signing through SignPath needs a release that people already use, so it can only come later (docs/WINDOWS.md, section 8).
+- **Download.** An installer for the current user, with "start at sign-in" ticked, and a zip with the program alone. Built by GitHub Actions from the public source. Only the owner publishes a release, and it must not be marked "latest" (D64).
+- **Other Vietnamese typing programs.** happyTelex pauses while UniKey, EVKey or OpenKey runs: two of them at once garble every word, and whether the other one is switched off cannot be seen from outside.
+- **Built-in excluded apps.** Terminals, password managers, remote desktops and virtual machines (the other computer may have its own Vietnamese typing).
+
+## D68. Windows: excluded apps are saved as program file names
+Owner decision (2026-12-12), extends D37. Windows has no bundle ids. The file `%LOCALAPPDATA%\Happy Telex\excluded-apps.json` keeps names such as `Zalo.exe`: at most 64 characters, letters, digits, space and `.-_()+`, ending in `.exe`, so it cannot hold free text. Same shape as on the Mac (added and removed). Not the full path: many apps move to a new folder at each update.
+Cost: programs that share a file name (`javaw.exe`) are excluded together. Every program in a classic console window counts as `conhost.exe`, because Windows names the program inside the console, not the terminal.
+
+## D69. Windows: how the shell differs from the design note
+Choices made while building (2026-12-12), no typing rule changes.
+- **UI Automation runs on its own thread.** The note had the hook thread ask. Windows does not allow such calls from inside a keyboard hook, and an app that hangs would hold the user's key. The hook thread waits at most 100 ms (50 ms for an address bar) and goes on without an answer.
+- **The engine is called through its Rust interface**, not the C one: same engine, no unsafe code in between. An engine bug is caught the same way: the key passes and the word is forgotten (D33).
+- **A word that began while passive is left alone.** Right after focus moves, the shell does not know yet whether the field hides a password. Letters typed before the answer pass, and the rest of that word is not touched, so a half-seen word is never rewritten (SPEC 6 rule 1).
+- **Focus that comes straight back.** While the first word is typed in Edge's address bar, Edge reports focus on its list of suggestions and 30 ms later on the address bar again (measured in CI). Forgetting the word there lost that word. So in programs with such an address bar (the D52 list) a return within 150 ms keeps it. Letters typed in between pass and still count; none of them is corrected, because a correction could delete text in another field, and a word that needed one stays as typed. In all other programs every focus change forgets the word: a field that focus returns to may hold other text by then (a first version kept the word everywhere, and CI caught it). Clicks, arrows, shortcuts and app switches reset at once.
+- **Dead keys.** On US-International, `'` then `e` gives é in the app, which the shell cannot follow; that word is left alone.
+- **No first-run flag on disk.** The installer starts the program with an option that shows where the icon is, and so does opening the program a second time. Nothing new is saved (SPEC 6 rule 3).
+- **Real keys in CI.** A test program types into a text box and Edge on GitHub's Windows machine. The app ignores keys from other programs, so a separate build with the `test-input` feature accepts them; the build users get does not contain it.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.
