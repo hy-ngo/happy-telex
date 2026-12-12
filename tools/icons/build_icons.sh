@@ -7,8 +7,8 @@
 # size, so every size is rendered from the vector source, not resampled.
 #
 # Inputs, both unchanged from the Happy Solutions logo kit v1.4:
-#   assets/logo/Mark_WhiteSky_OnSky.svg  app icon (white mark on blue); the script
-#                                        only rounds the corners of the blue square
+#   assets/logo/Mark_SkyNavy.svg         app icon (blue mark); the script puts it on
+#                                        a white rounded tile
 #   assets/logo/Favicon_WhiteSky.svg     menu bar mark, without its blue tile
 # Outputs: macos/Resources/MenuBarIcon.png      18 px  (template, black + alpha)
 #          macos/Resources/MenuBarIcon@2x.png   36 px  (template, black + alpha)
@@ -62,14 +62,17 @@ swift "$RENDER" pdf "$WORK/menubar_black.svg" "$OUT/MenuBarIcon.pdf" 18
 # 2. App icon: every size rendered from the SVG, then packed into an .iconset.
 ICONSET="$WORK/AppIcon.iconset"
 mkdir -p "$ICONSET"
-SQUARE='<rect width="200" height="200" fill="#1673C4"/>'
-if ! grep -q "$SQUARE" "$LOGO/Mark_WhiteSky_OnSky.svg"; then
-  echo "Mark_WhiteSky_OnSky.svg no longer contains $SQUARE; update build_icons.sh." >&2
+# The tile is 824 of 1024 units with an empty margin, Apple's grid for Mac icons, so
+# the icon is as big as its neighbours in the Dock. The mark takes 62% of the tile's
+# height. The thin grey edge keeps the white tile visible on a white window.
+MARK="$(sed -n 's|^<svg[^>]*>\(<g .*</g>\)</svg>$|\1|p' "$LOGO/Mark_SkyNavy.svg")"
+if [[ "$MARK" != *'stroke="#1A8FE3"'* ]]; then
+  echo "Mark_SkyNavy.svg is no longer one blue <g>; update build_icons.sh." >&2
   exit 1
 fi
-# The same corners as the kit's favicon (22% of the width).
-sed -e "s|$SQUARE|<rect width=\"200\" height=\"200\" rx=\"44\" fill=\"#1673C4\"/>|" \
-  "$LOGO/Mark_WhiteSky_OnSky.svg" > "$WORK/app_icon.svg"
+cat > "$WORK/app_icon.svg" <<SVG
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><rect x="103" y="103" width="818" height="818" rx="182" fill="#FFFFFF" stroke="#D3DCE6" stroke-width="6"/><g transform="translate(192 192) scale(3.2)">$MARK</g></svg>
+SVG
 swift "$RENDER" png "$WORK/app_icon.svg" keep \
   "$ICONSET/icon_16x16.png:16" "$ICONSET/icon_16x16@2x.png:32" \
   "$ICONSET/icon_32x32.png:32" "$ICONSET/icon_32x32@2x.png:64" \
