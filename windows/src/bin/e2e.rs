@@ -174,28 +174,32 @@ mod e2e {
     /// Types text; `⌫` is Backspace, `←` and `→` the arrows.
     fn type_text(text: &str, gap: u64) {
         for c in text.chars() {
-            match c {
-                '⌫' => press(VK_BACK),
-                '←' => press(VK_LEFT),
-                '→' => press(VK_RIGHT),
-                '\n' => press(VK_RETURN),
-                '\t' => press(VK_TAB),
-                _ => {
-                    let mut unit = [0u16; 2];
-                    c.encode_utf16(&mut unit);
-                    // SAFETY: no preconditions.
-                    let code = unsafe { VkKeyScanW(unit[0]) };
-                    let key = VIRTUAL_KEY(code as u16 & 0xFF);
-                    if code >> 8 & 1 != 0 {
-                        with(VK_SHIFT, key);
-                    } else {
-                        press(key);
-                    }
-                }
-            }
+            type_key(c);
             pause(gap);
         }
         pause(150);
+    }
+
+    fn type_key(c: char) {
+        match c {
+            '⌫' => press(VK_BACK),
+            '←' => press(VK_LEFT),
+            '→' => press(VK_RIGHT),
+            '\n' => press(VK_RETURN),
+            '\t' => press(VK_TAB),
+            _ => {
+                let mut unit = [0u16; 2];
+                c.encode_utf16(&mut unit);
+                // SAFETY: no preconditions.
+                let code = unsafe { VkKeyScanW(unit[0]) };
+                let key = VIRTUAL_KEY(code as u16 & 0xFF);
+                if code >> 8 & 1 != 0 {
+                    with(VK_SHIFT, key);
+                } else {
+                    press(key);
+                }
+            }
+        }
     }
 
     fn window_text(window: HWND) -> String {
@@ -306,6 +310,23 @@ mod e2e {
             focus(plain);
             type_text(keys, 20);
             report.check(name, &window_text(plain), want);
+        }
+        // The same keys again, with what the text box shows after each one.
+        for gap in [20, 100] {
+            focus(plain);
+            let mut shown = Vec::new();
+            for key in "as ⌫⌫ ⌫".chars() {
+                type_key(key);
+                pause(gap);
+                shown.push(window_text(plain));
+            }
+            println!("NOTE  {gap} ms: {shown:?}");
+            pause(300);
+            report.check(
+                &format!("toggle, delete, toggle, {gap} ms"),
+                &window_text(plain),
+                "as ",
+            );
         }
         for gap in [0, 5] {
             focus(plain);

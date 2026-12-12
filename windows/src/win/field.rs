@@ -137,8 +137,17 @@ impl Field for FieldClient {
         let question = Question::Snapshot(expected.to_owned(), tx, until);
         self.tx.send(question).ok()?;
         // The latest answer counts; the helper stops when one is final.
-        let mut last = None;
+        let mut last: Option<FocusSnapshot> = None;
         while let Ok(s) = rx.recv_timeout(until.saturating_duration_since(Instant::now())) {
+            // Lengths only, and not in the build users get.
+            #[cfg(feature = "test-input")]
+            eprintln!(
+                "NOTE  text before the caret: {:?} of {} characters, same {}, selected {:?}",
+                s.before_caret.as_ref().map(|t| t.chars().count()),
+                expected.chars().count(),
+                s.before_caret.as_deref() == Some(expected),
+                s.selected
+            );
             last = Some(s);
         }
         last
