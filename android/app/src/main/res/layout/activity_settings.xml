@@ -87,6 +87,23 @@
 
             <TextView
                 style="@style/CardTitle"
+                android:text="@string/keys_title" />
+
+            <Switch
+                android:id="@+id/sound_switch"
+                style="@style/CardSwitch"
+                android:text="@string/sound_switch" />
+
+            <Switch
+                android:id="@+id/vibration_switch"
+                style="@style/CardSwitch"
+                android:text="@string/vibration_switch" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                style="@style/CardTitle"
                 android:text="@string/switch_title" />
 
             <TextView

@@ -103,6 +103,34 @@ class KeyboardUiTest {
     }
 
     @Test
+    fun fastOverlappingTapsTypeEveryLetter() {
+        openTryField()
+        // Two thumbs: each key goes down before the one before it comes up,
+        // 30 ms apart, as in fast typing (D58).
+        val text = "tooi cos meeting "
+        val points = text.map { c ->
+            key(if (c == ' ') context.getString(R.string.key_space) else c.toString()).visibleCenter
+        }
+        roll(points)
+        device.waitForIdle()
+        assertEquals("tôi có meeting ", field().text)
+    }
+
+    @Test
+    fun aTapInTheGapOrBesideAStillTypesTheNearestKey() {
+        openTryField()
+        // The bottom edge of q's cell is the drawn gap between the rows.
+        val q = key("q").visibleBounds
+        touch(q.centerX(), q.bottom - 2)
+        device.waitForIdle()
+        // Left of a is the half-key space at the row's end.
+        val a = key("a").visibleBounds
+        touch(a.left - a.width() / 4, a.centerY())
+        device.waitForIdle()
+        assertEquals("qa", field().text)
+    }
+
+    @Test
     fun theQuickSettingsTileScreenOpensTheKeyboardList() {
         device.pressHome()
         context.startActivity(
@@ -147,6 +175,54 @@ class KeyboardUiTest {
             ui.injectInputEvent(ev, true)
             ev.recycle()
             if (action == MotionEvent.ACTION_DOWN) Thread.sleep(60)
+        }
+    }
+
+    /**
+     * Rolling taps with two fingers: key i+1 goes down while key i is still
+     * held, then key i comes up. Pointer ids alternate 0, 1.
+     */
+    private fun roll(points: List<android.graphics.Point>) {
+        val ui = instrumentation.uiAutomation
+        val start = SystemClock.uptimeMillis()
+        var t = start
+        fun send(action: Int, ids: List<Int>, at: List<android.graphics.Point>) {
+            val props = ids.map { id ->
+                MotionEvent.PointerProperties().apply {
+                    this.id = id
+                    toolType = MotionEvent.TOOL_TYPE_FINGER
+                }
+            }.toTypedArray()
+            val coords = at.map { p ->
+                MotionEvent.PointerCoords().apply {
+                    x = p.x.toFloat()
+                    y = p.y.toFloat()
+                    pressure = 1f
+                    size = 1f
+                }
+            }.toTypedArray()
+            val ev = MotionEvent.obtain(
+                start, t, action, ids.size, props, coords, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0,
+            )
+            ui.injectInputEvent(ev, true)
+            ev.recycle()
+            t += 15
+            Thread.sleep(15)
+        }
+        send(MotionEvent.ACTION_DOWN, listOf(0), listOf(points[0]))
+        for (i in 1 until points.size) {
+            val held = (i - 1) % 2
+            val next = i % 2
+            // Pointers sorted by id; the action index is the one that changes.
+            val ids = listOf(0, 1)
+            val at = if (held == 0) listOf(points[i - 1], points[i]) else listOf(points[i], points[i - 1])
+            val nextIndex = ids.indexOf(next)
+            val heldIndex = ids.indexOf(held)
+            send(MotionEvent.ACTION_POINTER_DOWN or (nextIndex shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), ids, at)
+            send(MotionEvent.ACTION_POINTER_UP or (heldIndex shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), ids, at)
+            // The held finger is gone: the next event has one pointer.
+            if (i == points.size - 1) send(MotionEvent.ACTION_UP, listOf(next), listOf(points[i]))
+            else send(MotionEvent.ACTION_MOVE, listOf(next), listOf(points[i]))
         }
     }
 

@@ -12,6 +12,7 @@ import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import android.view.View
 import android.widget.Button
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import dev.gethappy.happytelex.ime.HappyTelexIme
@@ -44,6 +45,15 @@ class SettingsActivity : Activity() {
         ready = findViewById(R.id.ready)
         learned = findViewById(R.id.learned_title)
         clear = findViewById(R.id.clear_learned)
+        val keys = KeyboardSettings(this)
+        findViewById<Switch>(R.id.sound_switch).apply {
+            isChecked = keys.sound
+            setOnCheckedChangeListener { _, on -> keys.sound = on }
+        }
+        findViewById<Switch>(R.id.vibration_switch).apply {
+            isChecked = keys.vibration
+            setOnCheckedChangeListener { _, on -> keys.vibration = on }
+        }
         findViewById<Button>(R.id.add_tile_button).setOnClickListener { addTile() }
         clear.setOnClickListener { confirmClear() }
         findViewById<TextView>(R.id.version).text = getString(R.string.version_line, appVersion())

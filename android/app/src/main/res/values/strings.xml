@@ -19,6 +19,10 @@
     <string name="try_title">Gõ thử</string>
     <string name="try_hint">tooi cos meeting → tôi có meeting</string>
 
+    <string name="keys_title">Phím</string>
+    <string name="sound_switch">Âm thanh khi gõ</string>
+    <string name="vibration_switch">Rung khi gõ</string>
+
     <string name="switch_title">Quay lại từ bàn phím khác</string>
     <string name="switch_body">Bàn phím không có phím quả địa cầu (như của Samsung): vuốt xuống từ đầu màn hình, chạm ô "Đổi bàn phím" rồi chọn happyTelex.</string>
     <string name="add_tile_button">Thêm ô vào Cài đặt nhanh</string>

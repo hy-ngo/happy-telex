@@ -337,5 +337,12 @@ Owner report (2026-12-12): keys still felt slow after D55. Each letter's typing 
 - **The click sound on its own thread.** On some phones the sound call waits for Android's sound service; the keyboard no longer waits with it.
 - Long press on space and the globe (the keyboard list) and Delete's repeat work as before. Screen readers still use the standard click.
 
+## D58. Android: taps in the gaps count, and switches for sound and vibration
+Owner report (2026-12-12): still slow when typing fast, after D57. Owner request: an option to turn sound and vibration off.
+- **Taps in the gaps were lost.** D54 widened the gaps between keys (6 dp in a row, 10 dp between rows) as empty space between the key views. A tap there reached no key and was dropped, and fast typing lands in the gaps often. Now each key's touch area fills its whole cell and the gap is only drawn inside it, so a tap in a gap types the nearest key, as on Google's keyboard. The half-key space at each end of the a to l row types a or l.
+- **Two fingers on one key.** A second finger landing on a key that is still held (a fast double letter with two thumbs) is now a tap of its own; before, it was ignored.
+- **Switches.** "Âm thanh khi gõ" and "Rung khi gõ" on the settings screen, both on by default, read on every key so a change shows at once. This adds a stored setting, which CLAUDE.md rule 2 did not allow (D54 rejected a sound setting for that reason); the owner asked for it, and the switches say nothing about what is typed. Rule 2 now lists them.
+- Tested on an emulator by rolling taps (each key down before the previous one is up, 15 ms steps) and taps in a gap and beside a. How it feels on a real phone can only be checked by hand.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

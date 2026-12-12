@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.ColorStateList
+import android.graphics.drawable.InsetDrawable
 import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
@@ -21,6 +22,7 @@ import android.view.ViewConfiguration
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import dev.gethappy.happytelex.KeyboardSettings
 import dev.gethappy.happytelex.R
 
 /** What the keys do. The keyboard itself handles Shift and the symbols page. */
@@ -64,6 +66,12 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
      * typing feel slow (owner report, D55).
      */
     private var soundOn = false
+
+    /**
+     * The switches on the settings screen (D58). Read on each key (an
+     * in-memory lookup), so a change shows at once in the try-it field.
+     */
+    private val settings = KeyboardSettings(context)
     private val ringerReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context?, i: Intent?) = readRinger()
     }
@@ -73,7 +81,9 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     init {
         orientation = VERTICAL
         setBackgroundColor(context.getColor(R.color.keyboard_background))
-        setPadding(dp(4), dp(6), dp(4), dp(8))
+        // Small: the gaps between keys are drawn inside each key's touch
+        // area (D58), so they already leave room at the edges.
+        setPadding(dp(1), dp(1), dp(1), dp(3))
         rebuild()
     }
 
@@ -115,7 +125,9 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
             row("=\"':;!?_".map { charKey(it) } + deleteKey(2f))
         } else {
             row("qwertyuiop".map { charKey(it) })
-            row(listOf(spacer(0.5f)) + "asdfghjkl".map { charKey(it) } + spacer(0.5f))
+            // The half key at each end types a and l, as on Google's keyboard.
+            val keys = "asdfghjkl".map { charKey(it) }
+            row(listOf(spacer(0.5f, keys.first())) + keys + spacer(0.5f, keys.last()))
             row(listOf(shiftKey()) + "zxcvbnm".map { charKey(it) } + deleteKey(1.5f))
         }
         val bottom = ArrayList<View>()
@@ -260,8 +272,11 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         return v
     }
 
-    private fun spacer(weight: Float): View = View(context).also {
+    /** Empty space whose touches go to [key]. */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun spacer(weight: Float, key: View): View = View(context).also {
         it.layoutParams = LayoutParams(0, LayoutParams.MATCH_PARENT, weight)
+        it.setOnTouchListener { _, ev -> key.dispatchTouchEvent(ev) }
     }
 
     private fun iconKey(
@@ -316,7 +331,10 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         onPress: () -> Unit,
     ) {
         v.contentDescription = description
-        v.setBackgroundResource(background)
+        // The gap between keys is drawn, not left empty: a tap that lands
+        // in it still types the nearest key (D58). Narrow between keys in a
+        // row, wider between rows, as on Google's keyboard.
+        v.background = InsetDrawable(context.getDrawable(background), dp(3), dp(5), dp(3), dp(5))
         v.isClickable = true
         v.setOnClickListener {
             feedback(it, sound)
@@ -330,14 +348,16 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         }
         v.setOnTouchListener { view, ev ->
             when (ev.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
+                // A second finger on a key already held (a fast double
+                // letter with two thumbs) is a tap of its own.
+                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                     lastDownAt = ev.eventTime
                     longFired = false
                     view.isPressed = true
                     feedback(view, sound)
                     if (onLongPress != null) handler.postDelayed(long, LONG_PRESS_MS)
                 }
-                MotionEvent.ACTION_UP -> {
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
                     handler.removeCallbacks(long)
                     view.isPressed = false
                     if (!longFired) onPress()
@@ -349,11 +369,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
             }
             true
         }
-        // Gaps as on Google's keyboard: narrow between keys in a row, wider
-        // between rows.
-        val lp = LayoutParams(0, LayoutParams.MATCH_PARENT, weight)
-        lp.setMargins(dp(3), dp(5), dp(3), dp(5))
-        v.layoutParams = lp
+        v.layoutParams = LayoutParams(0, LayoutParams.MATCH_PARENT, weight)
     }
 
     /**
@@ -362,7 +378,8 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
      * volume.
      */
     private fun feedback(v: View, sound: Int) {
-        v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        if (settings.vibration) v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        if (!settings.sound) return
         // On its own thread: on some phones the call waits for Android's
         // sound service, and the keyboard must not wait with it.
         val a = audio ?: return
