@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The Happy mark in a 108 dp adaptive icon, about 44 dp across so it
      sits well inside the 66 dp safe zone with white around it (owner
-     request, 2026-12-11: the H was too big next to other app icons). The h and the y sit closer than in assets/logo/Favicon_SkyOnWhite.svg
+     request, 2026-12-11: the H was too big next to other app icons). The h and the y sit closer than in assets/logo/Favicon_WhiteSky.svg
      (owner request, 2026-12-11): the same 12-unit gap between every pair of
      strokes, so the two letters read as one H. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"

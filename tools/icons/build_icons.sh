@@ -6,18 +6,20 @@
 # installing (no rsvg-convert). Renderer: NSImage draws each SVG at the exact pixel
 # size, so every size is rendered from the vector source, not resampled.
 #
-# Inputs:  assets/logo/Mark_MonoSky.svg      (menu bar mark)
-#          assets/logo/Favicon_SkyOnWhite.svg (app icon: blue mark on white)
+# Inputs, both unchanged from the Happy Solutions logo kit v1.4:
+#   assets/logo/Mark_WhiteSky_OnSky.svg  app icon (white mark on blue); the script
+#                                        only rounds the corners of the blue square
+#   assets/logo/Favicon_WhiteSky.svg     menu bar mark, without its blue tile
 # Outputs: macos/Resources/MenuBarIcon.png      18 px  (template, black + alpha)
 #          macos/Resources/MenuBarIcon@2x.png   36 px  (template, black + alpha)
 #          macos/Resources/MenuBarIcon.pdf      vector template
 #          macos/Resources/AppIcon.icns         16 to 1024 px, 1x and 2x
 #          a menu bar preview PNG in the temp folder (to look at, not committed)
 #
-# The menu bar mark's stroke is thickened from 14 to 22 units (of 200) so the
-# strokes stay legible at 18 px. The original stroke renders at about 1.3 px and
-# the horizontal bars come out grey. The thickened copy is made in a temp folder;
-# the source SVG is not changed.
+# The menu bar uses the favicon's shape, not the kit's thin Mark_*.svg: at 18 px a
+# 14-unit stroke renders at about 1.3 px and the horizontal bars come out grey, and
+# thickening the mark would close its 14-unit gaps. The favicon has 22-unit strokes
+# and gaps.
 #
 # Usage: tools/icons/build_icons.sh   (run from anywhere; needs ImageMagick `magick`
 # for the preview only)
@@ -38,21 +40,19 @@ trap 'rm -rf "$WORK"' EXIT
 
 PREVIEW="${TMPDIR:-/tmp}/happy-telex-menubar_preview.png"
 
-# 1. Menu bar mark: thicker stroke, pure black (template image).
+# 1. Menu bar mark: the favicon without its tile, pure black (template image).
 # The swaps below are plain text substitutions; stop if the source no longer
-# matches them, instead of silently producing a thin or coloured icon.
-for needle in 'stroke-width="14"' '#0A6EBD'; do
-  if ! grep -q "$needle" "$LOGO/Mark_MonoSky.svg"; then
-    echo "Mark_MonoSky.svg no longer contains $needle; update build_icons.sh." >&2
+# matches them, instead of silently producing a filled or coloured icon.
+TILE='<rect [^>]*fill="#1673C4"/>'
+SOURCE="$LOGO/Favicon_WhiteSky.svg"
+for needle in "$TILE" 'stroke="#FFFFFF"'; do
+  if ! grep -q "$needle" "$SOURCE"; then
+    echo "Favicon_WhiteSky.svg no longer contains $needle; update build_icons.sh." >&2
     exit 1
   fi
 done
-sed -e 's/stroke-width="14"/stroke-width="22"/' \
-    -e 's/#0A6EBD/#000000/' \
-    "$LOGO/Mark_MonoSky.svg" > "$WORK/menubar_black.svg"
-sed -e 's/stroke-width="14"/stroke-width="22"/' \
-    -e 's/#0A6EBD/#FFFFFF/' \
-    "$LOGO/Mark_MonoSky.svg" > "$WORK/menubar_white.svg"
+sed -e "s|$TILE||" -e 's/#FFFFFF/#000000/' "$SOURCE" > "$WORK/menubar_black.svg"
+sed -e "s|$TILE||" "$SOURCE" > "$WORK/menubar_white.svg"
 
 swift "$RENDER" png "$WORK/menubar_black.svg" black \
   "$OUT/MenuBarIcon.png:18" "$OUT/MenuBarIcon@2x.png:36"
@@ -62,7 +62,15 @@ swift "$RENDER" pdf "$WORK/menubar_black.svg" "$OUT/MenuBarIcon.pdf" 18
 # 2. App icon: every size rendered from the SVG, then packed into an .iconset.
 ICONSET="$WORK/AppIcon.iconset"
 mkdir -p "$ICONSET"
-swift "$RENDER" png "$LOGO/Favicon_SkyOnWhite.svg" keep \
+SQUARE='<rect width="200" height="200" fill="#1673C4"/>'
+if ! grep -q "$SQUARE" "$LOGO/Mark_WhiteSky_OnSky.svg"; then
+  echo "Mark_WhiteSky_OnSky.svg no longer contains $SQUARE; update build_icons.sh." >&2
+  exit 1
+fi
+# The same corners as the kit's favicon (22% of the width).
+sed -e "s|$SQUARE|<rect width=\"200\" height=\"200\" rx=\"44\" fill=\"#1673C4\"/>|" \
+  "$LOGO/Mark_WhiteSky_OnSky.svg" > "$WORK/app_icon.svg"
+swift "$RENDER" png "$WORK/app_icon.svg" keep \
   "$ICONSET/icon_16x16.png:16" "$ICONSET/icon_16x16@2x.png:32" \
   "$ICONSET/icon_32x32.png:32" "$ICONSET/icon_32x32@2x.png:64" \
   "$ICONSET/icon_128x128.png:128" "$ICONSET/icon_128x128@2x.png:256" \
