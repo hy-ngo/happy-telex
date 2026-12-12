@@ -6,6 +6,27 @@ want a change. Leave it empty to keep the current text. "(removed)" marks a line
 the app no longer shows. `{name}`, `{count}`, `{word}`, `{form}`, `{error}`, `{version}` and `{build}` are filled
 in by the app; keep them where you want the value to appear.
 
+## Windows (D67)
+
+The Windows app uses the texts of the tables below, with these differences
+(checked against `windows/src` and `windows/installer` on 2026-12-12). It has no
+welcome window.
+
+| # | Where | Text in the app | New |
+|---|---|---|---|
+| W1 | Menu, paused by a program, line 1 | Tạm dừng: {name} đang chạy | |
+| W2 | Menu, paused by a program, line 2 | Thoát {name} để gõ với happyTelex | |
+| W3 | Tooltip, paused by a program | happyTelex — Tạm dừng: {name} đang chạy | |
+| W4 | Menu, paused by a layout, line 3 (instead of 6) | Chuyển sang bàn phím US để gõ với happyTelex | |
+| W5 | Excluded apps, submenu (instead of 16) | {count} ứng dụng mặc định | |
+| W6 | Learned words, empty, line 2 (instead of 23) | Bấm Space và Backspace ngay sau từ vừa gõ để thay đổi cách viết từ đó. | |
+| W7 | Notification, title | happyTelex đang chạy | |
+| W8 | Notification, text | Biểu tượng happyTelex nằm ở góc phải thanh tác vụ. Nếu không thấy, bấm mũi tên ^. Bấm biểu tượng để mở menu. | |
+| W9 | Error at start | happyTelex không chạy được<br><br>Windows không cho happyTelex đọc bàn phím. | |
+| W10 | Installer, option | Mở happyTelex khi đăng nhập Windows | |
+| W11 | Installer, last page | Biểu tượng happyTelex nằm ở góc phải thanh tác vụ. Nếu không thấy, bấm mũi tên ^. | |
+| W12 | Uninstaller, question | Xóa cả từ đã học và danh sách ứng dụng bỏ qua? | |
+
 ## Menu bar icon
 
 | # | Where | Text in the app | New |

@@ -145,6 +145,8 @@ pub struct Engine {
     repeat: Option<Repeat>,
     /// Learned defaults. Kept across resets.
     learning: Learning,
+    /// Whether a toggle counts for learning (D71).
+    learns: bool,
 }
 
 impl Default for Engine {
@@ -165,6 +167,7 @@ impl Engine {
             toggle: None,
             repeat: None,
             learning: Learning::new(),
+            learns: true,
         }
     }
 
@@ -386,6 +389,13 @@ impl Engine {
         self.learning.load(words)
     }
 
+    /// Whether toggles count for learning, on at the start. Off, a toggle
+    /// works the same but teaches nothing: for a field that may hold a
+    /// password (D71). Words learned before still apply.
+    pub fn set_learning(&mut self, on: bool) {
+        self.learns = on;
+    }
+
     /// The learned words, sorted by word.
     pub fn learned(&self) -> &[LearnedWord] {
         self.learning.words()
@@ -535,8 +545,12 @@ impl Engine {
         self.context = t.context;
         // A switched word is no determiner in either form.
         self.determiner = false;
-        let s = t.switch;
+        let mut s = t.switch;
         let mut back = None;
+        if !self.learns && s.back.is_none() {
+            // Not counted now, so toggling back must not count either.
+            s.learn = None;
+        }
         if let Some(undo) = s.back {
             self.learning.undo(undo);
         } else if let Some(key) = s.learn {

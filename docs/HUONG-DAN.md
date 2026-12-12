@@ -1,6 +1,6 @@
 # Hướng dẫn sử dụng happyTelex
 
-happyTelex là bộ gõ tiếng Việt kiểu Telex cho máy Mac. Bạn gõ tiếng Việt và tiếng Anh tự nhiên, không cần chuyển chế độ. Gõ từ tiếng Anh thì happyTelex giữ nguyên chữ tiếng Anh.
+happyTelex là bộ gõ tiếng Việt kiểu Telex cho máy Mac. Dùng Windows thì xem thêm mục [Windows](#windows) ở cuối trang. Bạn gõ tiếng Việt và tiếng Anh tự nhiên, không cần chuyển chế độ. Gõ từ tiếng Anh thì happyTelex giữ nguyên chữ tiếng Anh.
 
 ```
 tooi cos meeting   →   tôi có meeting
@@ -79,7 +79,7 @@ Muốn tắt hẳn trong một ứng dụng nào đó thì dùng **Ứng dụng 
 
 ## 8. Quyền riêng tư
 
-happyTelex không lưu và không gửi đi chữ nào bạn gõ. Trong ô nhập mật khẩu, happyTelex không can thiệp. Trên máy chỉ lưu hai danh sách nhỏ: **từ đã học** và **ứng dụng bỏ qua**.
+happyTelex không lưu và không gửi đi chữ nào bạn gõ. Trong ô nhập mật khẩu, happyTelex không can thiệp (bản Windows thì khác, xem mục [Windows](#windows)). Trên máy chỉ lưu hai danh sách nhỏ: **từ đã học** và **ứng dụng bỏ qua**.
 
 ## 9. Những điều chưa hoàn hảo
 
@@ -88,3 +88,24 @@ happyTelex không lưu và không gửi đi chữ nào bạn gõ. Trong ô nhậ
 - Một số từ tiếng Việt ít gặp, như **bú**, **tã**, **lơ**, có thể thành tiếng Anh. Đổi cùng một từ hai lần để máy nhớ.
 - Tên riêng có thể bị đổi: `Lars` thành **Lá**. Gõ hai phím cuối giống nhau để giữ tên: `Larss` thành **Lars**. Cái giá là tên thật kết thúc bằng hai chữ giống nhau sẽ mất một chữ, ví dụ Voss thành Vos.
 - Sau Enter hoặc Tab, Delete chỉ sửa được trong một số ứng dụng như TextEdit, Notes và Safari. Trong Chrome, Slack, Zalo và VS Code, Delete thường chỉ xoá như bình thường.
+
+## Windows
+
+Bản Windows đang thử nghiệm, chưa phát hành chính thức. Cách gõ, cách học từ và menu giống bản Mac (mục 3 đến 9). Phím **Delete** trong hướng dẫn này là phím **Backspace** trên bàn phím Windows.
+
+Cần Windows 10 (bản 1809 trở lên) hoặc Windows 11, máy Intel hoặc AMD 64-bit.
+
+**Cài đặt**
+
+1. Mở file **happyTelex-Setup**. Windows có thể báo "Windows protected your PC" vì app chưa được ký. Bấm **More info**, rồi **Run anyway**.
+2. Bấm **Cài đặt**. Không cần quyền quản trị.
+3. Biểu tượng happyTelex nằm ở góc phải thanh tác vụ. Nếu không thấy, bấm mũi tên **^**. Muốn luôn thấy, kéo biểu tượng từ đó ra thanh tác vụ.
+
+**Cần biết**
+
+- Thoát UniKey, EVKey hoặc OpenKey trước khi dùng. Khi một trong các bộ gõ này đang chạy, happyTelex tạm dừng.
+- Dùng bàn phím US. Với bộ gõ Telex có sẵn của Windows, happyTelex tạm dừng.
+- Trong ứng dụng chạy bằng quyền quản trị, happyTelex không gõ tiếng Việt được.
+- **Ô mật khẩu vẫn gõ Telex.** Mật khẩu có chữ giống cách gõ Telex có thể bị đổi: `Minhs` thành `Mính`. Bạn chỉ thấy dấu chấm nên không nhận ra, và đăng nhập sẽ báo sai. Khi đó, tắt **Bật happyTelex** trong menu rồi gõ lại, hoặc thêm ứng dụng đó vào **Ứng dụng bỏ qua**. happyTelex không học và không lưu từ nào trong ô mật khẩu.
+- Một số ứng dụng không cho happyTelex biết chữ trong ô đang gõ. Ở đó bạn vẫn đổi từ được bằng Backspace, nhưng happyTelex không nhớ lựa chọn của bạn.
+- Gỡ cài đặt trong **Cài đặt Windows › Ứng dụng**.
