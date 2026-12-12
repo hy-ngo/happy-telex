@@ -15,9 +15,9 @@ Trên Android, happyTelex là một bàn phím. Bạn bật nó trong Cài đặ
 
 1. Chép file .apk vào điện thoại (qua Google Drive, Zalo, cáp USB...).
 2. Mở file đó. Android sẽ hỏi có cho phép cài ứng dụng từ nguồn này không: chọn **Cài đặt** rồi bật **Cho phép từ nguồn này**, sau đó quay lại và chọn **Cài đặt**.
-3. Nếu Google Play Protect cảnh báo ứng dụng lạ, chọn **Vẫn cài đặt**. Cảnh báo này có vì bản thử được ký bằng khóa thử của máy build, không phải khóa phát hành.
+3. Nếu Google Play Protect cảnh báo ứng dụng lạ, chọn **Vẫn cài đặt**. Cảnh báo này có thể hiện vì ứng dụng không đến từ Play Store.
 
-Mỗi bản build mới có thể dùng một khóa thử khác. Nếu Android báo không cài đè được, hãy gỡ bản cũ rồi cài bản mới (danh sách từ đã học sẽ mất).
+Các bản build được ký bằng cùng một khóa phát hành, nên bản mới cài đè lên bản cũ và giữ danh sách từ đã học. Riêng các bản cũ ký bằng khóa thử (trước khi có khóa phát hành) phải gỡ một lần rồi cài lại, danh sách từ đã học sẽ mất. Android cũng không cho cài đè bản có số build thấp hơn bản đang dùng.
 
 ## 3. Bật và chọn bàn phím
 
@@ -59,3 +59,5 @@ cd android
 ```
 
 File cho điện thoại ra ở `android/app/build/outputs/apk/release/app-release.apk` (bản thu gọn, chỉ cho chip ARM, D60). Bài thử trên máy ảo x86_64: `./gradlew connectedEmulatorTestAndroidTest` (bản thu gọn như bản cho điện thoại). Bản `assembleDebug` dùng khi phát triển.
+
+`assembleRelease` ký bằng khóa phát hành khi có hai biến môi trường `HAPPYTELEX_KEYSTORE` (đường dẫn tới file khóa) và `HAPPYTELEX_KEYSTORE_PASSWORD`; nếu không có, nó ký bằng khóa debug của máy bạn (D63).

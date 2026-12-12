@@ -168,7 +168,7 @@ The engine ships with a command-line test runner. Release gates:
 - Direct download from GitHub Releases (a .dmg), the same way Vikey is installed. Not the Mac App Store: a global event tap cannot run in a sandboxed app.
 - Author's own use (phase 3): built locally and signed with a self-created certificate, so the Accessibility permission survives rebuilds. No Apple account needed.
 - Public release (phase 4): signed with an Apple Developer ID and notarized, so it opens without Gatekeeper warnings and keeps its Accessibility permission across updates.
-- Android (phase 6): for now a release .apk (trimmed, ARM only, D60) built by GitHub Actions on every change and installed by hand (docs/ANDROID.md). It is signed with the build machine's throwaway debug key, so each new build may need the old one removed first. A release key and a Play Store listing are decisions for later.
+- Android (phase 6): for now a release .apk (trimmed, ARM only, D60) built by GitHub Actions on every change and installed by hand (docs/ANDROID.md). It is signed with the owner's release key, kept in the repository's GitHub secrets and never in the code (D63), so a newer build installs over the older one. A Play Store listing is a decision for later.
 
 ## 11. Reference
 

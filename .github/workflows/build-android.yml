@@ -1,8 +1,9 @@
 name: Build Android app
 
 # Builds the happyTelex Android keyboard as a release APK for phones (not
-# debuggable, trimmed, ARM only; signed with the runner's throwaway debug
-# key, D60), runs the JVM tests, and uploads the APK. A second job
+# debuggable, trimmed, ARM only; signed with the owner's release key from
+# the repository secrets, D63), runs the JVM tests, and uploads the APK. Pull
+# requests from forks get no secrets and fall back to a debug key. A second job
 # runs the device tests on an Android emulator: the engine's case files
 # through the real JNI layer and a text field, and taps on the on-screen
 # keyboard. Nothing is published anywhere.
@@ -28,9 +29,32 @@ jobs:
           targets: aarch64-linux-android, armv7-linux-androideabi, x86_64-linux-android
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build and test
+      - name: Test
         working-directory: android
-        run: ./gradlew --no-daemon testDebugUnitTest assembleRelease
+        run: ./gradlew --no-daemon testDebugUnitTest
+
+      - name: Get the release key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            (umask 077; printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks")
+            echo "HAPPYTELEX_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          elif [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            echo "::warning::no release key (pull request from a fork?): signing with a debug key"
+          else
+            echo "::error::the ANDROID_KEYSTORE_BASE64 secret is missing"; exit 1
+          fi
+
+      - name: Build the phone APK
+        working-directory: android
+        env:
+          HAPPYTELEX_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Remove the release key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
 
       - name: Check the APK
         run: |
@@ -41,7 +65,9 @@ jobs:
           done
           if unzip -l "$apk" | grep -q "lib/x86_64/"; then echo "::error::emulator library in the phone APK"; exit 1; fi
           bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          "$bt/apksigner" verify --print-certs "$apk"
+          certs="$("$bt/apksigner" verify --print-certs "$apk")"
+          echo "$certs"
+          if [ -n "${HAPPYTELEX_KEYSTORE:-}" ] && grep -q "CN=Android Debug" <<< "$certs"; then echo "::error::the APK is signed with a debug key"; exit 1; fi
           "$bt/aapt2" dump badging "$apk" | head -5
           if "$bt/aapt2" dump badging "$apk" | grep -q "application-debuggable"; then echo "::error::the phone APK is debuggable"; exit 1; fi
           cp "$apk" happyTelex.apk

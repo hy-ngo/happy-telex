@@ -13,6 +13,11 @@ val commitCount: Int = providers.exec {
     isIgnoreExitValue = true
 }.standardOutput.asText.map { it.trim().toIntOrNull() ?: 1 }.getOrElse(1)
 
+// The owner's release key (D63). It lives outside the repository: CI takes it
+// from GitHub secrets, a computer from these two variables. Without them the
+// release build is signed with this machine's debug key.
+val releaseKeystore: String? = System.getenv("HAPPYTELEX_KEYSTORE")?.takeIf { it.isNotEmpty() }
+
 android {
     namespace = "dev.gethappy.happytelex"
     compileSdk = 35
@@ -43,6 +48,18 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("HAPPYTELEX_KEYSTORE_PASSWORD")
+                keyAlias = "happytelex"
+                // keytool's PKCS12 files use one password for both.
+                keyPassword = storePassword
+            }
+        }
+    }
+
     // The device tests run against a build trimmed by R8 like the one that
     // ships, so a trimming mistake fails in CI and not on a phone (D60).
     testBuildType = "emulatorTest"
@@ -53,15 +70,14 @@ android {
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         }
         // For phones (D60): not debuggable (Android runs debug apps slower),
-        // trimmed by R8, phone processors only. Signed with the build
-        // machine's throwaway debug key, as before; a real release key is
-        // still the owner's decision for later.
+        // trimmed by R8, phone processors only. Signed with the owner's
+        // release key when it is available (D63).
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             testProguardFiles("proguard-test-rules.pro")
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         }
         // The release build for the CI emulator's device tests: the same
@@ -69,6 +85,7 @@ android {
         // itself does not need all of it) and the emulator's x86_64 engine.
         create("emulatorTest") {
             initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
             proguardFile("proguard-emulator-rules.pro")
             ndk {
                 abiFilters.clear()

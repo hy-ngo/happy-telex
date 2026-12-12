@@ -365,5 +365,12 @@ Owner request (2026-12-12): `tooi muoons rasp` should give "tôi muốn ráp". B
 - **What the user sees.** Alone, after a Vietnamese word or after one English word: `ráp`. After two English words in a row, or right after a determiner such as `the` (D56): `rasp` or `raps` as typed. One Delete switches either way.
 - **Cost.** The English words "rasp" and "raps" at the start of a sentence or after one English word ("he raps") give `ráp`; Delete fixes it. The owner accepted this for `raps`, the commoner English word of the two.
 
+## D63. Android: phone builds are signed with the owner's release key
+Owner decision (2026-12-12): a real key instead of the build machine's debug key (D60), without a Play Store release for now. The debug key could differ between builds, so a new APK might not install over the old one.
+- **Where the key is.** The owner made it with `keytool` (alias `happytelex`) and keeps the file and its password. GitHub Actions gets both from the secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`, only in the steps that need them, and deletes the file after the build. Nothing of it is in the repository, which is public.
+- **Without the key.** A pull request from a fork gets no secrets and a computer without the two variables has no key: the release build is then signed with a debug key, with a warning in CI. A build of `main` without the key fails. CI also fails if the key was available and the APK still has a debug signature.
+- **What the user sees.** The build with the new key cannot install over an older one: that one must be removed once, which loses its learned words. After that, newer builds install over older ones and keep the list. Android refuses a build with a lower build number (the commit count), so an APK from a branch can be "newer" than one built from `main` after a squash merge.
+- **Cost.** If the key is lost, installed apps can no longer be updated; if it leaks, someone else can sign an update. Play Protect may still warn, because the app does not come from the Play Store.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.
