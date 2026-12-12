@@ -1,9 +1,13 @@
 package dev.gethappy.happytelex.ime
 
 import android.content.SharedPreferences
+import android.content.res.Configuration
+import android.graphics.drawable.ColorDrawable
 import android.inputmethodservice.InputMethodService
+import android.os.Build
 import android.text.InputType
 import android.view.View
+import android.view.WindowInsetsController
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import dev.gethappy.happytelex.LearnedStore
@@ -58,6 +62,7 @@ class HappyTelexIme : InputMethodService(), KeyboardListener {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        matchNavigationBar()
         val i = info ?: EditorInfo()
         val cls = i.inputType and InputType.TYPE_MASK_CLASS
         keyboard?.configure(
@@ -84,6 +89,34 @@ class HappyTelexIme : InputMethodService(), KeyboardListener {
     ) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         session.onSelectionChanged(newSelStart, newSelEnd)
+    }
+
+    /**
+     * The bar under the keys (Android's hide-keyboard and switch-keyboard
+     * buttons) takes the keyboard's colour, with dark buttons on the light
+     * keyboard and light ones on the dark keyboard. Android drew them light
+     * grey on light grey (owner report, D59).
+     */
+    @Suppress("DEPRECATION")
+    private fun matchNavigationBar() {
+        val w = window?.window ?: return
+        val color = getColor(R.color.keyboard_background)
+        w.decorView.background = ColorDrawable(color)
+        w.navigationBarColor = color
+        val light = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES
+        if (Build.VERSION.SDK_INT >= 30) {
+            w.insetsController?.setSystemBarsAppearance(
+                if (light) WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS else 0,
+                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+            )
+        } else {
+            val flags = w.decorView.systemUiVisibility
+            w.decorView.systemUiVisibility = if (light) {
+                flags or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            } else {
+                flags and View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
+            }
+        }
     }
 
     // ---- keys --------------------------------------------------------------

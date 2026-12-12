@@ -344,5 +344,8 @@ Owner report (2026-12-12): still slow when typing fast, after D57. Owner request
 - **Switches.** "Âm thanh khi gõ" and "Rung khi gõ" on the settings screen, both on by default, read on every key so a change shows at once. This adds a stored setting, which CLAUDE.md rule 2 did not allow (D54 rejected a sound setting for that reason); the owner asked for it, and the switches say nothing about what is typed. Rule 2 now lists them.
 - Tested on an emulator by rolling taps (each key down before the previous one is up, 15 ms steps) and taps in a gap and beside a. How it feels on a real phone can only be checked by hand.
 
+## D59. Android: the bar under the keys matches the keyboard
+Owner report (2026-12-12): the hide-keyboard and switch-keyboard buttons under the keys were hard to see. They are Android's own navigation bar buttons; Android drew them light grey on a light strip because the keyboard did not say its background was light. Now the strip has the keyboard's colour and the buttons are dark on the light keyboard and light on the dark one. Checked only on an emulator; the look on Samsung phones needs a manual check.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.
