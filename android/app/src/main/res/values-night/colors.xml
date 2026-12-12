@@ -9,7 +9,7 @@
     <color name="key_action">#8AB4F8</color>
     <color name="key_action_pressed">#AECBFA</color>
     <color name="key_action_text">#202124</color>
-    <color name="brand_night">#3D8BD9</color>
+    <color name="brand">#3D8BD9</color>
     <!-- Settings screen. -->
     <color name="screen">#17181A</color>
     <color name="card">#26282B</color>
