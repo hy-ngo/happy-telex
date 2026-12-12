@@ -45,6 +45,11 @@ impl WordMirror {
         self.valid.then(|| self.word.iter().collect())
     }
 
+    /// Letters of an undecided word are on screen.
+    pub fn in_word(&self) -> bool {
+        !self.valid || (!self.word.is_empty() && !self.after_boundary)
+    }
+
     /// Word and boundary as shown, right after a boundary or a toggle.
     pub fn last_word_and_boundary(&self) -> Option<String> {
         self.vouched.then(|| self.word.iter().collect())

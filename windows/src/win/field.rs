@@ -37,7 +37,8 @@ enum Question {
     /// `PASSWORD`, tagged with this number.
     Password(u64),
     Focused(Sender<ElementId>, Instant),
-    Snapshot(usize, Sender<FocusSnapshot>, Instant),
+    /// Sent again while the text differs, until the time is up.
+    Snapshot(String, Sender<FocusSnapshot>, Instant),
     Suggestion(Sender<bool>, Instant),
 }
 
@@ -81,11 +82,16 @@ impl FieldClient {
         self.held = None;
     }
 
-    /// Focus came straight back to the field it left, whose state was
-    /// `was_password`: that stands until a new answer comes.
-    pub fn focus_back(&mut self, was_password: bool) {
+    /// Focus left a field whose state was `was_password` and may come
+    /// straight back, or did: that stands until a new answer comes.
+    pub fn focus_unsure(&mut self, was_password: bool) {
         self.focus_moved();
         self.held = Some(was_password);
+    }
+
+    /// Focus did not come back: what was known does not count any more.
+    pub fn focus_gone(&mut self) {
+        self.held = None;
     }
 
     /// Focus may have moved without Windows saying so (a click, Tab). The
@@ -125,8 +131,17 @@ impl Field for FieldClient {
         self.ask(TOGGLE_WAIT, Question::Focused)
     }
 
-    fn snapshot(&mut self, tail: usize) -> Option<FocusSnapshot> {
-        self.ask(TOGGLE_WAIT, |tx, until| Question::Snapshot(tail, tx, until))
+    fn snapshot(&mut self, expected: &str) -> Option<FocusSnapshot> {
+        let until = Instant::now() + TOGGLE_WAIT;
+        let (tx, rx) = channel();
+        let question = Question::Snapshot(expected.to_owned(), tx, until);
+        self.tx.send(question).ok()?;
+        // The latest answer counts; the helper stops when one is final.
+        let mut last = None;
+        while let Ok(s) = rx.recv_timeout(until.saturating_duration_since(Instant::now())) {
+            last = Some(s);
+        }
+        last
     }
 
     fn suggestion_selected(&mut self) -> bool {
@@ -166,9 +181,21 @@ fn helper(questions: Receiver<Question>) {
                     let _ = tx.send(id);
                 }
             }
-            Question::Snapshot(tail, tx, until) if !late(until) => {
-                if let Ok(s) = snapshot(&automation, tail) {
-                    let _ = tx.send(s);
+            Question::Snapshot(expected, tx, until) => {
+                let tail = expected.chars().count();
+                while !late(until) {
+                    let Ok(s) = snapshot(&automation, tail) else {
+                        break;
+                    };
+                    // No text, or an empty answer, will not get better.
+                    let shows_other_text = s
+                        .before_caret
+                        .as_ref()
+                        .is_some_and(|t| !t.is_empty() && *t != expected);
+                    if tx.send(s).is_err() || !shows_other_text {
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_millis(10));
                 }
             }
             Question::Suggestion(tx, until) if !late(until) => {

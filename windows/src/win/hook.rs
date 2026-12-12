@@ -57,6 +57,8 @@ struct Hook {
     focus: FocusTracker,
     /// Whether the field focus just left was a password field.
     left_password: bool,
+    /// Letters typed since focus left it.
+    unsure_letters: bool,
     window: HWND,
     front: Front,
     /// The app in front is excluded, out of reach, or happyTelex itself.
@@ -112,6 +114,7 @@ fn run(session: Session, ready: std::sync::mpsc::Sender<bool>) {
             field: FieldClient::start(),
             focus: FocusTracker::default(),
             left_password: false,
+            unsure_letters: false,
             window,
             front: front::describe(window),
             front_passive: true,
@@ -323,20 +326,24 @@ impl Hook {
         trace!("focus report {element:?}: {change:?}");
         match change {
             FocusChange::Same => {}
-            FocusChange::Moved => self.field_changed(),
-            FocusChange::Left => {
-                // Ask about the new field now, so the answer is there when
-                // the user starts typing; `settle` forgets the word then.
-                if !self.front_passive {
-                    if !was_away {
-                        self.left_password = self.field.is_password();
-                    }
-                    self.field.focus_moved();
+            FocusChange::Moved => {
+                let partly_seen = self.unsure_letters;
+                self.field_changed();
+                if partly_seen {
+                    self.session.passed_by(KeyInput::Key('a'));
                 }
             }
-            FocusChange::Back => {
+            FocusChange::Left | FocusChange::Back => {
+                if change == FocusChange::Back {
+                    self.unsure_letters = false;
+                } else if !was_away {
+                    self.unsure_letters = false;
+                    self.left_password = self.field.is_password();
+                }
+                // Ask about the new field now, so the answer is there when
+                // the user starts typing.
                 if !self.front_passive {
-                    self.field.focus_back(self.left_password);
+                    self.field.focus_unsure(self.left_password);
                 }
             }
         }
@@ -346,6 +353,7 @@ impl Hook {
     fn field_changed(&mut self) {
         self.session.reset();
         self.last_boundary = None;
+        self.unsure_letters = false;
         if !self.front_passive {
             self.field.focus_moved();
         }
@@ -425,14 +433,27 @@ impl Hook {
             return false;
         }
         let menu_open = self.look_at_window();
-        if self.focus.settle() {
-            self.session.reset();
-            self.last_boundary = None;
-        }
         let mods = keyboard::modifiers();
         let vk = key.vkCode as u16;
         let typed = keyboard::typed(vk, key.scanCode as u16, mods.shift, self.layout);
         let input = classify(vk, mods, typed.char());
+
+        // Edge moves focus to its suggestions and back while the first word
+        // is typed in the address bar (D69). Elsewhere the first key after
+        // focus left means a new field.
+        let may_return = self.field.may_suggest
+            && matches!(input, KeyInput::Key(_))
+            && (self.session.in_word() || self.unsure_letters);
+        if self.focus.gone(now(), may_return) {
+            self.session.reset();
+            if self.unsure_letters {
+                // Part of this word went past, perhaps in the old field.
+                self.session.passed_by(KeyInput::Key('a'));
+            }
+            self.unsure_letters = false;
+            self.last_boundary = None;
+            self.field.focus_gone();
+        }
 
         if menu_open || self.passive() {
             trace!(
@@ -454,6 +475,13 @@ impl Hook {
         if timing::too_late(key.time, now()) {
             trace!("late before the engine");
             self.session.passed_by(input);
+            return false;
+        }
+
+        if let (true, KeyInput::Key(c)) = (self.focus.is_away(), input) {
+            trace!("letter while focus is unsure");
+            self.session.letter_while_unsure(c);
+            self.unsure_letters = true;
             return false;
         }
 

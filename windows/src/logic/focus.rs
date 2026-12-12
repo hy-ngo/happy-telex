@@ -65,9 +65,10 @@ pub enum FocusChange {
     /// Focus is in another field: forget the word.
     Moved,
     /// Focus went somewhere else just now. It may come straight back, so
-    /// the word is forgotten only when a key arrives ([`FocusTracker::settle`]).
+    /// what happens to the word is decided by the next key
+    /// ([`FocusTracker::gone`]).
     Left,
-    /// Focus came straight back, with no key in between: keep the word.
+    /// Focus came straight back: keep the word.
     Back,
 }
 
@@ -123,12 +124,16 @@ impl FocusTracker {
         }
     }
 
-    /// A key arrived. True when focus is no longer where the word was typed:
-    /// the word must be forgotten.
-    pub fn settle(&mut self) -> bool {
-        match self.away.take() {
+    /// A key arrived at tick `now`. True when focus is no longer where the
+    /// word was typed: the word must be forgotten. With `may_return`, focus
+    /// that left a moment ago may still come straight back; the answer is
+    /// then false and [`FocusTracker::is_away`] stays true.
+    pub fn gone(&mut self, now: u32, may_return: bool) -> bool {
+        match self.away {
+            Some((_, left)) if may_return && now.wrapping_sub(left) <= BACK_MS => false,
             Some((element, _)) => {
                 self.field = Some(element);
+                self.away = None;
                 true
             }
             None => false,
@@ -203,7 +208,7 @@ mod tests {
         let mut t = FocusTracker::default();
         assert_eq!(t.report(A, 0), FocusChange::Moved);
         assert_eq!(t.report(A, 10), FocusChange::Same);
-        assert!(!t.settle());
+        assert!(!t.gone(600, false));
         t.forget();
         assert_eq!(t.report(A, 20), FocusChange::Moved);
     }
@@ -215,13 +220,13 @@ mod tests {
         assert_eq!(t.report(B, 10), FocusChange::Left);
         assert_eq!(t.report(B, 12), FocusChange::Same);
         assert!(t.is_away());
-        assert!(t.settle());
+        assert!(t.gone(600, false));
         assert!(!t.is_away());
-        assert!(!t.settle());
+        assert!(!t.gone(600, false));
         assert_eq!(t.report(B, 500), FocusChange::Same);
         // Typed elsewhere in between: coming back is a move like any other.
         assert_eq!(t.report(A, 510), FocusChange::Left);
-        assert!(t.settle());
+        assert!(t.gone(600, false));
     }
 
     #[test]
@@ -231,9 +236,24 @@ mod tests {
         assert_eq!(t.report(B, 2000), FocusChange::Left);
         assert_eq!(t.report(C, 2010), FocusChange::Left);
         assert_eq!(t.report(A, 2031), FocusChange::Back);
-        assert!(!t.settle());
+        assert!(!t.gone(600, false));
         // Not straight back.
         t.report(B, 3000);
         assert_eq!(t.report(A, 3151), FocusChange::Moved);
+    }
+
+    #[test]
+    fn a_key_while_focus_may_still_return_decides_nothing() {
+        let mut t = FocusTracker::default();
+        t.report(A, 1000);
+        t.report(B, 2000);
+        assert!(!t.gone(2024, true));
+        assert!(t.is_away());
+        assert_eq!(t.report(A, 2031), FocusChange::Back);
+        // It did not return.
+        t.report(B, 3000);
+        assert!(!t.gone(3150, true));
+        assert!(t.gone(3151, true));
+        assert_eq!(t.report(B, 3160), FocusChange::Same);
     }
 }

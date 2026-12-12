@@ -15,9 +15,10 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 pub trait Field {
     /// The focused element.
     fn focused(&mut self) -> Option<ElementId>;
-    /// The focused element, its selection and the `tail` characters before
-    /// the caret.
-    fn snapshot(&mut self, tail: usize) -> Option<FocusSnapshot>;
+    /// The focused element, its selection and the text before the caret, as
+    /// long as `expected`. An app may still be showing the last keys, so
+    /// other text than `expected` is the answer only when it stays.
+    fn snapshot(&mut self, expected: &str) -> Option<FocusSnapshot>;
     /// D52: is an autocomplete suggestion selected at the end of the field?
     /// False without asking in programs that have no inline autocomplete.
     fn suggestion_selected(&mut self) -> bool;
@@ -86,6 +87,25 @@ impl Session {
         }
     }
 
+    /// An undecided word is being typed.
+    pub fn in_word(&self) -> bool {
+        !self.skipping && self.mirror.in_word()
+    }
+
+    /// A letter typed while focus may or may not have left the field. It
+    /// always passes: a correction could delete text in another field. If
+    /// the word needed one here, the word is left as typed.
+    pub fn letter_while_unsure(&mut self, c: char) {
+        let input = KeyInput::Key(c);
+        if self.skipping || self.mirror.last_word_and_boundary().is_some() {
+            return self.passed_by(input);
+        }
+        match self.run(|e| e.feed_key(c)) {
+            Action::PassThrough => self.mirror.apply(&Action::PassThrough, Some(c)),
+            _ => self.passed_by(input),
+        }
+    }
+
     /// Handles one key-down.
     pub fn key(&mut self, input: KeyInput, field: &mut dyn Field) -> Outcome {
         if input == KeyInput::Ignore {
@@ -141,7 +161,7 @@ impl Session {
         expected: Option<&str>,
         field: &mut dyn Field,
     ) -> bool {
-        let snapshot = expected.and_then(|e| field.snapshot(e.chars().count()));
+        let snapshot = expected.and_then(|e| field.snapshot(e));
         match strict {
             Some(before) => focus::toggle_allowed(before.as_ref(), snapshot.as_ref(), expected),
             None => focus::toggle_allowed_after_boundary(snapshot.as_ref(), expected),
@@ -215,7 +235,8 @@ mod tests {
             self.asks += 1;
             self.answers.then(|| vec![self.id])
         }
-        fn snapshot(&mut self, tail: usize) -> Option<FocusSnapshot> {
+        fn snapshot(&mut self, expected: &str) -> Option<FocusSnapshot> {
+            let tail = expected.chars().count();
             self.asks += 1;
             self.answers.then(|| FocusSnapshot {
                 element: Some(vec![self.id]),
@@ -421,6 +442,29 @@ mod tests {
         s.reset();
         type_keys("⌫", &mut s, &mut screen);
         assert_eq!(screen.string(), "vieẹt lát");
+    }
+
+    #[test]
+    fn letters_typed_while_focus_is_unsure() {
+        // Focus came back: the word goes on as if nothing happened.
+        let (mut s, mut screen) = (Session::default(), answering());
+        type_keys("h", &mut s, &mut screen);
+        assert!(s.in_word());
+        s.letter_while_unsure('o');
+        screen.put('o');
+        type_keys("om ", &mut s, &mut screen);
+        assert_eq!(screen.string(), "hôm ");
+        assert!(!s.in_word());
+
+        // A letter that needs a correction passes; that word stays as typed
+        // and the next one is normal.
+        let (mut s, mut screen) = (Session::default(), answering());
+        type_keys("ho", &mut s, &mut screen);
+        s.letter_while_unsure('o');
+        screen.put('o');
+        assert!(!s.in_word());
+        type_keys("m tooi ", &mut s, &mut screen);
+        assert_eq!(screen.string(), "hoom tôi ");
     }
 
     #[test]
