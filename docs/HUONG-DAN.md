@@ -8,9 +8,22 @@ tooi cos meeting   →   tôi có meeting
 
 ## 1. Cài đặt
 
-1. Tải bản mới nhất từ GitHub của dự án: mục **Actions**, lần chạy mới nhất có dấu tích xanh, phần **Artifacts**.
-2. Giải nén và kéo **happyTelex.app** vào thư mục **Ứng dụng**.
-3. Mở lần đầu. Nếu macOS chặn, vào **Cài đặt Hệ thống › Quyền riêng tư & Bảo mật**, kéo xuống mục **Bảo mật**, bấm **Open Anyway** rồi nhập mật khẩu máy. Bước này làm một lần cho mỗi bản tải về.
+Cần macOS 12 trở lên, máy chip Apple hoặc Intel.
+
+1. Tải **[happyTelex.dmg](https://github.com/hy-ngo/happy-telex/releases/latest/download/happyTelex.dmg)**. Chỉ tải từ trang GitHub này.
+2. Mở file vừa tải, kéo **happyTelex** vào **Applications** (Ứng dụng).
+3. Mở happyTelex từ thư mục Ứng dụng, không mở ngay trong cửa sổ vừa kéo.
+4. Lần đầu, macOS sẽ chặn vì app chưa được Apple xác nhận. Bấm **Xong** (Done), đừng bấm "Chuyển vào Thùng rác".
+5. Vào **Cài đặt Hệ thống › Quyền riêng tư & Bảo mật**, kéo xuống mục **Bảo mật**, bấm **Vẫn mở** (Open Anyway) rồi nhập mật khẩu máy. Nút này chỉ hiện trong khoảng một giờ sau khi app bị chặn. Không thấy thì mở app lại một lần nữa.
+
+Nếu máy do công ty quản lý, có thể bạn không có quyền bấm nút này.
+
+### Cập nhật lên bản mới
+
+1. Thoát happyTelex: bấm biểu tượng trên thanh menu, chọn **Thoát**.
+2. Làm lại các bước trên, chọn **Thay thế** (Replace) khi macOS hỏi.
+
+macOS có thể chặn một lần nữa với bản mới tải. Quyền Trợ năng được giữ, bạn không phải cấp lại.
 
 Dùng bàn phím ABC hoặc US. Với bộ gõ tiếng Việt khác, happyTelex tạm dừng.
 
@@ -22,7 +35,7 @@ happyTelex cần quyền **Trợ năng** (Accessibility) để đọc phím bạ
 2. Trong **Quyền riêng tư & Bảo mật › Trợ năng**, bật **happyTelex**. Nếu không thấy tên, bấm **+** rồi chọn happyTelex trong thư mục Ứng dụng.
 3. Cửa sổ báo "Đã xong". Không cần khởi động lại.
 
-Sau mỗi lần cập nhật từ GitHub, bạn phải làm lại các bước này. Nếu gõ không được, xoá happyTelex khỏi danh sách Trợ năng (nút **−**) rồi làm lại bước 2.
+Nếu đã bật mà vẫn không gõ được, hoặc trước đây bạn từng cài một bản happyTelex khác (tải từ mục Actions hay tự build): thoát happyTelex, xoá nó khỏi danh sách Trợ năng (nút **−**), mở lại rồi làm lại bước 2.
 
 ## 3. Cách gõ
 

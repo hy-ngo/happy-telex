@@ -6,7 +6,7 @@ Vietnamese Telex typing for Mac with one mode and nothing to switch. Type Vietna
 tôi có mêting   becomes   tôi có meeting
 ```
 
-Status: the engine and the macOS app work and are in daily use. There is no signed download yet (issue #15): build it yourself with [docs/INSTALL.md](docs/INSTALL.md).
+Status: the engine and the macOS app work and are in daily use. Download for Mac: [happyTelex.dmg](https://github.com/hy-ngo/happy-telex/releases/latest/download/happyTelex.dmg), free and not notarized by Apple, so the first opening takes one extra step: [how to install, in Vietnamese](docs/HUONG-DAN.md). To build it yourself: [docs/INSTALL.md](docs/INSTALL.md).
 
 ## How it behaves
 
