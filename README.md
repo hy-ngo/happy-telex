@@ -20,6 +20,8 @@ Status: the engine and the macOS app work and are in daily use. Download for Mac
 
 happyTelex là bộ gõ tiếng Việt kiểu Telex cho máy Mac. Gõ tiếng Việt và tiếng Anh tự nhiên, không cần chuyển chế độ. Cách cài đặt, cấp quyền Trợ năng, dùng phím Delete để sửa, và các giới hạn hiện tại được viết trong [docs/HUONG-DAN.md](docs/HUONG-DAN.md).
 
+Bản Android (bàn phím, bản thử đầu tiên): cách tải file .apk, cài và bật bàn phím được viết trong [docs/ANDROID.md](docs/ANDROID.md).
+
 ## Documents
 
 - [docs/SPEC.md](docs/SPEC.md): the full behaviour, rules, safety requirements, architecture and test gates.
@@ -31,6 +33,7 @@ happyTelex là bộ gõ tiếng Việt kiểu Telex cho máy Mac. Gõ tiếng Vi
 ```
 core/            Rust engine: Telex, syllable validator, rules. No OS calls.
 macos/           Swift menu bar app: event tap and text injection.
+android/         Kotlin keyboard app for Android (first version, docs/ANDROID.md).
 tools/           Data generators and analysis scripts.
 assets/logo/     Source artwork.
 docs/            Spec and decision log.
