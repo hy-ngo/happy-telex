@@ -25,19 +25,16 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, DispatchMessageW, GetForegroundWindow, GetGUIThreadInfo, GetMessageW,
-    GetWindowLongPtrW, GetWindowThreadProcessId, KillTimer, SetTimer, SetWindowsHookExW,
-    UnhookWindowsHookEx, EVENT_OBJECT_FOCUS, EVENT_SYSTEM_FOREGROUND, GUITHREADINFO,
-    GUI_INMENUMODE, GUI_POPUPMENUMODE, GUI_SYSTEMMENUMODE, GWL_STYLE, HC_ACTION, HHOOK,
-    KBDLLHOOKSTRUCT, LLKHF_EXTENDED, LLKHF_INJECTED, MSG, WH_KEYBOARD_LL, WH_MOUSE_LL,
-    WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_KEYDOWN, WM_LBUTTONDOWN, WM_MBUTTONDOWN,
-    WM_RBUTTONDOWN, WM_SYSKEYDOWN, WM_TIMER, WM_XBUTTONDOWN,
+    GetWindowThreadProcessId, SetTimer, SetWindowsHookExW, UnhookWindowsHookEx, EVENT_OBJECT_FOCUS,
+    EVENT_SYSTEM_FOREGROUND, GUITHREADINFO, GUI_INMENUMODE, GUI_POPUPMENUMODE, GUI_SYSTEMMENUMODE,
+    HC_ACTION, HHOOK, KBDLLHOOKSTRUCT, LLKHF_EXTENDED, LLKHF_INJECTED, MSG, WH_KEYBOARD_LL,
+    WH_MOUSE_LL, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_KEYDOWN, WM_LBUTTONDOWN,
+    WM_MBUTTONDOWN, WM_RBUTTONDOWN, WM_SYSKEYDOWN, WM_TIMER, WM_XBUTTONDOWN,
 };
 
 /// Keys the e2e program sends count as typed by a person (CI only).
 #[cfg(feature = "test-input")]
 const TEST_MARKER: usize = 0x4854_5445; // "HTTE"
-
-const ES_PASSWORD: isize = 0x20;
 
 /// Why a word was dropped, for the e2e log. Never what was typed, and not in
 /// the build users get.
@@ -55,18 +52,14 @@ struct Hook {
     session: Session,
     field: FieldClient,
     focus: FocusTracker,
-    /// Whether the field focus just left was a password field.
-    left_password: bool,
     /// Letters typed since focus left it.
     unsure_letters: bool,
     window: HWND,
     front: Front,
     /// The app in front is excluded, out of reach, or happyTelex itself.
     front_passive: bool,
-    /// The window with the keyboard inside the app, and whether it is a
-    /// classic Windows text box (whose style says if it hides a password).
+    /// The window with the keyboard inside the app.
     focus_window: HWND,
-    is_edit: bool,
     layout: HKL,
     vietnamese_method: bool,
     layout_supported: bool,
@@ -74,7 +67,6 @@ struct Hook {
     keyboard_hook: HHOOK,
     mouse_hook: HHOOK,
     watchdog: usize,
-    recheck: usize,
 }
 
 thread_local! {
@@ -113,13 +105,11 @@ fn run(session: Session, ready: std::sync::mpsc::Sender<bool>) {
             session,
             field: FieldClient::start(),
             focus: FocusTracker::default(),
-            left_password: false,
             unsure_letters: false,
             window,
             front: front::describe(window),
             front_passive: true,
             focus_window: HWND::default(),
-            is_edit: false,
             layout: HKL::default(),
             vietnamese_method: false,
             layout_supported: false,
@@ -127,7 +117,6 @@ fn run(session: Session, ready: std::sync::mpsc::Sender<bool>) {
             keyboard_hook: HHOOK::default(),
             mouse_hook: HHOOK::default(),
             watchdog: SetTimer(None, 0, 3000, None),
-            recheck: 0,
         };
         hook.app_switched(window);
         let installed = hook.install();
@@ -192,7 +181,6 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
     {
         with_hook(|h| {
             h.session.reset(); // Rule 1: click.
-            h.recheck_field();
         });
     }
     // SAFETY: passes on what Windows gave us.
@@ -248,14 +236,7 @@ impl Hook {
     }
 
     fn timer(&mut self, id: usize) {
-        if id == self.recheck {
-            // SAFETY: our own timer.
-            unsafe {
-                let _ = KillTimer(None, id);
-            }
-            self.recheck = 0;
-            self.field.check_again();
-        } else if id == self.watchdog {
+        if id == self.watchdog {
             let mut info = LASTINPUTINFO {
                 cbSize: size_of::<LASTINPUTINFO>() as u32,
                 dwTime: 0,
@@ -333,38 +314,20 @@ impl Hook {
                     self.session.passed_by(KeyInput::Key('a'));
                 }
             }
-            FocusChange::Left | FocusChange::Back => {
-                if change == FocusChange::Back {
+            FocusChange::Back => self.unsure_letters = false,
+            FocusChange::Left => {
+                if !was_away {
                     self.unsure_letters = false;
-                } else if !was_away {
-                    self.unsure_letters = false;
-                    self.left_password = self.field.is_password();
-                }
-                // Ask about the new field now, so the answer is there when
-                // the user starts typing.
-                if !self.front_passive {
-                    self.field.focus_unsure(self.left_password);
                 }
             }
         }
     }
 
-    /// Rule 1: focus moved. Rule 3: ask whether it is a password field.
+    /// Rule 1: focus moved.
     fn field_changed(&mut self) {
         self.session.reset();
         self.last_boundary = None;
         self.unsure_letters = false;
-        if !self.front_passive {
-            self.field.focus_moved();
-        }
-    }
-
-    /// Focus may move in a moment (click, Tab, Enter): ask again then.
-    fn recheck_field(&mut self) {
-        if self.recheck == 0 && !self.front_passive {
-            // SAFETY: a timer for this thread, removed when it fires.
-            self.recheck = unsafe { SetTimer(None, 0, 60, None) };
-        }
     }
 
     /// Refreshes what can change between two keys. True when a menu is open:
@@ -385,8 +348,6 @@ impl Hook {
             if focus != self.focus_window {
                 let first = self.focus_window.is_invalid();
                 self.focus_window = focus;
-                let class = front::class_name(focus).to_ascii_lowercase();
-                self.is_edit = class.contains("edit");
                 // The first look after an app switch is not a move.
                 if !first {
                     trace!("focus window is now {focus:?}");
@@ -409,17 +370,13 @@ impl Hook {
         }
     }
 
-    /// Rules 3 to 5 and the on/off switch (D51): every key passes untouched.
+    /// Rules 4 and 5 and the on/off switch (D51): every key passes untouched.
+    /// Password fields are typed in like any other (D71).
     fn passive(&self) -> bool {
-        // SAFETY: a query; a window that is gone gives 0.
-        let hides = self.is_edit
-            && unsafe { GetWindowLongPtrW(self.focus_window, GWL_STYLE) } & ES_PASSWORD != 0;
         SHARED.turned_off.load(Ordering::Relaxed)
             || SHARED.other_program.load(Ordering::Relaxed)
             || self.front_passive
             || !self.layout_supported
-            || hides
-            || self.field.is_password()
     }
 
     /// A key-down. True to swallow it.
@@ -452,15 +409,13 @@ impl Hook {
             }
             self.unsure_letters = false;
             self.last_boundary = None;
-            self.field.focus_gone();
         }
 
         if menu_open || self.passive() {
             trace!(
-                "passive: menu {menu_open}, app {}, layout {}, password {}",
+                "passive: menu {menu_open}, app {}, layout {}",
                 self.front_passive,
-                !self.layout_supported,
-                self.field.is_password()
+                !self.layout_supported
             );
             self.session.passed_by(input);
             return false;
@@ -493,14 +448,8 @@ impl Hook {
             text: typed.char(),
         };
         let outcome = self.session.key(input, &mut self.field);
-        if let KeyInput::Boundary(c) = input {
+        if let KeyInput::Boundary(_) = input {
             self.last_boundary = Some(pressed);
-            if matches!(c, '\n' | '\t') {
-                self.recheck_field();
-            }
-        }
-        if let KeyInput::BoundaryThenReset(_) = input {
-            self.recheck_field();
         }
         if self.session.learned_changed().is_some() {
             self.save_learned();

@@ -346,12 +346,17 @@ mod e2e {
         report.check("a shortcut forgets the word", &window_text(plain), "vieẹt ");
 
         focus(password);
-        type_text("tooi passwoord ", 20);
+        type_text("tooi Minhs ", 20);
         report.check(
-            "password box is left alone",
+            "password box gets Telex",
             &window_text(password),
-            "tooi passwoord ",
+            "tôi Mính ",
         );
+        let before = learned_file();
+        focus(password);
+        type_text("fast ⌫. fast ⌫", 20);
+        println!("      two toggles in it: {:?}", window_text(password));
+        report.check("two toggles there teach nothing", &learned_file(), &before);
         // SAFETY: our own window.
         unsafe {
             let _ = windows::Win32::UI::WindowsAndMessaging::DestroyWindow(window);
@@ -559,12 +564,22 @@ for (const e of document.querySelectorAll("textarea,input"))
 
         press(VK_TAB);
         pause(600);
-        type_text("tooi passwoord ", 40);
+        type_text("tooi Minhs ", 40);
         pause(300);
         report.check(
-            "Edge: password field is left alone",
+            "Edge: password field gets Telex",
             &value("p").unwrap_or_default(),
-            "tooi_passwoord_",
+            "tôi_Mính_",
+        );
+        clear();
+        let before = learned_file();
+        type_text("fast ⌫. fast ⌫", 60);
+        pause(300);
+        println!("      two toggles in it: {:?}", value("p"));
+        report.check(
+            "Edge: two toggles there teach nothing",
+            &learned_file(),
+            &before,
         );
 
         // Zalo, Messenger, Gmail: an editable area, not a text field. It
@@ -614,6 +629,16 @@ for (const e of document.querySelectorAll("textarea,input"))
         }
     }
 
+    /// The saved learned words, without spaces.
+    fn learned_file() -> String {
+        pause(300);
+        let folder = std::env::var("LOCALAPPDATA").expect("LOCALAPPDATA");
+        std::fs::read_to_string(Path::new(&folder).join(r"Happy Telex\learned-words.json"))
+            .unwrap_or_default()
+            .split_whitespace()
+            .collect()
+    }
+
     /// `last` was switched twice above, so it is learned; nothing else may be
     /// on disk.
     fn files(report: &mut Report) {
@@ -631,10 +656,9 @@ for (const e of document.querySelectorAll("textarea,input"))
             &names.join(", "),
             "learned-words.json",
         );
-        let text = std::fs::read_to_string(folder.join("learned-words.json")).unwrap_or_default();
         report.check(
             "the saved list",
-            &text.split_whitespace().collect::<String>(),
+            &learned_file(),
             r#"{"version":1,"words":[{"reading":"vietnamese","word":"last"}]}"#,
         );
     }

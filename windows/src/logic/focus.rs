@@ -14,6 +14,8 @@ pub struct FocusSnapshot {
     /// The text right before the caret, as many characters as asked or all
     /// there is, with line ends as `\n`.
     pub before_caret: Option<String>,
+    /// Whether it is a password field.
+    pub password: Option<bool>,
 }
 
 /// The toggle after Enter and Tab (D36): only when the same field still has
@@ -52,11 +54,28 @@ pub fn toggle_allowed_after_boundary(
     }
     match snapshot.before_caret.as_deref() {
         None | Some("") => true,
-        Some(tail) => {
-            let plain = |c| if c == '\u{a0}' { ' ' } else { c };
-            tail.chars().map(plain).eq(expected.chars().map(plain))
-        }
+        Some(tail) => same_text(tail, expected),
     }
+}
+
+/// D70: a no-break space counts as a space.
+fn same_text(a: &str, b: &str) -> bool {
+    let plain = |c| if c == '\u{a0}' { ' ' } else { c };
+    a.chars().map(plain).eq(b.chars().map(plain))
+}
+
+/// Whether a toggle here may teach a word, which is then saved (D71). Only
+/// when the app says that this is not a password field and shows the word
+/// itself; a password field shows dots. No answer: nothing is learned.
+pub fn may_learn(snapshot: Option<&FocusSnapshot>, expected: Option<&str>) -> bool {
+    let (Some(snapshot), Some(expected)) = (snapshot, expected) else {
+        return false;
+    };
+    snapshot.password == Some(false)
+        && snapshot
+            .before_caret
+            .as_deref()
+            .is_some_and(|tail| !tail.is_empty() && same_text(tail, expected))
 }
 
 /// A focused element as Windows reports it: window, object id, child id.
@@ -157,6 +176,7 @@ mod tests {
             element: el.map(|e| vec![e]),
             selected,
             before_caret: tail.map(String::from),
+            password: Some(false),
         }
     }
 
@@ -218,6 +238,25 @@ mod tests {
         assert!(!ok("bú\u{a0}"));
         assert!(!ok("us\u{a0}\u{a0}"));
         assert!(!ok("bus\u{2003}"));
+    }
+
+    #[test]
+    fn only_a_field_known_not_to_be_a_password_teaches() {
+        let known = snap(Some(1), Some(false), Some("bus "));
+        let ok = |s: &FocusSnapshot| may_learn(Some(s), Some("bus "));
+        assert!(ok(&known));
+        assert!(ok(&snap(Some(1), Some(false), Some("bus\u{a0}"))));
+        for password in [Some(true), None] {
+            assert!(!ok(&FocusSnapshot {
+                password,
+                ..known.clone()
+            }));
+        }
+        assert!(!ok(&snap(Some(1), Some(false), Some("••••"))));
+        assert!(!ok(&snap(Some(1), Some(false), Some(""))));
+        assert!(!ok(&snap(Some(1), Some(false), None)));
+        assert!(!may_learn(None, Some("bus ")));
+        assert!(!may_learn(Some(&known), None));
     }
 
     const A: Reported = (1, -4, 7);

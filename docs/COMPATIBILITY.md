@@ -114,7 +114,7 @@ and Edge. The owner fills in the rest on a real computer.
 | Edge, editable area (chat, mail) | ok | ok since D70 | | CI | The space at the end is a no-break space |
 | Rich text box | ok | ok | | CI | |
 | Edge, address bar | ok | | | CI | Inline autocomplete (D52) |
-| Password field in Edge | passive | | | CI | |
+| Password field in Edge, classic password box | ok since D71 | teaches nothing | | CI | A password with Telex sequences can come out changed |
 | Notepad | | | | no | |
 | Word | | | | no | AutoCorrect can change a word after Space (D40) |
 | Excel | | | | no | Risk: cell autocomplete selects a suggestion, as in D52, and Excel is not on that list |

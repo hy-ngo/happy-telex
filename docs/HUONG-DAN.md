@@ -79,7 +79,7 @@ Muốn tắt hẳn trong một ứng dụng nào đó thì dùng **Ứng dụng 
 
 ## 8. Quyền riêng tư
 
-happyTelex không lưu và không gửi đi chữ nào bạn gõ. Trong ô nhập mật khẩu, happyTelex không can thiệp. Trên máy chỉ lưu hai danh sách nhỏ: **từ đã học** và **ứng dụng bỏ qua**.
+happyTelex không lưu và không gửi đi chữ nào bạn gõ. Trong ô nhập mật khẩu, happyTelex không can thiệp (bản Windows thì khác, xem mục [Windows](#windows)). Trên máy chỉ lưu hai danh sách nhỏ: **từ đã học** và **ứng dụng bỏ qua**.
 
 ## 9. Những điều chưa hoàn hảo
 
@@ -106,5 +106,6 @@ Cần Windows 10 (bản 1809 trở lên) hoặc Windows 11, máy Intel hoặc AM
 - Thoát UniKey, EVKey hoặc OpenKey trước khi dùng. Khi một trong các bộ gõ này đang chạy, happyTelex tạm dừng.
 - Dùng bàn phím US. Với bộ gõ Telex có sẵn của Windows, happyTelex tạm dừng.
 - Trong ứng dụng chạy bằng quyền quản trị, happyTelex không gõ tiếng Việt được.
-- Ô mật khẩu: happyTelex không can thiệp khi ứng dụng cho biết đó là ô mật khẩu. Một số ít ứng dụng không cho biết; nếu đăng nhập sai, hãy tắt **Bật happyTelex** trong menu rồi gõ lại.
+- **Ô mật khẩu vẫn gõ Telex.** Mật khẩu có chữ giống cách gõ Telex có thể bị đổi: `Minhs` thành `Mính`. Bạn chỉ thấy dấu chấm nên không nhận ra, và đăng nhập sẽ báo sai. Khi đó, tắt **Bật happyTelex** trong menu rồi gõ lại, hoặc thêm ứng dụng đó vào **Ứng dụng bỏ qua**. happyTelex không học và không lưu từ nào trong ô mật khẩu.
+- Một số ứng dụng không cho happyTelex biết chữ trong ô đang gõ. Ở đó bạn vẫn đổi từ được bằng Backspace, nhưng happyTelex không nhớ lựa chọn của bạn.
 - Gỡ cài đặt trong **Cài đặt Windows › Ứng dụng**.

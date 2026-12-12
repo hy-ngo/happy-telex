@@ -144,9 +144,15 @@ impl Session {
             }
             KeyInput::Delete => {
                 let expected = self.mirror.last_word_and_boundary();
-                if !Self::toggle_allowed(strict, expected.as_deref(), field) {
+                let snapshot = expected
+                    .as_ref()
+                    .and_then(|e| field.snapshot(e.chars().count()));
+                if !Self::toggle_allowed(strict, expected.as_deref(), snapshot.as_ref()) {
                     self.forget();
                 }
+                // D71: a password never reaches the learned words.
+                self.engine
+                    .set_learning(focus::may_learn(snapshot.as_ref(), expected.as_deref()));
                 let a = self.run(Engine::feed_delete);
                 self.mirror.apply(&a, None);
                 a
@@ -158,12 +164,11 @@ impl Session {
     fn toggle_allowed(
         strict: Option<Option<ElementId>>,
         expected: Option<&str>,
-        field: &mut dyn Field,
+        snapshot: Option<&FocusSnapshot>,
     ) -> bool {
-        let snapshot = expected.and_then(|e| field.snapshot(e.chars().count()));
         match strict {
-            Some(before) => focus::toggle_allowed(before.as_ref(), snapshot.as_ref(), expected),
-            None => focus::toggle_allowed_after_boundary(snapshot.as_ref(), expected),
+            Some(before) => focus::toggle_allowed(before.as_ref(), snapshot, expected),
+            None => focus::toggle_allowed_after_boundary(snapshot, expected),
         }
     }
 
@@ -227,6 +232,10 @@ mod tests {
         /// Fills in and selects a suggestion after each typed letter (D52).
         suggests: bool,
         asks: usize,
+        /// Is a password field.
+        password: bool,
+        /// Shows dots to UI Automation instead of its text.
+        dots: bool,
     }
 
     impl Field for Screen {
@@ -242,8 +251,10 @@ mod tests {
                 before_caret: Some(
                     self.text[self.text.len().saturating_sub(tail)..]
                         .iter()
+                        .map(|c| if self.dots { '•' } else { *c })
                         .collect(),
                 ),
+                password: Some(self.password),
             })
         }
         fn suggestion_selected(&mut self) -> bool {
@@ -354,6 +365,38 @@ mod tests {
             lines += 1;
         }
         assert!(lines > 100, "only {lines} corpus lines read");
+    }
+
+    #[test]
+    fn a_password_field_gets_telex_and_teaches_nothing() {
+        // An app that shows the text, one that shows dots, and one that
+        // answers nothing.
+        for (answers, dots, want) in [
+            (true, false, "lát lát lát tôi "),
+            (true, true, "lastlastlast tôi "),
+            (false, false, "lát lát lát tôi "),
+        ] {
+            let mut s = Session::default();
+            let mut screen = Screen {
+                answers,
+                dots,
+                password: true,
+                ..Screen::default()
+            };
+            type_keys("last ⌫last ⌫last ⌫", &mut s, &mut screen);
+            let space = if dots { " " } else { "" };
+            type_keys(&format!("{space}tooi "), &mut s, &mut screen);
+            assert_eq!(screen.string(), want);
+            assert!(s.learned().is_empty());
+            assert_eq!(s.learned_changed(), None);
+            // The same in an ordinary field afterwards: two toggles, not one.
+            s.reset();
+            let mut screen = answering();
+            type_keys("last ⌫", &mut s, &mut screen);
+            assert!(s.learned().is_empty());
+            type_keys("last ⌫", &mut s, &mut screen);
+            assert_eq!(s.learned().len(), 1);
+        }
     }
 
     #[test]

@@ -85,7 +85,7 @@ D69). Rules carried over unchanged:
   word" is sent to the hook thread as a message, never called from the menu thread.
 - On any error the key passes and the shell resets the engine.
 
-Nothing in `core/` changes. The core already builds on Windows (it has no OS calls); CI adds a
+In `core/` only one switch is new: learning can be turned off (D71). The core already builds on Windows (it has no OS calls); CI adds a
 Windows job that runs `cargo test` and the C smoke test there as well.
 
 ### Threads
@@ -93,7 +93,7 @@ Windows job that runs `cargo test` and the C smoke test there as well.
 | Thread | Does | Never does |
 |---|---|---|
 | Hook thread (high priority) | Both hooks, the engine, `SendInput` | File access, waiting on the menu, waiting more than 100 ms for an app |
-| Helper thread | Every UI Automation question (password field, toggle check, address bar) | Anything else |
+| Helper thread | Every UI Automation question (toggle check with the password question, address bar) | Anything else |
 | Menu thread | Tray icon, menu, reading which app is in front | Calling the engine |
 | Save thread | Writes the two settings files | Anything on the typing path |
 
@@ -149,25 +149,23 @@ the shell must find out itself:
 
 - **Windows sign-in, lock screen and "Run as administrator" prompts** run on a separate
   secure desktop. Hooks do not run there; nothing to do.
-- **Password fields in apps** are found through UI Automation, the Windows accessibility
-  interface: when focus moves (rule 1), the shell asks once whether the focused element is a
-  password field (`IsPassword`). Classic Windows password boxes (`ES_PASSWORD`) are also
-  recognised from the window style, without UI Automation. While the answer is "password", the
-  shell is passive.
-- **The gap.** An app that answers nothing (some Electron apps, games, Java apps) is treated as
-  "not a password field", so Telex could change a typed password (`passwoord` gives
-  `passwôrd`). Nothing is stored or sent, but the login fails. The Mac does not have this gap.
-  Browsers report password fields when UI Automation asks; Electron apps are uncertain.
-  **(verify)** Password managers are on the excluded list (rule 4) for the same reason.
+- **Password fields get Telex like any other field** (owner decision, D71). The Mac app cannot
+  do this: macOS does not deliver those keys to it. Cost: a password with Telex sequences can
+  come out changed (`Minhs` gives `Mính`), the user sees only dots, and the login fails. Ways
+  round it: the on/off switch, or excluding the app. Password managers are on the excluded
+  list (rule 4).
+- **Nothing is learned from a password.** A learned word is the only typed text that is saved.
+  At each toggle the shell asks through UI Automation, together with rule 7, whether the field
+  is a password field (`IsPassword`). The toggle counts for learning only when the answer is no
+  and the app shows the word before the cursor. No answer: nothing is learned.
 - Nothing typed is ever written to disk or sent anywhere, the same as on the Mac. The only
   files are the two lists in section 6.
 
 **Possible cost.** Chromium-based apps (Chrome, Edge, Electron) build their accessibility data
 only when some program asks for it, and that can make them slower. On the Mac this was a
-reason to avoid forcing it on (D36). The shell asks only once per focus change and on the
-Delete checks (rule 7), never on every key, but the effect on Chrome and Electron apps must be
-measured. If it is noticeable, the fallback is to skip the password question in those apps and
-rely on the browser's own password-field handling plus the excluded list. **(verify)**
+reason to avoid forcing it on (D36). The shell asks only on the Delete checks (rule 7) and
+before a correction in programs with an address bar (D52), never on every key or on a focus
+change, but the effect on Chrome and Electron apps must be measured. **(verify)**
 
 ### Rule 4. Excluded apps, by executable
 
@@ -447,7 +445,8 @@ owner (or a tester) on a real Windows 10 or 11 computer, ideally both, with a Vi
 1. Typing and toggle in Notepad, Word, Chrome, Edge, and the Electron apps (Zalo, Slack,
    Claude, Signal, Messenger), also with fast overlapping keys (D39).
 2. The Delete toggle after Enter and Tab in each app (which apps answer UI Automation, D36).
-3. Password fields in Chrome, Edge and the Electron apps: does Happy Telex go passive?
+3. Password fields in Chrome and the Electron apps: Telex works, and two toggles of a word
+   there add nothing to the learned words.
 4. Whether asking UI Automation slows down Chrome or Electron apps noticeably.
 5. An app run as administrator (for example Task Manager): Happy Telex must not swallow keys.
 6. Switching to the Microsoft Vietnamese Telex input method, Japanese, and the Vietnamese

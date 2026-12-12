@@ -427,5 +427,13 @@ Owner report 2026-12-12 from the first try on a real Windows computer: typing wo
 - **Windows only.** The Mac check has the same comparison and may have the same fault; not tried.
 - **Tests.** The CI test now types in an editable web area and in a rich text box, and types from a thread of its own: before, its own text boxes could not answer the check in time, so the check was not really tried there.
 
+## D71. Windows: Telex works in password fields, and nothing is learned there
+Owner decision 2026-12-12 on PR 63: "vẫn cho gõ Telex vào ô password cho cả mac và windows". Replaces "no processing in password fields" of SPEC 6 rule 3, and the password part of D67, for the Windows app.
+- **Rule.** A password field is typed in like any other field. happyTelex no longer asks about the field when focus moves, and no longer holds Telex back for up to 300 ms while it waits. Focus changes still forget the word (rule 1). Of D69, the wait for the password answer is gone; focus that comes straight back is handled as before.
+- **Cost.** A password that contains Telex sequences can come out changed (`meoo` becomes `meô`, `Minhs` becomes `Mính`). The user sees only dots, and the login fails. An English word, or a word with a digit in it, mostly comes out as typed, but not always. Ways round it: switch off **Bật happyTelex** while typing the password, or add the app to the excluded apps. Password managers stay on the built-in excluded list.
+- **Nothing from a password is saved.** The only way typed text reaches the disk is a word learned from two toggles. So a toggle teaches only when the app says that the field is not a password field, and shows the very word before the cursor (password fields show dots). Asked at the toggle itself, in the question of rule 7. No answer: the toggle may work, nothing is learned. Cost: in apps that do not answer, happyTelex learns no words.
+- **Engine.** One switch, `set_learning`, on by default; off, a toggle changes the text but counts for nothing. No rule of section 4 changes, and the Mac and Android apps do not use it.
+- **The Mac cannot follow.** While a password field has Secure Input on, macOS does not deliver key presses to event taps, so the Mac app never sees those keys. Its code does not change. Android was not part of the decision and still does nothing in password fields.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

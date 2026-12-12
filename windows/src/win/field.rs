@@ -8,7 +8,6 @@
 
 use happy_telex_windows::logic::focus::{ElementId, FocusSnapshot};
 use happy_telex_windows::logic::session::Field;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::time::{Duration, Instant};
 use windows::core::{Interface, Result};
@@ -29,32 +28,15 @@ use windows::Win32::UI::Accessibility::{
 const TOGGLE_WAIT: Duration = Duration::from_millis(100);
 /// Longest wait before a correction in an address bar.
 const SUGGESTION_WAIT: Duration = Duration::from_millis(50);
-/// How long a new field may stay unknown before typing starts in it.
-const PASSWORD_WAIT: Duration = Duration::from_millis(300);
-
 enum Question {
-    /// Is the focused field a password field? The answer goes to
-    /// `PASSWORD`, tagged with this number.
-    Password(u64),
     Focused(Sender<ElementId>, Instant),
     Snapshot(usize, Sender<FocusSnapshot>, Instant),
     Suggestion(Sender<bool>, Instant),
 }
 
-/// Latest answer: question number times 2, plus 1 for a password field.
-static PASSWORD: AtomicU64 = AtomicU64::new(0);
-
 /// The hook thread's side.
 pub struct FieldClient {
     tx: Sender<Question>,
-    /// Number of the latest password question, and when focus moved.
-    asked: u64,
-    moved: Instant,
-    /// The latest question that focus moved for; older answers do not count.
-    moved_question: u64,
-    /// What was known about the field when focus left it, while waiting for
-    /// a newer answer after it came straight back.
-    held: Option<bool>,
     /// The program in front has inline autocomplete (D52).
     pub may_suggest: bool,
 }
@@ -65,52 +47,7 @@ impl FieldClient {
         std::thread::spawn(move || helper(rx));
         FieldClient {
             tx,
-            asked: 0,
-            moved: Instant::now(),
-            moved_question: 1,
-            held: None,
             may_suggest: false,
-        }
-    }
-
-    /// Focus moved: nothing is known about the new field yet.
-    pub fn focus_moved(&mut self) {
-        self.check_again();
-        self.moved_question = self.asked;
-        self.moved = Instant::now();
-        self.held = None;
-    }
-
-    /// Focus left a field whose state was `was_password` and may come
-    /// straight back, or did: that stands until a new answer comes.
-    pub fn focus_unsure(&mut self, was_password: bool) {
-        self.focus_moved();
-        self.held = Some(was_password);
-    }
-
-    /// Focus did not come back: what was known does not count any more.
-    pub fn focus_gone(&mut self) {
-        self.held = None;
-    }
-
-    /// Focus may have moved without Windows saying so (a click, Tab). The
-    /// last answer stands until the new one comes.
-    pub fn check_again(&mut self) {
-        self.asked += 1;
-        let _ = self.tx.send(Question::Password(self.asked));
-    }
-
-    /// Whether to stay out of the field: it is a password field, or it was
-    /// entered a moment ago and the app has not answered yet. An app that
-    /// never answers gets Telex (D67).
-    pub fn is_password(&self) -> bool {
-        let answer = PASSWORD.load(Ordering::SeqCst);
-        if answer / 2 >= self.moved_question {
-            answer % 2 == 1
-        } else if let Some(was_password) = self.held {
-            was_password
-        } else {
-            self.moved.elapsed() < PASSWORD_WAIT
         }
     }
 
@@ -161,11 +98,6 @@ fn helper(questions: Receiver<Question>) {
         // Nobody waits for a late answer any more.
         let late = |until: Instant| Instant::now() >= until;
         match question {
-            Question::Password(number) => {
-                if let Ok(yes) = is_password(&automation) {
-                    PASSWORD.store(number * 2 + u64::from(yes), Ordering::SeqCst);
-                }
-            }
             Question::Focused(tx, until) if !late(until) => {
                 if let Ok(id) = focused(&automation).and_then(|e| element_id(&e)) {
                     let _ = tx.send(id);
@@ -176,9 +108,10 @@ fn helper(questions: Receiver<Question>) {
                     // For the e2e log: what kind of answer, never the text.
                     #[cfg(feature = "test-input")]
                     eprintln!(
-                        "NOTE  before a toggle: asked {tail}, got {:?}, selected {:?}, no-break space at the end {:?}",
+                        "NOTE  before a toggle: asked {tail}, got {:?}, selected {:?}, password {:?}, no-break space at the end {:?}",
                         s.before_caret.as_ref().map(|t| t.chars().count()),
                         s.selected,
+                        s.password,
                         s.before_caret.as_ref().map(|t| t.ends_with('\u{a0}')),
                     );
                     let _ = tx.send(s);
@@ -195,11 +128,6 @@ fn helper(questions: Receiver<Question>) {
 fn focused(a: &IUIAutomation) -> Result<IUIAutomationElement> {
     // SAFETY: a call on a live object.
     unsafe { a.GetFocusedElement() }
-}
-
-fn is_password(a: &IUIAutomation) -> Result<bool> {
-    // SAFETY: a call on a live object.
-    Ok(unsafe { focused(a)?.CurrentIsPassword()? }.as_bool())
 }
 
 fn element_id(element: &IUIAutomationElement) -> Result<ElementId> {
@@ -228,6 +156,10 @@ fn snapshot(a: &IUIAutomation, tail: usize) -> Result<FocusSnapshot> {
     let element = focused(a)?;
     let mut out = FocusSnapshot {
         element: element_id(&element).ok(),
+        // SAFETY: a call on a live object.
+        password: unsafe { element.CurrentIsPassword() }
+            .ok()
+            .map(|yes| yes.as_bool()),
         ..FocusSnapshot::default()
     };
     // Each missing answer stays None.
