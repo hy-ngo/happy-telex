@@ -290,14 +290,16 @@ mod e2e {
             ("punctuation", "dduowcj, khoong? (awn)", "được, không? (ăn)"),
             ("email", "max@gmail.com ", "max@gmail.com "),
             ("Backspace toggles", "last ⌫", "lát "),
-            ("second Backspace deletes", "last ⌫⌫", "lát"),
-            ("Space then Backspace toggles again", "last ⌫⌫ ⌫", "last "),
+            ("second Backspace deletes", "this ⌫⌫", "thí"),
+            ("Space then Backspace toggles again", "as ⌫⌫ ⌫", "as "),
             (
                 "Enter comes after the correction",
                 "meeting\nhocj\n",
                 "meeting\r\nhọc\r\n",
             ),
-            ("toggle after Enter in the same box", "last\n⌫", "lát\r\n"),
+            ("toggle after Enter in the same box", "rust\n⌫", "rút\r\n"),
+            ("the second switch of a word", "last ⌫", "lát "),
+            ("is remembered", "last ", "lát "),
             ("arrows forget the word", "vie←→etj ", "vieẹt "),
         ];
         for (name, keys, want) in cases {
@@ -443,8 +445,8 @@ for (const e of document.querySelectorAll("textarea,input"))
                 "tooi cos meeting ",
                 "tôi_có_meeting_",
             ),
-            ("Edge: Backspace toggles", "last ⌫", "lát_"),
-            ("Edge: toggles again", "last ⌫⌫ ⌫", "last_"),
+            ("Edge: Backspace toggles", "car ⌫", "car_"),
+            ("Edge: toggles again", "been ⌫⌫ ⌫", "bên_"),
             (
                 "Edge: Enter after the correction",
                 "meeting\nhocj\n",
@@ -508,8 +510,8 @@ for (const e of document.querySelectorAll("textarea,input"))
         }
     }
 
-    /// `last` was switched to "lát" more than twice above, so it is learned;
-    /// nothing else may be on disk.
+    /// `last` was switched twice above, so it is learned; nothing else may be
+    /// on disk.
     fn files(report: &mut Report) {
         let folder =
             Path::new(&std::env::var("LOCALAPPDATA").expect("LOCALAPPDATA")).join("Happy Telex");
@@ -526,6 +528,10 @@ for (const e of document.querySelectorAll("textarea,input"))
             "learned-words.json",
         );
         let text = std::fs::read_to_string(folder.join("learned-words.json")).unwrap_or_default();
-        println!("      {}", text.split_whitespace().collect::<String>());
+        report.check(
+            "the saved list",
+            &text.split_whitespace().collect::<String>(),
+            r#"{"version":1,"words":[{"reading":"vietnamese","word":"last"}]}"#,
+        );
     }
 }

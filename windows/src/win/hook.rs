@@ -39,6 +39,15 @@ const TEST_MARKER: usize = 0x4854_5445; // "HTTE"
 
 const ES_PASSWORD: isize = 0x20;
 
+/// Why a word was dropped, for the e2e log. Never what was typed, and not in
+/// the build users get.
+macro_rules! trace {
+    ($($arg:tt)*) => {
+        #[cfg(feature = "test-input")]
+        eprintln!("NOTE  {} {}", now(), format_args!($($arg)*));
+    };
+}
+
 /// Tick count when a hook was last called (rule 6).
 static LAST_CALL: AtomicU32 = AtomicU32::new(0);
 
@@ -205,6 +214,7 @@ unsafe extern "system" fn window_event(
             unsafe { GetWindowThreadProcessId(window, Some(&mut process)) };
             // Rule 1. Reports from apps in the background do not matter.
             if process == h.front.process && h.focus.report((window.0 as isize, object, child)) {
+                trace!("focus report: window {window:?} object {object} child {child}");
                 h.field_changed();
             }
         }
@@ -284,6 +294,7 @@ impl Hook {
     /// Rule 1: another app came to the front. Also decides rules 4 and 5
     /// for it.
     fn app_switched(&mut self, window: HWND) {
+        trace!("app in front: {window:?}");
         self.window = window;
         self.front = front::describe(window);
         let f = &self.front;
@@ -342,6 +353,7 @@ impl Hook {
                 self.is_edit = class.contains("edit");
                 // The first look after an app switch is not a move.
                 if !first {
+                    trace!("focus window is now {focus:?}");
                     self.field_changed();
                 }
             }
@@ -391,6 +403,12 @@ impl Hook {
         let input = classify(vk, mods, typed.char());
 
         if menu_open || self.passive() {
+            trace!(
+                "passive: menu {menu_open}, app {}, layout {}, password {}",
+                self.front_passive,
+                !self.layout_supported,
+                self.field.is_password()
+            );
             self.session.passed_by(input);
             return false;
         }
@@ -402,6 +420,7 @@ impl Hook {
         }
         // Rule 2: the app may already have a key this old.
         if timing::too_late(key.time, now()) {
+            trace!("late before the engine");
             self.session.passed_by(input);
             return false;
         }
@@ -430,6 +449,7 @@ impl Hook {
             Outcome::Pass => false,
             Outcome::Send(steps) => {
                 if timing::too_late(key.time, now()) {
+                    trace!("late after the questions");
                     self.session.passed_by(input);
                     return false;
                 }
