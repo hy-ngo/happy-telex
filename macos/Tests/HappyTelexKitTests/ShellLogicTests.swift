@@ -363,6 +363,18 @@ final class AutocorrectGuardTests: XCTestCase {
         XCTAssertTrue(g(snap(0, ""), "bus "))
         XCTAssertTrue(g(snap(0, "bus "), nil))
     }
+
+    /// D72: editable areas of web pages keep the last space as U+00A0.
+    func testANoBreakSpaceAfterTheWordIsASpace() {
+        func ok(_ text: String) -> Bool {
+            FocusGuard.toggleAllowedAfterBoundary(
+                snapshot: FocusSnapshot(element: "f", selectionLength: 0, textBeforeCaret: text), expected: "bus ")
+        }
+        XCTAssertTrue(ok("bus\u{A0}"))
+        XCTAssertFalse(ok("bú\u{A0}"))
+        XCTAssertFalse(ok("us\u{A0}\u{A0}"))
+        XCTAssertFalse(ok("bus\u{2003}"))
+    }
 }
 
 final class WordMirrorTests: XCTestCase {

@@ -60,7 +60,7 @@ public enum FocusGuard {
     /// letter it did not type. So before a toggle the shell asks
     /// Accessibility for the text before the caret:
     /// - the app answers and the text is exactly the word and boundary the
-    ///   shell typed: toggle;
+    ///   shell typed (a no-break space counts as a space, D72): toggle;
     /// - the app answers with other text, or something is selected: no
     ///   toggle, Delete is an ordinary delete;
     /// - the app gives no answer (many Chromium and Electron fields), or the
@@ -77,6 +77,12 @@ public enum FocusGuard {
         // no text at all): no answer. Deleting in an empty field cannot
         // take anything the shell did not type.
         guard let tail = snapshot.textBeforeCaret, !tail.isEmpty else { return true }
-        return tail.unicodeScalars.elementsEqual(expected.unicodeScalars)
+        return tail.unicodeScalars.elementsEqual(expected.unicodeScalars) { plainSpace($0) == plainSpace($1) }
+    }
+
+    /// D72: editable areas of web pages keep a space at the end of a line as
+    /// a no-break space. It looks the same and one Delete removes it.
+    private static func plainSpace(_ c: Unicode.Scalar) -> Unicode.Scalar {
+        c == "\u{A0}" ? " " : c
     }
 }

@@ -751,7 +751,17 @@ impl Engine {
         }
         let reading = match self.context {
             [Some(Lang::Vietnamese), _] => Reading::Vietnamese,
-            [Some(Lang::English), Some(Lang::English)] => Reading::English,
+            [Some(Lang::English), Some(Lang::English)] => {
+                // `sex` stays sẽ, unless the user taught English (D73).
+                let mut buf = [0u8; MAX_WORD_LEN];
+                let vietnamese_first = default == Reading::Vietnamese
+                    && ascii_word(self.word.raw(), &mut buf).is_some_and(tie::is_vietnamese_first);
+                if vietnamese_first {
+                    Reading::Vietnamese
+                } else {
+                    Reading::English
+                }
+            }
             _ => default,
         };
         (reading, true, None)

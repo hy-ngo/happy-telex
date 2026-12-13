@@ -7,6 +7,8 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.EditText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -17,6 +19,8 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import dev.gethappy.happytelex.switcher.KeyboardPickerActivity
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -62,6 +66,69 @@ class KeyboardUiTest {
         key(context.getString(R.string.key_delete)).click()
         device.waitForIdle()
         assertEquals("lát ", field().text)
+    }
+
+    /**
+     * Editable areas of web pages (chat, mail) keep a space at the end of
+     * the line as a no-break space; the toggle must still see its word (D72).
+     */
+    @Test
+    fun deleteRightAfterTheSpaceSwitchesTheWordInAnEditableWebArea() {
+        openTryField()
+        lateinit var web: WebView
+        val loaded = CountDownLatch(1)
+        instrumentation.runOnMainSync {
+            val activity = ActivityLifecycleMonitorRegistry.getInstance()
+                .getActivitiesInStage(Stage.RESUMED).first()
+            web = WebView(activity)
+            web.settings.javaScriptEnabled = true
+            web.webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView?, url: String?) = loaded.countDown()
+            }
+            activity.setContentView(web)
+            web.loadDataWithBaseURL(
+                null,
+                "<body style='margin:0'><div id=e contenteditable style='height:100vh;font-size:40px'></div>",
+                "text/html", "utf-8", null,
+            )
+        }
+        assertTrue("the page did not load", loaded.await(20, TimeUnit.SECONDS))
+        device.waitForIdle()
+        // Near the top: the keyboard covers the bottom.
+        device.click(device.displayWidth / 2, device.displayHeight / 4)
+        waitForWebText(web, "") { js(web, "document.activeElement.id") == "e" }
+        key("q")
+        tap("last ")
+        waitForWebText(web, "last\u00a0")
+        key(context.getString(R.string.key_delete)).click()
+        waitForWebText(web, "l\u00e1t\u00a0")
+    }
+
+    /** Waits for the editable area to show [expected]; fails with what it shows. */
+    private fun waitForWebText(web: WebView, expected: String, also: () -> Boolean = { true }) {
+        val end = SystemClock.uptimeMillis() + TIMEOUT_MS
+        var text: String
+        do {
+            text = js(web, "Array.from(e.textContent).map(c => c.codePointAt(0)).join(' ')")
+                .split(' ').filter { it.isNotEmpty() }.joinToString("") { it.toInt().toChar().toString() }
+            if (text == expected && also()) return
+            Thread.sleep(100)
+        } while (SystemClock.uptimeMillis() < end)
+        assertEquals(expected, text)
+        assertTrue("the editable area did not get the focus", also())
+    }
+
+    private fun js(web: WebView, script: String): String {
+        val done = CountDownLatch(1)
+        var result = ""
+        instrumentation.runOnMainSync {
+            web.evaluateJavascript(script) {
+                result = it.trim('"')
+                done.countDown()
+            }
+        }
+        assertTrue("the page did not answer", done.await(10, TimeUnit.SECONDS))
+        return result
     }
 
     @Test
