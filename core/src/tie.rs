@@ -56,6 +56,19 @@ pub struct TieEntry {
     pub vi_zipf: f32,
 }
 
+/// "Both common" words that keep their Vietnamese default even after two
+/// English words in a row (D73): `sẽ` is one of the most common Vietnamese
+/// words and often follows English terms ("team marketing sẽ gửi").
+const VIETNAMESE_FIRST: [&str; 1] = ["sex"];
+
+/// Whether two English words before it are not enough to make this word
+/// English (D73).
+pub fn is_vietnamese_first(raw_word: &str) -> bool {
+    VIETNAMESE_FIRST
+        .iter()
+        .any(|w| w.eq_ignore_ascii_case(raw_word))
+}
+
 /// Number of entries in the table.
 pub fn len() -> usize {
     ENTRIES.len()

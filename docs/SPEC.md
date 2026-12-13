@@ -74,6 +74,8 @@ Words skipped by rule 0 are not context for later words.
 | Two English in a row | Restore English |
 | One English, or none (start of sentence) | The word's default |
 
+One exception: `sex` stays "sẽ" after two English words too ("team marketing sẽ gửi"), unless the user taught the app English for it (D73). The determiner rule below still makes it English (`the sex`).
+
 Before the table: when the word just before is an English determiner shown in English (`this`, `the`, `that`, `my`, `your`, `his`, `her`, `its`, `our`, `their`, `these`, `those`, `each`, `every`; not `a` or `an`) followed by a space, the tie word is English: `this car`, `the car`, `my max` (D56). `tooi this car` still gives "tôi thí cả", because thí is not a determiner.
 
 A tie word decided by this context table never counts as evidence for later words, so one wrong call cannot spread. A tie word made English by rule 3a or 3c does count as English, because context played no part in it ("It has been": `It` and `has` are two English words, so `been` stays English; D46). Once the user toggles such a word, it counts for neither language. A word Telex did not change counts as certain English when its keys are an English word (`I`, `a`, `need`), unless it is an everyday Vietnamese word written without marks (`con`, `hay`, `do`, `to`); those count for neither language (D31). So "I need a car" gives English, while "meeting car ngayf" still gives "meeting cả ngày". The context is cleared at `. ! ?`, `…`, Enter and on reset, not at a comma. Each word's default comes from the tie table (the more frequent reading; for example `last`, `this`, `as`, `rust` (D45) default to English, `car`, `been`, `its`, `seeps`, `rasp`, `raps` default to Vietnamese) unless the user has taught the app otherwise.
@@ -98,6 +100,7 @@ All of these except proper names and macOS autocorrect are fixed with one press 
 
 - A "both common" tie word used as English inside a Vietnamese sentence stays Vietnamese ("giá max" gives "giá mã").
 - A "both common" tie word at the start of a sentence, or after only one English word, follows its default, which may be the wrong language.
+- `sex` in an English sentence gives "sẽ" unless a determiner stands right before it (`i have sex` gives "i have sẽ", D73).
 - A real Vietnamese word with a rare syllable (`bú`, `tã`, `lơ`) comes out English until the user toggles it twice and the app learns it.
 - An acronym typed in capitals that is not on the built-in list and that Telex turns into a valid syllable stays Vietnamese (`SAR` gives "SẢ"), and Delete does not switch it (rule 2). To type it, double the tone key at the end: `SARR` gives "SAR" (rule 4b), unless the doubled form is itself an English word (`BOSS` stays "BOSS"). The listed acronyms win over the capitals of a rare Vietnamese word (`OS` gives "OS", not "Ó"); Delete right after switches it to "Ó".
 - Proper names that Telex turns into valid syllables stay Vietnamese (`Lars` gives "Lá", `Hans` gives "Hán"), and Delete does not switch them (D32). To type the name, double the tone key at the end: `Larss` gives "Lars", `Hanss` gives "Hans" (rule 4b, D35). The cost: a name that really ends in a doubled tone key and is not an English word loses one letter (`Voss` gives "Vos", `Ross` gives "Ros", `Hess` gives "Hes"); Delete right after brings back "Voss".
