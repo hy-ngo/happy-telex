@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.text.InputType
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -170,6 +171,18 @@ class KeyboardUiTest {
     }
 
     @Test
+    fun aSearchBoxMarkedAsAVisiblePasswordGetsTelex() {
+        openTryField()
+        // As Shopee's search box says it is (D75).
+        setTryFieldType(
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+            EditorInfo.IME_ACTION_SEARCH,
+        )
+        tap("ddoongf hoof ")
+        assertEquals("đồng hồ ", field().text)
+    }
+
+    @Test
     fun aPhoneFieldGetsTheDialPad() {
         openTryField()
         setTryFieldType(InputType.TYPE_CLASS_PHONE)
@@ -227,12 +240,13 @@ class KeyboardUiTest {
     }
 
     /** Makes the try-it field a number, phone or date field, as an app would. */
-    private fun setTryFieldType(type: Int) {
+    private fun setTryFieldType(type: Int, action: Int? = null) {
         instrumentation.runOnMainSync {
             val activity = ActivityLifecycleMonitorRegistry.getInstance()
                 .getActivitiesInStage(Stage.RESUMED).first()
             val f = activity.findViewById<EditText>(R.id.try_field)
             f.inputType = type
+            if (action != null) f.imeOptions = action
             activity.getSystemService(InputMethodManager::class.java).restartInput(f)
         }
         device.waitForIdle()

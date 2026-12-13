@@ -444,5 +444,12 @@ Owner report (2026-12-13): often hits the key next to the one they mean. Correct
 - **Simulated, not yet tried by hand.** With random taps around each key's centre, wrong words in the corpus sentences fell from 6.5% to 4.7% (few stray taps), 22.2% to 17.8% (some) and 43.0% to 37.2% (many), and almost no word tapped correctly was broken. Chat slang gains nothing overall: some words are saved, but 1 to 2% of slang words that were right become wrong. Real fingers may differ, so this is a trial: the owner types with it for some days and then keeps it or removes it.
 - **Rejected:** weighing every tap by how likely the next letter is. It saved about twice as many words but broke about 1% of ordinary words tapped correctly. A wider edge (6 to 10 dp) broke more slang and names than it was worth.
 
+## D75. Android: a search box marked as a "visible password" gets Telex
+Owner report (2026-12-13): no Telex in Shopee's search box; the space bar said "Không gõ Telex ở ô này".
+- **Likely cause.** Apps mark ordinary fields as `TYPE_TEXT_VARIATION_VISIBLE_PASSWORD` to turn off a keyboard's suggestions, and the keyboard took that for a password (SPEC 6 rule 3). The type Shopee really sends was not read; its Enter key shows Search and its text is not hidden.
+- **Rule.** A visible-password field whose Enter key is Search gets Telex, and learns as any other field. Every other visible-password field (a password shown with the eye button) and every hidden password field stays without Telex.
+- **Rejected:** Telex in all visible-password fields, which would change passwords while they are shown. A list of app names: it would need upkeep for every such app.
+- **Cost.** An app that marks a chat or note field this way, with another Enter key, still gets no Telex.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.
