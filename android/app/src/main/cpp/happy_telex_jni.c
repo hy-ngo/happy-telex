@@ -67,6 +67,21 @@ JNIEXPORT jint JNICALL FN(feedDelete)(JNIEnv *env, jclass cls, jlong handle, jin
     return deliver(env, rc, &a, meta, text);
 }
 
+/* Index into codes of the key a tap near an edge means (D74); 0 on any error. */
+JNIEXPORT jint JNICALL FN(chooseKey)(JNIEnv *env, jclass cls, jlong handle, jintArray codes) {
+    (void)cls;
+    if (codes == NULL) return 0;
+    jsize n = (*env)->GetArrayLength(env, codes);
+    if (n < 1 || n > HT_MAX_NEAR_KEYS) return 0;
+    jint in[HT_MAX_NEAR_KEYS];
+    uint32_t keys[HT_MAX_NEAR_KEYS];
+    (*env)->GetIntArrayRegion(env, codes, 0, n, in);
+    for (jsize i = 0; i < n; i++) keys[i] = (uint32_t)in[i];
+    size_t chosen = 0;
+    if (ht_choose_key(engine_of(handle), keys, (size_t)n, &chosen) != HT_OK) return 0;
+    return (jint)chosen;
+}
+
 JNIEXPORT void JNICALL FN(reset)(JNIEnv *env, jclass cls, jlong handle) {
     (void)env;
     (void)cls;

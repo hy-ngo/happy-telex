@@ -37,6 +37,13 @@ interface Engine {
     /** The Delete (backspace) key. */
     fun feedDelete(): EngineAction
 
+    /**
+     * Which key a tap near a key's edge means (D74): [codePoints] holds the
+     * key under the finger, then the keys across the edge, nearest first.
+     * Returns an index into it and changes nothing.
+     */
+    fun chooseKey(codePoints: IntArray): Int
+
     /** Forget the word and sentence context (SPEC 6, rule 1). Keeps learned words. */
     fun reset()
 
@@ -52,6 +59,7 @@ object PassiveEngine : Engine {
     override fun feedKey(codePoint: Int) = EngineAction.PASS
     override fun feedBoundary(codePoint: Int) = EngineAction.PASS
     override fun feedDelete() = EngineAction.PASS
+    override fun chooseKey(codePoints: IntArray) = 0
     override fun reset() {}
     override fun loadLearned(words: List<LearnedWord>) = 0
     override fun takeLearnedChange(): List<LearnedWord>? = null

@@ -172,6 +172,35 @@ fn learning_through_the_interface() {
 }
 
 #[test]
+fn choose_key_through_the_interface() {
+    let e = ht_engine_new();
+    assert_eq!(type_line(e, "nh"), "nh");
+    let near = ['j' as u32, 'u' as u32];
+    let many = ['a' as u32; HT_MAX_NEAR_KEYS + 1];
+    let bad = ['j' as u32, 0xD800];
+    let mut i = 9usize;
+    // SAFETY: `e` is live until freed once at the end; arrays and `i` are
+    // valid; null pointers are part of the contract.
+    unsafe {
+        assert_eq!(ht_choose_key(e, near.as_ptr(), 2, &mut i), HT_OK);
+        assert_eq!(i, 1);
+        for (rc, engine, keys, n) in [
+            (HT_ERR_NULL, null(), near.as_ptr(), 2),
+            (HT_ERR_NULL, e as *const HtEngine, null(), 2),
+            (HT_ERR_BAD_LENGTH, e, near.as_ptr(), 0),
+            (HT_ERR_BAD_LENGTH, e, many.as_ptr(), many.len()),
+            (HT_ERR_BAD_CHAR, e, bad.as_ptr(), 2),
+        ] {
+            i = 9;
+            assert_eq!(ht_choose_key(engine, keys, n, &mut i), rc);
+            assert_eq!(i, 0);
+        }
+        assert_eq!(ht_choose_key(e, near.as_ptr(), 2, null_mut()), HT_ERR_NULL);
+        ht_engine_free(e);
+    }
+}
+
+#[test]
 fn header_constants_match() {
     let h = include_str!("../include/happy_telex.h");
     let define = |name: &str, v: i64| {
@@ -204,4 +233,5 @@ fn header_constants_match() {
     define("HT_MAX_ACTION_BYTES", MAX_ACTION_BYTES as i64);
     define("HT_MAX_WORD_BYTES", HT_MAX_WORD_BYTES as i64);
     define("HT_MAX_LEARNED", MAX_LEARNED as i64);
+    define("HT_MAX_NEAR_KEYS", HT_MAX_NEAR_KEYS as i64);
 }

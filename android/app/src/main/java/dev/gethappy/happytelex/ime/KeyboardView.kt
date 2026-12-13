@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.ColorStateList
+import android.graphics.PointF
 import android.graphics.drawable.InsetDrawable
 import android.media.AudioManager
 import android.os.Build
@@ -13,6 +14,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
+import android.util.SparseArray
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -24,6 +26,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import dev.gethappy.happytelex.KeyboardSettings
 import dev.gethappy.happytelex.R
+import dev.gethappy.happytelex.typing.KeyCell
+import dev.gethappy.happytelex.typing.NearKeys
 
 /** The number pad a field gets, from the kind of field the app declares (D61). */
 enum class Pad { NUMBER, PHONE, DATETIME }
@@ -31,6 +35,9 @@ enum class Pad { NUMBER, PHONE, DATETIME }
 /** What the keys do. The keyboard itself handles Shift and the symbols page. */
 interface KeyboardListener {
     fun onCharacter(codePoint: Int)
+
+    /** The letter a tap near a key's edge means: one of [near], whose first is the key hit (D74). */
+    fun chooseKey(near: IntArray): Int
     fun onDelete()
     fun onEnter()
     fun onNextKeyboard()
@@ -85,6 +92,9 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     private var spaceLabel = context.getString(R.string.space_label)
     private val handler = Handler(Looper.getMainLooper())
 
+    /** The letter keys on screen, for taps near their edges (D74). Before `init`, which builds the keys. */
+    private val letterKeys = ArrayList<Pair<Char, View>>()
+
     init {
         orientation = VERTICAL
         setBackgroundColor(context.getColor(R.color.keyboard_background))
@@ -124,6 +134,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
 
     private fun rebuild() {
         removeAllViews()
+        letterKeys.clear()
         val p = pad
         if (onPad && p != null) {
             numberPad(p)
@@ -199,14 +210,42 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     private fun charKey(c: Char): View {
         val upper = !symbols && shift != Shift.OFF
         val shown = if (upper) c.uppercaseChar() else c
-        return key(shown.toString(), c.toString(), 1f) {
-            listener.onCharacter(shown.code)
-            if (symbols) typedOnSymbols = true
-            if (shift == Shift.ONCE) {
-                shift = Shift.OFF
-                rebuildSoon()
-            }
+        if (symbols || c !in 'a'..'z') return key(shown.toString(), c.toString(), 1f) { type(shown) }
+        lateinit var v: View
+        v = key(shown.toString(), c.toString(), 1f, onTap = { x, y -> type(meant(shown, v, x, y)) }) { type(shown) }
+        letterKeys.add(shown to v)
+        return v
+    }
+
+    private fun type(c: Char) {
+        listener.onCharacter(c.code)
+        if (symbols) typedOnSymbols = true
+        if (shift == Shift.ONCE) {
+            shift = Shift.OFF
+            rebuildSoon()
         }
+    }
+
+    /**
+     * The letter a tap means (D74): [c], the key hit, unless the finger landed
+     * within a few dp of another letter and only that one can go on the word.
+     * [x] and [y] are where the finger landed, inside key [v].
+     */
+    private fun meant(c: Char, v: View, x: Float, y: Float): Char {
+        val row = v.parent as? View ?: return c
+        val cells = letterKeys.mapNotNull { (letter, k) ->
+            val r = k.parent as? View ?: return@mapNotNull null
+            KeyCell(
+                letter,
+                (r.left + k.left).toFloat(),
+                (r.top + k.top).toFloat(),
+                (r.left + k.right).toFloat(),
+                (r.top + k.bottom).toFloat(),
+            )
+        }
+        val near = NearKeys.around(c, row.left + v.left + x, row.top + v.top + y, cells, dp(NearKeys.EDGE_DP).toFloat())
+        if (near.size == 1) return c
+        return listener.chooseKey(IntArray(near.size) { near[it].code }).toChar()
     }
 
     private fun shiftKey(): View {
@@ -322,7 +361,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         v.setImageResource(enterIcon)
         v.imageTintList = ColorStateList.valueOf(context.getColor(R.color.key_action_text))
         v.scaleType = ImageView.ScaleType.CENTER
-        style(v, enterDescription, weight, R.drawable.key_action, AudioManager.FX_KEYPRESS_RETURN, null) { listener.onEnter() }
+        style(v, enterDescription, weight, R.drawable.key_action, AudioManager.FX_KEYPRESS_RETURN, null, null) { listener.onEnter() }
         return v
     }
 
@@ -330,7 +369,12 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     @SuppressLint("ClickableViewAccessibility")
     private fun spacer(weight: Float, key: View): View = View(context).also {
         it.layoutParams = LayoutParams(0, LayoutParams.MATCH_PARENT, weight)
-        it.setOnTouchListener { _, ev -> key.dispatchTouchEvent(ev) }
+        it.setOnTouchListener { space, ev ->
+            // Where the finger is as the key sees it (D74).
+            val dx = (space.left - key.left).toFloat()
+            ev.offsetLocation(dx, 0f)
+            key.dispatchTouchEvent(ev).also { ev.offsetLocation(-dx, 0f) }
+        }
     }
 
     private fun iconKey(
@@ -344,7 +388,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         v.setImageResource(icon)
         v.imageTintList = ColorStateList.valueOf(context.getColor(R.color.key_text))
         v.scaleType = ImageView.ScaleType.CENTER
-        style(v, description, weight, R.drawable.key_special, AudioManager.FX_KEYPRESS_STANDARD, onLongPress, onPress)
+        style(v, description, weight, R.drawable.key_special, AudioManager.FX_KEYPRESS_STANDARD, onLongPress, null, onPress)
         return v
     }
 
@@ -356,6 +400,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         small: Boolean = false,
         sound: Int = AudioManager.FX_KEYPRESS_STANDARD,
         onLongPress: (() -> Unit)? = null,
+        onTap: ((x: Float, y: Float) -> Unit)? = null,
         onPress: () -> Unit,
     ): TextView {
         val v = TextView(context)
@@ -364,7 +409,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         v.isSingleLine = true
         v.setTextColor(context.getColor(R.color.key_text))
         v.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (small) 15f else 22f)
-        style(v, description, weight, if (special) R.drawable.key_special else R.drawable.key, sound, onLongPress, onPress)
+        style(v, description, weight, if (special) R.drawable.key_special else R.drawable.key, sound, onLongPress, onTap, onPress)
         return v
     }
 
@@ -373,6 +418,8 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
      * lights up, vibrates and clicks the moment the finger lands, and types
      * when the finger lifts, as on Google's keyboard. A finger that slides a
      * little off the key still types it. Screen readers use the click.
+     * [onTap], when given, runs instead of [onPress] for a finger and gets
+     * the point in the key where the finger landed (D74).
      */
     @SuppressLint("ClickableViewAccessibility")
     private fun style(
@@ -382,6 +429,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         background: Int,
         sound: Int,
         onLongPress: (() -> Unit)?,
+        onTap: ((x: Float, y: Float) -> Unit)?,
         onPress: () -> Unit,
     ) {
         v.contentDescription = description
@@ -395,6 +443,9 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
             onPress()
         }
         var longFired = false
+        // Where each finger on this key landed, by pointer id: the key is
+        // chosen when the finger lifts, after the letters before it are typed.
+        val landed = SparseArray<PointF>(2)
         val long = Runnable {
             longFired = true
             v.isPressed = false
@@ -406,6 +457,10 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
                 // letter with two thumbs) is a tap of its own.
                 MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                     lastDownAt = ev.eventTime
+                    if (onTap != null) {
+                        val i = ev.actionIndex
+                        landed.put(ev.getPointerId(i), PointF(ev.getX(i), ev.getY(i)))
+                    }
                     longFired = false
                     view.isPressed = true
                     feedback(view, sound)
@@ -414,9 +469,15 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
                     handler.removeCallbacks(long)
                     view.isPressed = false
-                    if (!longFired) onPress()
+                    val id = ev.getPointerId(ev.actionIndex)
+                    val at = landed.get(id)
+                    landed.remove(id)
+                    if (!longFired) {
+                        if (onTap != null && at != null) onTap(at.x, at.y) else onPress()
+                    }
                 }
                 MotionEvent.ACTION_CANCEL -> {
+                    landed.clear()
                     handler.removeCallbacks(long)
                     view.isPressed = false
                 }

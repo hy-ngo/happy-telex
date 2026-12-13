@@ -15,6 +15,7 @@ import dev.gethappy.happytelex.R
 import dev.gethappy.happytelex.core.Engine
 import dev.gethappy.happytelex.core.NativeEngine
 import dev.gethappy.happytelex.core.PassiveEngine
+import dev.gethappy.happytelex.typing.FieldKind
 import dev.gethappy.happytelex.typing.TypingSession
 
 /**
@@ -127,6 +128,8 @@ class HappyTelexIme : InputMethodService(), KeyboardListener {
 
     override fun onCharacter(codePoint: Int) = session.onCharacter(codePoint)
 
+    override fun chooseKey(near: IntArray) = session.chooseKey(near)
+
     override fun onDelete() = session.onDelete()
 
     override fun onEnter() = session.onEnter()
@@ -163,18 +166,6 @@ class HappyTelexIme : InputMethodService(), KeyboardListener {
     )
 
     companion object {
-        /**
-         * SPEC 6 rule 3: no Telex in password fields. Number, phone and date
-         * fields get none either: they hold no words.
-         */
-        fun isPassive(info: EditorInfo): Boolean {
-            val type = info.inputType
-            val cls = type and InputType.TYPE_MASK_CLASS
-            val variation = type and InputType.TYPE_MASK_VARIATION
-            if (cls != InputType.TYPE_CLASS_TEXT) return type != InputType.TYPE_NULL
-            return variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
-                variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
-                variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
-        }
+        fun isPassive(info: EditorInfo): Boolean = FieldKind.isPassive(info.inputType, info.imeOptions)
     }
 }

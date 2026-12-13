@@ -34,6 +34,7 @@ fn typing_path_does_not_allocate() {
     let mut e = Engine::new();
     let before = COUNT.with(Cell::get);
     for (i, &c) in keys.iter().enumerate() {
+        let _ = e.choose_key(&[c, 'x', 'u']);
         let _ = if c.is_alphanumeric() {
             e.feed_key(c)
         } else {
@@ -99,7 +100,10 @@ fn ffi_typing_path_does_not_allocate() {
             ht_learned_changed(e, list.as_mut_ptr(), MAX_LEARNED, &mut n);
             ht_learned_get(e, list.as_mut_ptr(), MAX_LEARNED, &mut n);
             ht_reset(e, &mut a);
+            let mut chosen = 0usize;
+            ht_choose_key(e, [c as u32, 'u' as u32].as_ptr(), 2, &mut chosen);
             // Error paths too.
+            ht_choose_key(e, [0xD800u32].as_ptr(), 1, &mut chosen);
             ht_feed_key(e, 0xD800, &mut a);
             ht_feed_key(std::ptr::null_mut(), 'a' as u32, &mut a);
             ht_learned_load(e, list.as_ptr(), 0, &mut n);

@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.text.InputType
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -203,6 +204,25 @@ class KeyboardUiTest {
     }
 
     @Test
+    fun aTapJustAcrossAnEdgeTypesTheKeyThatFitsTheWord() {
+        openTryField()
+        tap("nh")
+        // Just below u's cell, on j: `nhj` is no word, `nhu` is (D74).
+        val u = key("u").visibleBounds
+        val j = key("j").visibleBounds
+        val x = (maxOf(u.left, j.left) + minOf(u.right, j.right)) / 2
+        touch(x, j.top + 2)
+        device.waitForIdle()
+        assertEquals("nhu", field().text)
+        // Deleted and tapped again: exactly the key under the finger.
+        key(context.getString(R.string.key_delete)).click()
+        device.waitForIdle()
+        touch(x, j.top + 2)
+        device.waitForIdle()
+        assertEquals("nhj", field().text)
+    }
+
+    @Test
     fun aNumberFieldGetsTheNumberPad() {
         openTryField()
         setTryFieldType(InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
@@ -215,6 +235,18 @@ class KeyboardUiTest {
         assertNotNull("ABC did not open the letters", key("q"))
         key(context.getString(R.string.key_number_pad)).click()
         assertTrue("123 did not bring the pad back", device.wait(Until.gone(By.desc("q")), TIMEOUT_MS))
+    }
+
+    @Test
+    fun aSearchBoxMarkedAsAVisiblePasswordGetsTelex() {
+        openTryField()
+        // As Shopee's search box says it is (D75).
+        setTryFieldType(
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+            EditorInfo.IME_ACTION_SEARCH,
+        )
+        tap("ddoongf hoof ")
+        assertEquals("đồng hồ ", field().text)
     }
 
     @Test
@@ -275,12 +307,13 @@ class KeyboardUiTest {
     }
 
     /** Makes the try-it field a number, phone or date field, as an app would. */
-    private fun setTryFieldType(type: Int) {
+    private fun setTryFieldType(type: Int, action: Int? = null) {
         instrumentation.runOnMainSync {
             val activity = ActivityLifecycleMonitorRegistry.getInstance()
                 .getActivitiesInStage(Stage.RESUMED).first()
             val f = activity.findViewById<EditText>(R.id.try_field)
             f.inputType = type
+            if (action != null) f.imeOptions = action
             activity.getSystemService(InputMethodManager::class.java).restartInput(f)
         }
         device.waitForIdle()

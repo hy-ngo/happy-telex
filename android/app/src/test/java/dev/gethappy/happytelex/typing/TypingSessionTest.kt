@@ -36,6 +36,54 @@ class TypingSessionTest {
 
     private fun type(s: String) = s.codePoints().forEach { session.onCharacter(it) }
 
+    /** A tap on j near the edge of u: which one is typed. */
+    private fun nearTap() = session.chooseKey(intArrayOf('j'.code, 'u'.code)).toChar()
+
+    @Test
+    fun aTapNearAnEdgeAsksTheEngine() {
+        assertEquals('u', nearTap()) // the start of an empty field
+        type("nh")
+        assertEquals('u', nearTap())
+        assertEquals('j', session.chooseKey(intArrayOf('j'.code)).toChar())
+    }
+
+    @Test
+    fun afterDeleteEveryTapTypesTheKeyItHitUntilTheWordEnds() {
+        type("nhu")
+        session.onDelete()
+        assertEquals('j', nearTap())
+        type("j")
+        assertEquals('j', nearTap())
+        type(" ")
+        assertEquals('u', nearTap())
+    }
+
+    @Test
+    fun inAWordThatWasAlreadyThereTapsAreLeftAlone() {
+        type("abc")
+        now += 5_000 // no late report of this keyboard's own edits
+        session.onSelectionChanged(2, 2) // a tap inside the word
+        assertEquals('j', nearTap())
+        type("d")
+        assertEquals('j', nearTap())
+        type(" ")
+        assertEquals('u', nearTap())
+    }
+
+    @Test
+    fun inAFieldWhoseCursorIsUnknownTapsAreLeftAloneUntilABoundary() {
+        session.startInput(-1, -1, passive = false)
+        assertEquals('j', nearTap())
+        session.onEnter()
+        assertEquals('u', nearTap())
+    }
+
+    @Test
+    fun passwordFieldsGetNoSmartTouch() {
+        session.startInput(0, 0, passive = true)
+        assertEquals('j', nearTap())
+    }
+
     @Test
     fun keysTheEngineLeavesAloneAreTyped() {
         type("ab")
@@ -276,6 +324,9 @@ private class FakeEngine : Engine {
         calls.add("delete")
         return take()
     }
+
+    /** What [chooseKey] answers: the second key, as if the first did not fit. */
+    override fun chooseKey(codePoints: IntArray): Int = 1
 
     override fun reset() {
         resets++
