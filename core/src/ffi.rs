@@ -39,6 +39,9 @@ pub const HT_READING_VIETNAMESE: u8 = 1;
 /// Longest learned word in bytes.
 pub const HT_MAX_WORD_BYTES: usize = crate::english::MAX_WORD_LEN;
 
+/// Most keys one `ht_choose_key` call takes.
+pub const HT_MAX_NEAR_KEYS: usize = 8;
+
 /// Opaque engine handle.
 pub struct HtEngine(Engine);
 
@@ -208,6 +211,51 @@ pub unsafe extern "C" fn ht_feed_delete(engine: *mut HtEngine, out: *mut HtActio
 pub unsafe extern "C" fn ht_reset(engine: *mut HtEngine, out: *mut HtAction) -> i32 {
     // SAFETY: forwarded contract.
     unsafe { event(engine, out, Engine::reset) }
+}
+
+/// Which key a tap near a key's edge means (D74). `keys[0]` is the key under
+/// the finger, the others are just across the edge, nearest first. `chosen`
+/// receives an index into `keys`, 0 on every error. Types nothing: feed the
+/// chosen key with [`ht_feed_key`]. `count` is 1 to [`HT_MAX_NEAR_KEYS`].
+///
+/// # Safety
+/// `keys` must be null or point to `count` readable values. `engine` and
+/// `chosen` must be null or valid; see the header.
+#[no_mangle]
+pub unsafe extern "C" fn ht_choose_key(
+    engine: *const HtEngine,
+    keys: *const u32,
+    count: usize,
+    chosen: *mut usize,
+) -> i32 {
+    // SAFETY: `chosen` is null or valid for writes (contract).
+    let Some(chosen) = (unsafe { chosen.as_mut() }) else {
+        return HT_ERR_NULL;
+    };
+    *chosen = 0;
+    // SAFETY: `engine` is null or a live handle (contract).
+    let Some(engine) = (unsafe { engine.as_ref() }) else {
+        return HT_ERR_NULL;
+    };
+    if keys.is_null() {
+        return HT_ERR_NULL;
+    }
+    if count == 0 || count > HT_MAX_NEAR_KEYS {
+        return HT_ERR_BAD_LENGTH;
+    }
+    // SAFETY: non-null, and the caller guarantees `count` readable values.
+    let input = unsafe { std::slice::from_raw_parts(keys, count) };
+    let mut buf = ['\0'; HT_MAX_NEAR_KEYS];
+    for (d, &code) in buf.iter_mut().zip(input) {
+        let Some(c) = char::from_u32(code) else {
+            return HT_ERR_BAD_CHAR;
+        };
+        *d = c;
+    }
+    guard(|| {
+        *chosen = engine.0.choose_key(&buf[..count]);
+        HT_OK
+    })
 }
 
 fn to_c(w: &LearnedWord) -> HtLearnedWord {

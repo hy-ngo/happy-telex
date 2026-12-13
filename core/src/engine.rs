@@ -18,7 +18,9 @@
 
 use crate::english::{self, MAX_WORD_LEN};
 use crate::learn::{Key, LearnedWord, Learning, Undo};
-use crate::syllable::{can_extend_to_syllable, is_valid_syllable, is_vietnamese_fragment};
+use crate::syllable::{
+    can_extend_to_syllable, is_valid_syllable, is_vietnamese_fragment, vowel_group_count,
+};
 use crate::telex::{Word, MAX_WORD_KEYS};
 use crate::tie::{self, Reading, TieClass};
 use crate::{Action, ActionText, MAX_ACTION_BYTES};
@@ -375,6 +377,40 @@ impl Engine {
         Action::PassThrough
     }
 
+    // ----- smart touch (D74) ----------------------------------------------
+
+    /// Which key a tap near the edge of a key means. `keys[0]` is the key
+    /// under the finger, the rest are the keys just across the edge, nearest
+    /// first. Returns an index into `keys`: 0, unless `keys[0]` would make a
+    /// word that can no longer become Vietnamese or English while another key
+    /// still can. Changes nothing; the shell then feeds the chosen key.
+    ///
+    /// Always 0 for a word's first key, a capital (acronyms), a word Telex
+    /// leaves alone (rule 0), and a word that fits neither language already.
+    pub fn choose_key(&self, keys: &[char]) -> usize {
+        let Some(&touched) = keys.first() else {
+            return 0;
+        };
+        if !matches!(self.mode, Mode::Telex | Mode::Restored)
+            || self.word.is_empty()
+            || touched.is_uppercase()
+            || !can_grow(&self.word)
+            || self.grows_with(touched)
+        {
+            return 0;
+        }
+        (1..keys.len())
+            .find(|&i| self.grows_with(keys[i]))
+            .unwrap_or(0)
+    }
+
+    /// Whether the word can still become a word of either language after `c`.
+    fn grows_with(&self, c: char) -> bool {
+        let mut w = self.word;
+        // Over 32 keys nothing is decided: leave the tap alone.
+        !w.push_key(c) || can_grow(&w)
+    }
+
     // ----- learned words (not on the typing path) ------------------------
 
     /// Replaces the learned words, for example with the list the platform
@@ -723,6 +759,19 @@ impl Engine {
 }
 
 // ----- helpers ------------------------------------------------------------
+
+/// The word's keys are the start of an English word, its output can still
+/// become a syllable, it is an abbreviation with no vowel (`đc`, `đk`), or
+/// the user escaped a mark with a doubled key (D74).
+fn can_grow(w: &Word) -> bool {
+    let out = w.output();
+    let out = out.as_chars();
+    let mut buf = [0u8; MAX_WORD_LEN];
+    w.is_escaped()
+        || can_extend_to_syllable(out)
+        || (is_vietnamese_fragment(out) && vowel_group_count(out) == 0)
+        || ascii_word(w.raw(), &mut buf).is_some_and(english::is_english_prefix)
+}
 
 /// The edit that turns `old` into `new`: backspaces for the differing tail of
 /// `old`, then the tail of `new`. `None` if the text does not fit.

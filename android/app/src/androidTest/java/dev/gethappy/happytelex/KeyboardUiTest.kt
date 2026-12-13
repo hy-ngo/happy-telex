@@ -136,6 +136,25 @@ class KeyboardUiTest {
     }
 
     @Test
+    fun aTapJustAcrossAnEdgeTypesTheKeyThatFitsTheWord() {
+        openTryField()
+        tap("nh")
+        // Just below u's cell, on j: `nhj` is no word, `nhu` is (D74).
+        val u = key("u").visibleBounds
+        val j = key("j").visibleBounds
+        val x = (maxOf(u.left, j.left) + minOf(u.right, j.right)) / 2
+        touch(x, j.top + 2)
+        device.waitForIdle()
+        assertEquals("nhu", field().text)
+        // Deleted and tapped again: exactly the key under the finger.
+        key(context.getString(R.string.key_delete)).click()
+        device.waitForIdle()
+        touch(x, j.top + 2)
+        device.waitForIdle()
+        assertEquals("nhj", field().text)
+    }
+
+    @Test
     fun aNumberFieldGetsTheNumberPad() {
         openTryField()
         setTryFieldType(InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)

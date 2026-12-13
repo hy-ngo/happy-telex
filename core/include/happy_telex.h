@@ -35,6 +35,7 @@ extern "C" {
 #define HT_MAX_ACTION_BYTES 128
 #define HT_MAX_WORD_BYTES 32
 #define HT_MAX_LEARNED 512
+#define HT_MAX_NEAR_KEYS 8
 
 typedef struct HtEngine HtEngine; /* opaque */
 
@@ -65,6 +66,13 @@ int32_t ht_feed_delete(HtEngine *engine, HtAction *out);
 /* Click, arrow, shortcut, paste, focus or app change (SPEC section 6, rule 1).
  * Keeps learned words. out is always pass-through. */
 int32_t ht_reset(HtEngine *engine, HtAction *out);
+
+/* Touch keyboards only: which key a tap near a key's edge means (D74).
+ * keys[0] is the key under the finger, the others are just across the edge,
+ * nearest first; count is 1 to HT_MAX_NEAR_KEYS. *chosen gets an index into
+ * keys, 0 on every error. Types nothing: feed the chosen key afterwards. */
+int32_t ht_choose_key(const HtEngine *engine, const uint32_t *keys,
+                      size_t count, size_t *chosen);
 
 /* Replaces the learned words with the saved list. count <= HT_MAX_LEARNED.
  * Invalid entries are skipped. loaded (may be NULL) gets the number kept. */

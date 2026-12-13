@@ -56,6 +56,20 @@ class TypingSession(
     var passive = false
         private set
 
+    /** Whether a tap near a key's edge may type the key across it (D74). */
+    private enum class SmartTouch {
+        /** The word was started by this keyboard, right after a boundary. */
+        ON,
+
+        /** The word was edited with Delete: every tap types the key it hit. */
+        OFF,
+
+        /** The cursor moved and nothing was typed since: ON only at the start of the field. */
+        MOVED,
+    }
+
+    private var smartTouch = SmartTouch.MOVED
+
     /** The next Delete comes right after Enter (D36: toggle only when sure). */
     private var deleteAfterEnter = false
 
@@ -90,6 +104,31 @@ class TypingSession(
         engine.reset()
         mirror.reset()
         deleteAfterEnter = false
+        smartTouch = SmartTouch.MOVED
+    }
+
+    /**
+     * The key a tap near a key's edge means (D74): [near] holds the letter
+     * under the finger, then the letters just across the edge, nearest
+     * first. Stands back unless the engine has seen the whole word: not after
+     * a Delete until the word ends (so a deleted letter can always be typed
+     * again exactly), and not in a word that was there before the cursor.
+     */
+    fun chooseKey(near: IntArray): Int {
+        if (near.size < 2 || passive) return near[0]
+        settleSmartTouch()
+        if (smartTouch != SmartTouch.ON) return near[0]
+        return near.getOrElse(engine.chooseKey(near)) { near[0] }
+    }
+
+    /**
+     * The first key after the cursor moved. Elsewhere than at the start of
+     * the field it may go on a word that is already there, and asking the app
+     * for the text would make this key wait (D55): stand back for one word.
+     */
+    private fun settleSmartTouch() {
+        if (smartTouch != SmartTouch.MOVED) return
+        smartTouch = if (known() && minOf(selStart, selEnd) == 0) SmartTouch.ON else SmartTouch.OFF
     }
 
     /**
@@ -127,6 +166,7 @@ class TypingSession(
             return
         }
         if (isKey(codePoint)) {
+            settleSmartTouch()
             val action = engine.feedKey(codePoint)
             mirror.apply(action, codePoint)
             perform(action) { commit(typed) }
@@ -134,6 +174,7 @@ class TypingSession(
             val action = engine.feedBoundary(codePoint)
             mirror.applyBoundary(action, codePoint)
             perform(action) { commit(typed) }
+            smartTouch = SmartTouch.ON
         }
         saveLearnedIfChanged()
     }
@@ -147,6 +188,7 @@ class TypingSession(
         mirror.applyBoundary(action, '\n'.code)
         perform(action) { enterKey() }
         deleteAfterEnter = true
+        smartTouch = SmartTouch.ON
         saveLearnedIfChanged()
     }
 
@@ -169,6 +211,7 @@ class TypingSession(
         val action = engine.feedDelete()
         mirror.apply(action, null)
         perform(action) { deleteKey() }
+        smartTouch = SmartTouch.OFF
         saveLearnedIfChanged()
     }
 

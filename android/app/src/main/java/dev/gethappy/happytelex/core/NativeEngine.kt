@@ -16,6 +16,9 @@ class NativeEngine private constructor(private var handle: Long) : Engine, AutoC
 
     override fun feedDelete() = run { NativeBridge.feedDelete(handle, meta, text) }
 
+    override fun chooseKey(codePoints: IntArray): Int =
+        if (handle == 0L) 0 else NativeBridge.chooseKey(handle, codePoints)
+
     override fun reset() {
         if (handle != 0L) NativeBridge.reset(handle)
     }
@@ -83,6 +86,7 @@ internal object NativeBridge {
     @JvmStatic external fun feedKey(handle: Long, code: Int, meta: IntArray, text: ByteArray): Int
     @JvmStatic external fun feedBoundary(handle: Long, code: Int, meta: IntArray, text: ByteArray): Int
     @JvmStatic external fun feedDelete(handle: Long, meta: IntArray, text: ByteArray): Int
+    @JvmStatic external fun chooseKey(handle: Long, codes: IntArray): Int
     @JvmStatic external fun reset(handle: Long)
     @JvmStatic external fun learnedLoad(handle: Long, encoded: String): Int
     @JvmStatic external fun learnedChanged(handle: Long): String?

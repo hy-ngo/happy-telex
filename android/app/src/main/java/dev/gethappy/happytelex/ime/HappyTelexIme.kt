@@ -127,6 +127,8 @@ class HappyTelexIme : InputMethodService(), KeyboardListener {
 
     override fun onCharacter(codePoint: Int) = session.onCharacter(codePoint)
 
+    override fun chooseKey(near: IntArray) = session.chooseKey(near)
+
     override fun onDelete() = session.onDelete()
 
     override fun onEnter() = session.onEnter()
