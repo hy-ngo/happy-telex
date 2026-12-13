@@ -245,6 +245,11 @@ class TypingSessionTest {
         assertTrue(ToggleGuard.allowedAfterBoundary(false, "", "a "))
         assertFalse(ToggleGuard.allowedAfterBoundary(false, "b ", "a "))
         assertFalse(ToggleGuard.allowedAfterBoundary(true, "a ", "a "))
+        // Editable areas of web pages keep the last space as U+00A0 (D72).
+        assertTrue(ToggleGuard.allowedAfterBoundary(false, "bus\u00a0", "bus "))
+        assertFalse(ToggleGuard.allowedAfterBoundary(false, "bú\u00a0", "bus "))
+        assertFalse(ToggleGuard.allowedAfterBoundary(false, "us\u00a0\u00a0", "bus "))
+        assertFalse(ToggleGuard.allowedAfterBoundary(false, "bus\u2003", "bus "))
     }
 }
 

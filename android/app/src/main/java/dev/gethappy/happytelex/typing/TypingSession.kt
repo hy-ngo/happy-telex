@@ -312,11 +312,15 @@ object ToggleGuard {
     /**
      * After any other boundary, and on a repeat after Space (D40): when the
      * app answers, the text must match; no answer means toggle as before.
+     * A no-break space counts as a space (D72): editable areas of web pages
+     * keep a space at the end of a line that way.
      */
     fun allowedAfterBoundary(selectionActive: Boolean, textBefore: String?, expected: String?): Boolean {
         if (expected.isNullOrEmpty()) return true
         if (selectionActive) return false
         if (textBefore.isNullOrEmpty()) return true
-        return textBefore == expected
+        return plainSpaces(textBefore) == plainSpaces(expected)
     }
+
+    private fun plainSpaces(s: String) = s.replace('\u00a0', ' ')
 }
