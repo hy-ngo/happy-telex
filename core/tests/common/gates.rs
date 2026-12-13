@@ -359,7 +359,14 @@ pub fn gate3_ties() -> GateResult {
             ),
             (
                 format!("{EN_CONTEXT}{w}"),
-                format!("{EN_CONTEXT}{w}"),
+                format!(
+                    "{EN_CONTEXT}{}",
+                    if tie::is_vietnamese_first(w) {
+                        e.vietnamese
+                    } else {
+                        w
+                    }
+                ),
                 "3d after two English words",
             ),
             (

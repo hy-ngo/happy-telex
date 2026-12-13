@@ -262,6 +262,14 @@ delete	rasp \b	rasp\s		ráp can be switched to English
 3d	raps	ráp		alone: the default (Vietnamese)
 3d	please use raps	please use raps		two English words in a row: English
 delete	raps \b	raps\s		ráp can be switched to English
+# ---- sex is sẽ even after two English words (D73)
+3d	team marketing sex guwri	team marketing sẽ gửi		D73
+3d	Product Manager sex duyeetj	Product Manager sẽ duyệt		D73
+3d	TEAM MARKETING SEX GUWRI	TEAM MARKETING SẼ GỬI		D73: capitals get the same rule
+3d	sex	sẽ		alone: the default (Vietnamese)
+3d	the sex	the sex		after an English determiner: English (D56)
+3d	i have sex	i have sẽ		cost of D73: English sentences need one Delete
+delete	i have sex \b	i have sex\s		Delete switches it to English
 # ---- rust defaults to English (D45)
 3d	rust	rust		D45: rust is both common with an English default
 3d	learn rust	learn rust

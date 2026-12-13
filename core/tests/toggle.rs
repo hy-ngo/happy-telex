@@ -230,6 +230,17 @@ fn learned_default_does_not_override_two_english_words() {
     assert_eq!(out, ". need bú ");
 }
 
+/// D73: `sex` is sẽ after two English words, until the user teaches English.
+#[test]
+fn sex_after_two_english_words_is_vietnamese_until_taught() {
+    let (mut e, mut out) = (Engine::new(), String::new());
+    feed(&mut e, &mut out, "team marketing sex \u{8}. ");
+    feed(&mut e, &mut out, "team marketing sex \u{8}. ");
+    out.clear();
+    feed(&mut e, &mut out, "team marketing sex ");
+    assert_eq!(out, "team marketing sex ");
+}
+
 #[test]
 fn learned_english_default_loses_to_vietnamese_context() {
     // `car` defaults to Vietnamese. Teach it English.

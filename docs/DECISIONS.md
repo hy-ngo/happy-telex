@@ -440,5 +440,12 @@ Owner request 2026-12-12, after D70 fixed the fault on Windows: check the Mac an
 - **Mac: the fault is real in Safari's engine.** Measured on GitHub's macOS 15 with a small test page: after `last ` in an editable area, Accessibility gives the last character as U+00A0. The check of D40 found "other text", so Delete only removed the space. Version 0.1.0 has this fault. Plain text fields do not.
 - **Android: not found.** In an editable area of a web page (Android's built-in web view, which uses Chrome's engine, Android 14 emulator) the toggle worked before any change, and that is now a device test. The Android check gets the same rule anyway, so that all three apps follow one rule; other browsers, such as Firefox, were not tried.
 
+## D73. `sex` is sẽ even after two English words
+Owner request 2026-12-13: typing `sex` should prefer "sẽ". It was already "both common" with a Vietnamese default, so it failed in one place: after two English words in a row (D9), as in "team marketing sex gửi" or "Product Manager sex duyệt". `sẽ` (Zipf 6.60) is among the most common Vietnamese words and comes right after the subject, which in office chat is often two English words.
+- **Rule.** Two English words in a row no longer make `sex` English; it takes its default. A short list in `core/src/tie.rs` (`VIETNAMESE_FIRST`), with this one word. Right after an English determiner (D56) it is still English: `the sex`.
+- **Learning.** If the user switches it to English twice, the learned default is English and the normal context table applies again.
+- **Cost.** English sentences: `i have sex` now gives "i have sẽ". One Delete fixes it.
+Rejected: removing `sex` from the English dictionary. Delete could then never switch it, and `the sex` would break.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.
