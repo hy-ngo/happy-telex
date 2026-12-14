@@ -17,7 +17,6 @@ import android.os.SystemClock
 import android.util.SparseArray
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -73,6 +72,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     private var enterIcon = R.drawable.ic_enter
     private var enterDescription = context.getString(R.string.key_enter)
     private val audio = context.getSystemService(AudioManager::class.java)
+    private val vibrator = KeyVibrator(context)
 
     /**
      * Read once and then kept up to date by the system's broadcast: asking
@@ -291,7 +291,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     view.isPressed = true
-                    feedback(view, AudioManager.FX_KEYPRESS_DELETE)
+                    feedback(AudioManager.FX_KEYPRESS_DELETE)
                     listener.onDelete()
                     handler.postDelayed(repeat, REPEAT_DELAY_MS)
                 }
@@ -439,7 +439,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         v.background = InsetDrawable(context.getDrawable(background), dp(3), dp(5), dp(3), dp(5))
         v.isClickable = true
         v.setOnClickListener {
-            feedback(it, sound)
+            feedback(sound)
             onPress()
         }
         var longFired = false
@@ -463,7 +463,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
                     }
                     longFired = false
                     view.isPressed = true
-                    feedback(view, sound)
+                    feedback(sound)
                     if (onLongPress != null) handler.postDelayed(long, LONG_PRESS_MS)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
@@ -488,12 +488,12 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     }
 
     /**
-     * A short vibration and the phone's own key click, played quietly. It is
-     * silent when the phone is on silent or vibrate, and follows the system
-     * volume.
+     * A short vibration and the phone's own key click, played quietly. The
+     * click is silent when the phone is on silent or vibrate, and follows the
+     * system volume.
      */
-    private fun feedback(v: View, sound: Int) {
-        if (settings.vibration) v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+    private fun feedback(sound: Int) {
+        if (settings.vibration) clickThread.post { vibrator.tap() }
         if (!settings.sound) return
         // On its own thread: on some phones the call waits for Android's
         // sound service, and the keyboard must not wait with it.

@@ -1,7 +1,9 @@
 package dev.gethappy.happytelex
 
 import android.content.Intent
+import android.os.Build
 import android.os.SystemClock
+import android.os.Vibrator
 import android.text.InputType
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -25,6 +27,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -248,6 +251,50 @@ class KeyboardUiTest {
         tap("ddoongf hoof ")
         assertEquals("đồng hồ ", field().text)
     }
+
+    @Test
+    fun aReactNativeSearchBoxGetsTelex() {
+        openTryField()
+        // React Native leaves out that the field is text (D76).
+        setTryFieldType(InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, EditorInfo.IME_ACTION_SEARCH)
+        tap("ddoongf hoof ")
+        assertEquals("đồng hồ ", field().text)
+    }
+
+    @Test
+    fun keysVibrateWhenThePhonesOwnTouchVibrationIsOff() {
+        val records = vibrationsOfOneKeyWith("haptic_feedback_enabled")
+        assertTrue("the key did not vibrate: $records", records.any { "finished" in it })
+    }
+
+    @Test
+    fun keysStayStillWhenAllVibrationIsOff() {
+        val records = vibrationsOfOneKeyWith("vibrate_on")
+        assertTrue("the key vibrated: $records", records.none { "finished" in it || "cancelled" in it })
+    }
+
+    /** Types one key with a system vibration setting off; Android's new records of it (D77). */
+    private fun vibrationsOfOneKeyWith(settingOff: String): Set<String> {
+        assumeTrue(context.getSystemService(Vibrator::class.java).hasVibrator())
+        assumeTrue(Build.VERSION.SDK_INT >= 33)
+        device.executeShellCommand("settings put system $settingOff 0")
+        try {
+            openTryField()
+            Thread.sleep(1000)
+            val earlier = vibrations()
+            tap("a")
+            // Long enough for the vibration to end and be recorded.
+            Thread.sleep(1500)
+            assertEquals("the key was typed", "a", field().text.lowercase())
+            return vibrations() - earlier
+        } finally {
+            device.executeShellCommand("settings put system $settingOff 1")
+        }
+    }
+
+    /** Android's record of this app's vibrations. */
+    private fun vibrations(): Set<String> =
+        device.executeShellCommand("dumpsys vibrator_manager").lines().filter { context.packageName in it }.toSet()
 
     @Test
     fun aPhoneFieldGetsTheDialPad() {

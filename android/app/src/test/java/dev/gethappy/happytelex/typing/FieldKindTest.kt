@@ -6,6 +6,7 @@ import android.text.InputType.TYPE_CLASS_TEXT
 import android.text.InputType.TYPE_NULL
 import android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
 import android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+import android.text.InputType.TYPE_TEXT_VARIATION_URI
 import android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
 import android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
 import android.view.inputmethod.EditorInfo.IME_ACTION_DONE
@@ -31,6 +32,15 @@ class FieldKindTest {
         assertTrue(FieldKind.isPassive(text(TYPE_TEXT_VARIATION_VISIBLE_PASSWORD), 0))
         assertTrue(FieldKind.isPassive(text(TYPE_TEXT_VARIATION_PASSWORD), IME_ACTION_SEARCH))
         assertTrue(FieldKind.isPassive(text(TYPE_TEXT_VARIATION_WEB_PASSWORD), IME_ACTION_SEARCH))
+    }
+
+    @Test
+    fun reactNativeFieldsThatDoNotSayTheyAreTextFollowTheSameRules() {
+        // Its keyboardType "visible-password" and "url" leave the class out.
+        assertFalse(FieldKind.isPassive(TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, IME_ACTION_SEARCH))
+        assertFalse(FieldKind.isPassive(TYPE_TEXT_VARIATION_URI, IME_ACTION_DONE))
+        assertTrue(FieldKind.isPassive(TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, IME_ACTION_DONE))
+        assertTrue(FieldKind.isPassive(TYPE_TEXT_VARIATION_PASSWORD, IME_ACTION_SEARCH))
     }
 
     @Test
