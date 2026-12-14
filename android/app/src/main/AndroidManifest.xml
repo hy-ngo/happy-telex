@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No permissions: the keyboard has no network access (SPEC 6 rule 3). -->
+<!-- No network access (SPEC 6 rule 3). The one permission is for the key
+     vibration (D77); Android grants it without asking. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:allowBackup="false"

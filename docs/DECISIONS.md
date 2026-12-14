@@ -463,5 +463,17 @@ Owner report (2026-12-13): no Telex in Shopee's search box; the space bar said "
 - **Rejected:** Telex in all visible-password fields, which would change passwords while they are shown. A list of app names: it would need upkeep for every such app.
 - **Cost.** An app that marks a chat or note field this way, with another Enter key, still gets no Telex.
 
+## D76. Android: a field that does not say it is text counts as text
+Owner report (2026-12-13): after D75, still no Telex in Shopee's search box.
+- **Cause.** React Native, when an app asks for its `visible-password` keyboard, sends the variation without the text class (read in its source, 0.76: `setKeyboardType`). The keyboard took every class but text for a number-like field, so D75's rule was never reached. That Shopee sends exactly this is inferred: the letters page and the Search key it shows leave little else.
+- **Rule.** A field with no class follows the rules of a text field: passwords get no Telex, a visible password gets it only when Enter is Search (D75), anything else gets it. React Native's `url` keyboard leaves the class out too, so those fields now get Telex, as web address fields in other apps already do.
+
+## D77. Android: the key vibration asks the vibrator directly
+Owner report (2026-12-13): no vibration although "Rung khi gõ" is on.
+- **Cause.** The keyboard used Android's touch feedback call, which does nothing when the phone's own "vibrate on touch" setting is off. Seen on an emulator: with that setting off, Android recorded each key's vibration as ignored for settings.
+- **Rule.** The keyboard's switch alone decides, on Android 13 and later. A phone with all vibration turned off still does not vibrate. The vibration is declared as imitating a physical key: with no purpose given, Android files one this short under "touch" and the same setting blocks it (seen on the emulator). Before Android 13 an app cannot declare that purpose, so the phone's setting may still win there.
+- **Permission.** This needs Android's `VIBRATE` permission, the app's first. Android grants it without asking, and it gives no access to text or the network.
+- **Cost.** The switch is on by default, so someone who turned off the phone's touch vibration now feels the keys until they turn the switch off.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.
