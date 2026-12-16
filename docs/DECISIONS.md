@@ -483,5 +483,13 @@ Owner report 2026-12-16: while typing an English word the screen shows impossibl
 - **Boundary output unchanged.** The five gates pass with no new known limits. The only final output that changed in the tests is `Weiss`: "Weiss" now, "Ưeis" before.
 - **Cost.** A Vietnamese typo whose keys happen to start an English word is now shown as its keys, not as garbled Vietnamese: `cowbj` gives "cowbj" (before "cợb"), `seekn` "seekn" (before "sêkn"). Checked on 1.58 million simulated typos of every Vietnamese syllable typing (one key dropped, swapped, added or replaced by a neighbour): 4,470 (0.3%) changed, and in none of them was the old output a real Vietnamese syllable except four `oeo` typings such as `booeo`. Delete inside the word gives the Telex output back.
 
+## D79. Mid-word, a huyền, hỏi or ngã tone on a stop final is restored for English words
+Owner report 2026-12-14, fix approved 2026-12-16: `text` must always stay "text"; Vietnamese has no "tẽt". With a boundary the word was already right; before it the screen showed "tẽt" (and `left` "lèt", `next` "nẽt", `part` "pảt", `soft` "sòt", `march` "mảch", `gift` "gìt", 62 dictionary words in all).
+- **Cause.** "Can still become a syllable" ignores tones (D3, D4), because a later tone key can change the tone. So "tẽt" passed as "could become tét" and was never restored early.
+- **Rule.** Mid-word, output that ends in a stop final (`c ch p t` after a vowel) with huyền, hỏi or ngã counts as unable to grow, but only when the keys so far are the start of an English dictionary word. Then the raw keys come back at once, as for any early restore (rule 4c as changed by D78 still applies). Delete right after gives the Telex output back (`text`, Delete, gives "tẽ").
+- **Why only for English starts.** A Vietnamese typist who puts the wrong tone before the final and fixes it with the next tone key keeps that way of typing when the keys are not English: `tefts` still gives tét, `vieefjt` việt.
+- **Measured.** No dictionary word now shows such a screen before the boundary (`core/examples/midword_check.rs`, which now counts it). The five gates pass unchanged.
+- **Cost.** A tone fixed this way on keys that do start an English word is now restored: of 1.58 million simulated Vietnamese typos (see D78), 152 more changed, such as `artj` (meant ạt) giving "artj" and `catfs` (meant cát) giving "catfs". Delete inside the word brings Telex back.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

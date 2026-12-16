@@ -19,7 +19,8 @@
 use crate::english::{self, MAX_WORD_LEN};
 use crate::learn::{Key, LearnedWord, Learning, Undo};
 use crate::syllable::{
-    can_extend_to_syllable, is_valid_syllable, is_vietnamese_fragment, vowel_group_count,
+    can_extend_to_syllable, has_tone_a_stop_final_forbids, is_valid_syllable,
+    is_vietnamese_fragment, vowel_group_count,
 };
 use crate::telex::{Word, MAX_WORD_KEYS};
 use crate::tie::{self, Reading, TieClass};
@@ -450,7 +451,18 @@ impl Engine {
     /// syllable, rule 4c does not protect it, and the user did not escape a
     /// mark with a doubled key (an escape is kept for rule 4b, D30).
     fn must_restore_early(&self, out: &[char]) -> bool {
-        if self.word.is_escaped() || can_extend_to_syllable(out) {
+        if self.word.is_escaped() {
+            return false;
+        }
+        let mut buf = [0u8; MAX_WORD_LEN];
+        let english_prefix =
+            ascii_word(self.word.raw(), &mut buf).is_some_and(english::is_english_prefix);
+        // A huyền, hỏi or ngã tone on a stop final is never a syllable, but
+        // another tone key could still fix it, so only the start of an
+        // English word is restored for it (`text` showing "tẽt", D79).
+        let dead =
+            !can_extend_to_syllable(out) || (english_prefix && has_tone_a_stop_final_forbids(out));
+        if !dead {
             return false;
         }
         // Rule 4c protects a Vietnamese typo or abbreviation (`đc`), but not
@@ -458,10 +470,7 @@ impl Engine {
         // `wh` showing "ưh"): those are restored now, not at the boundary
         // (D78). Not on the key that made a split double, because the next
         // key may be the same one to escape it (`oesoo` gives oéo, D44).
-        let mut buf = [0u8; MAX_WORD_LEN];
-        !is_vietnamese_fragment(out)
-            || (!self.split_double_just_made()
-                && ascii_word(self.word.raw(), &mut buf).is_some_and(english::is_english_prefix))
+        !is_vietnamese_fragment(out) || (!self.split_double_just_made() && english_prefix)
     }
 
     /// The last key turned the word into one with a split double (`oeso`).

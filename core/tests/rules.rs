@@ -375,6 +375,33 @@ fn early_restore_english_prefix_beats_fragment() {
     check(&[("oesoo", "oéo"), ("boeoo", "boeo"), ("coord\u{8}", "cổ")]);
 }
 
+/// D79: a huyền, hỏi or ngã tone on a stop final is restored mid-word when
+/// the keys are the start of an English word. Each case: keys, then screen.
+#[test]
+fn early_restore_tone_on_stop_final() {
+    for (keys, want) in [
+        ("text", "text"),
+        ("left", "left"),
+        ("next", "next"),
+        ("part", "part"),
+        ("soft", "soft"),
+        ("march", "march"),
+        ("arc", "arc"),
+        ("Text", "Text"),
+        // Not the start of an English word: a later tone key can still fix
+        // the tone, as before.
+        ("teft", "tèt"),
+        ("tefts", "tét"),
+        ("vieefjt", "việt"),
+    ] {
+        let mut e = Engine::new();
+        let mut out = String::new();
+        type_keys(&mut e, &mut out, keys);
+        assert_eq!(out, want, "keys {keys:?}");
+    }
+    check(&[("text\u{8}", "tẽ"), ("xem text", "xem text")]);
+}
+
 // ----- delete mid-word -----------------------------------------------------
 
 #[test]

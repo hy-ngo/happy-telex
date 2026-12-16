@@ -350,6 +350,26 @@ pub fn can_extend_to_syllable(prefix: &[char]) -> bool {
     })
 }
 
+/// True if `output` ends in a stop final (`c ch p t` after a vowel) and
+/// carries huyền, hỏi or ngã: no syllable has that (`text` shows "tẽt"), and
+/// no more letters can fix it, only another tone key. [`can_extend_to_syllable`]
+/// ignores tones, so early restore checks this apart (D79).
+pub fn has_tone_a_stop_final_forbids(output: &[char]) -> bool {
+    let Some(l) = Letters::parse(output) else {
+        return false;
+    };
+    if matches!(l.tone, LEVEL | ACUTE | DOT) {
+        return false;
+    }
+    let letters = l.as_slice();
+    let body = match letters {
+        [rest @ .., 'c', 'h'] => rest,
+        [rest @ .., 'c' | 'p' | 't'] => rest,
+        _ => return false,
+    };
+    body.last().is_some_and(|&c| is_vowel(c))
+}
+
 /// True if plain letter `p` at position `i` can still become `c` by Telex.
 fn can_gain_mark(p: char, c: char, i: usize) -> bool {
     matches!(
@@ -511,6 +531,19 @@ mod tests {
             "mêti", "f", "pêo", "peô", "ưit", "gôd", "đc", "đk", "ka", "xyz",
         ] {
             assert!(!ext(s), "{s}");
+        }
+    }
+
+    #[test]
+    fn tone_on_stop_final() {
+        let f = |s: &str| has_tone_a_stop_final_forbids(&chars(s));
+        for s in ["tẽt", "ảt", "lèt", "mảch", "pĩp", "ùt", "TẼT", "chảt"] {
+            assert!(f(s), "{s}");
+        }
+        for s in [
+            "tét", "tệt", "tet", "tẽ", "lành", "tẽn", "tẽch", "ảnh", "ẽc",
+        ] {
+            assert_eq!(f(s), s == "tẽch" || s == "ẽc", "{s}");
         }
     }
 
