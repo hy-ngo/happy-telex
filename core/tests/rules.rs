@@ -298,9 +298,9 @@ fn rule4b_escape_guards() {
         ("www", "www"),
         ("ddass", "đas"),
         ("Vieetss", "Viêts"),
-        // Not caused by D35 (rule 4c keeps it because of ư); recorded so a
-        // change shows up. Tracked as a follow-up.
-        ("Weiss", "Ưeis"),
+        // Rule 4c no longer keeps ư here: `Wei` is the start of an English
+        // word, so it is restored mid-word (D78).
+        ("Weiss", "Weiss"),
     ]);
 }
 
@@ -340,6 +340,66 @@ fn early_restore_spares_escapes_and_fragments() {
     let mut out = String::new();
     type_keys(&mut e, &mut out, "ddc");
     assert_eq!(out, "đc");
+}
+
+/// D78: rule 4c no longer holds back an early restore when the keys so far
+/// are the start of an English word. Each case: keys, then the screen.
+#[test]
+fn early_restore_english_prefix_beats_fragment() {
+    for (keys, want) in [
+        ("coord", "coord"),
+        ("coordinator", "coordinator"),
+        ("wh", "wh"),
+        ("whatsapp", "whatsapp"),
+        ("wit", "wit"),
+        ("work", "work"),
+        ("goo", "gô"),
+        ("good", "good"),
+        ("need", "need"),
+        ("Wei", "Wei"),
+        // A split double not on its own key (`anal`, `photon`).
+        ("anal", "anal"),
+        ("photon", "photon"),
+        // Not the start of an English word: rule 4c still keeps it.
+        ("ddc", "đc"),
+        ("ddwng", "đưng"),
+        ("nguwoi", "ngưoi"),
+        // On the key that makes a split double the next key may escape it.
+        ("oeso", "ốe"),
+    ] {
+        let mut e = Engine::new();
+        let mut out = String::new();
+        type_keys(&mut e, &mut out, keys);
+        assert_eq!(out, want, "keys {keys:?}");
+    }
+    check(&[("oesoo", "oéo"), ("boeoo", "boeo"), ("coord\u{8}", "cổ")]);
+}
+
+/// D79: a huyền, hỏi or ngã tone on a stop final is restored mid-word when
+/// the keys are the start of an English word. Each case: keys, then screen.
+#[test]
+fn early_restore_tone_on_stop_final() {
+    for (keys, want) in [
+        ("text", "text"),
+        ("left", "left"),
+        ("next", "next"),
+        ("part", "part"),
+        ("soft", "soft"),
+        ("march", "march"),
+        ("arc", "arc"),
+        ("Text", "Text"),
+        // Not the start of an English word: a later tone key can still fix
+        // the tone, as before.
+        ("teft", "tèt"),
+        ("tefts", "tét"),
+        ("vieefjt", "việt"),
+    ] {
+        let mut e = Engine::new();
+        let mut out = String::new();
+        type_keys(&mut e, &mut out, keys);
+        assert_eq!(out, want, "keys {keys:?}");
+    }
+    check(&[("text\u{8}", "tẽ"), ("xem text", "xem text")]);
 }
 
 // ----- delete mid-word -----------------------------------------------------
