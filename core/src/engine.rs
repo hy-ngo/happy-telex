@@ -450,7 +450,24 @@ impl Engine {
     /// syllable, rule 4c does not protect it, and the user did not escape a
     /// mark with a doubled key (an escape is kept for rule 4b, D30).
     fn must_restore_early(&self, out: &[char]) -> bool {
-        !self.word.is_escaped() && !can_extend_to_syllable(out) && !is_vietnamese_fragment(out)
+        if self.word.is_escaped() || can_extend_to_syllable(out) {
+            return false;
+        }
+        // Rule 4c protects a Vietnamese typo or abbreviation (`đc`), but not
+        // keys that are the start of an English word (`coord` showing "cổd",
+        // `wh` showing "ưh"): those are restored now, not at the boundary
+        // (D78). Not on the key that made a split double, because the next
+        // key may be the same one to escape it (`oesoo` gives oéo, D44).
+        let mut buf = [0u8; MAX_WORD_LEN];
+        !is_vietnamese_fragment(out)
+            || (!self.split_double_just_made()
+                && ascii_word(self.word.raw(), &mut buf).is_some_and(english::is_english_prefix))
+    }
+
+    /// The last key turned the word into one with a split double (`oeso`).
+    fn split_double_just_made(&self) -> bool {
+        let raw = self.word.raw();
+        self.word.has_split_double() && !word_from(raw, raw.len() - 1, None).has_split_double()
     }
 
     /// Changes the screen from `old` to `new` for typed key `key`.
