@@ -2,6 +2,10 @@
 //! keys as soon as the word looks English.
 
 mod common;
+#[path = "../src/early_data.rs"]
+#[rustfmt::skip]
+#[allow(dead_code)]
+mod early_data;
 #[path = "../src/used_data.rs"]
 #[rustfmt::skip]
 #[allow(dead_code)]
@@ -185,11 +189,74 @@ fn final_text_does_not_depend_on_what_was_shown() {
     assert!(checked > 30_000);
 }
 
+/// The start of an English word far more often than Vietnamese (D87).
+#[test]
+fn likely_english_beginnings_show_as_typed() {
+    for word in ["left", "difficult", "during", "power", "market", "respect"] {
+        for (i, s) in screens(word).iter().enumerate() {
+            assert_eq!(s, &word[..=i], "{word}");
+        }
+    }
+    assert_eq!(screen("Lef"), "Lef");
+    // The space still decides, and Vietnamese comes back when it is typed on.
+    assert_eq!(screen("dif "), "dì ");
+    assert_eq!(screens("dowi")[2..], ["dow", "dơi"]);
+    // The tone typed early: no `mows`, no `boso`.
+    assert_eq!(screens("mowsi")[2..], ["mơ", "mớ", "mới"]);
+    assert_eq!(screen("boso"), "bố");
+    // Whole words typed often, one the owner chose, and escapes stay.
+    for (keys, want) in [
+        ("af", "à"),
+        ("ar", "ả"),
+        ("lif", "lì"),
+        ("ass", "as"),
+        ("cas", "cá"),
+    ] {
+        assert_eq!(screen(keys), want, "keys {keys:?}");
+    }
+}
+
+/// Right after English, less is enough (D87).
+#[test]
+fn after_english_more_beginnings_show_as_typed() {
+    for (before, word) in [
+        ("we need ", "more"),
+        ("I think ", "there"),
+        ("the ", "service"),
+        ("never ", "been"),
+        ("look at the ", "car"),
+    ] {
+        let all = screens(&format!("{before}{word}"));
+        for (i, s) in all[before.len()..].iter().enumerate() {
+            assert_eq!(s, &format!("{before}{}", &word[..=i]));
+        }
+    }
+    // One English word, or Vietnamese, is not enough.
+    assert_eq!(screen("mor"), "mỏ");
+    assert_eq!(screen("meeting mor"), "meeting mỏ");
+    assert_eq!(screen("we need tooi mor"), "we need tôi mỏ");
+    // Vietnamese after two English words is right at the space.
+    assert_eq!(screen("team marketing sex"), "team marketing sẽ");
+    assert_eq!(screen("team marketing cuar"), "team marketing của");
+}
+
+#[test]
+fn beginnings_are_sorted_and_apart() {
+    use early_data::{AFTER_ENGLISH, EARLY};
+    for list in [&EARLY[..], &AFTER_ENGLISH[..]] {
+        assert!(list.windows(2).all(|p| p[0] < p[1]));
+    }
+    assert!(EARLY.iter().all(|p| !AFTER_ENGLISH.contains(p)));
+}
+
 /// A Vietnamese word in use never falls back to its raw keys halfway, and is
-/// right on screen before the space. Typed with the tone last.
+/// right on screen before the space. Typed with the tone last. Except where
+/// the keys are far more often English (D87): those show as typed.
 #[test]
 fn vietnamese_words_do_not_flash() {
     let mut checked = 0;
+    let mut late = 0;
+    let early = |keys: &str| early_data::EARLY.contains(&keys);
     for (word, tones) in used_data::USED {
         for (bit, tone) in ["", "s", "f", "r", "x", "j"].iter().enumerate() {
             if tones & (1 << bit) == 0 {
@@ -205,15 +272,21 @@ fn vietnamese_words_do_not_flash() {
             for i in 1..all.len() {
                 // Only an English word (`is` in `isch`) may show in between.
                 assert!(
-                    raw(i - 1) || !raw(i) || english::is_english(&keys[..=i]),
+                    raw(i - 1) || !raw(i) || english::is_english(&keys[..=i]) || early(&keys[..=i]),
                     "{keys}: {all:?}"
                 );
+            }
+            if early(&keys) {
+                late += 1;
+                assert_eq!(all.last(), Some(&keys));
+                continue;
             }
             assert_eq!(all.last(), Some(&want), "{keys}");
             checked += 1;
         }
     }
     assert!(checked > 3500, "{checked}");
+    assert!(late < 60, "{late}");
 }
 
 /// The keys of toneless letters.

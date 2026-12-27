@@ -16,6 +16,7 @@
 //!
 //! Everything lives in fixed-size fields: no heap allocation, no OS calls.
 
+use crate::early_data::{AFTER_ENGLISH, EARLY};
 use crate::english::{self, MAX_WORD_LEN};
 use crate::learn::{Key, LearnedWord, Learning, Undo};
 use crate::syllable::{
@@ -293,11 +294,30 @@ impl Engine {
         if prefix && !used::can_become(out) {
             return true;
         }
+        // Far more often the start of an English word (`lef`, `diff`), or often
+        // enough right after English (`mor`, `ther`; D87). A whole English word
+        // (`mar`, `bee`) only if a space would give it too.
+        if lowercase_is(raw, |p| self.starts_english(p))
+            && (!is_english_chars(raw) || self.decide(' ', self.determiner).form == Form::Raw)
+        {
+            return true;
+        }
         // Show what a space would give: at once for an English word (`is`),
         // unless common Vietnamese words are typed through it (`too` in
         // `tooi`, D83); otherwise when nothing longer is ahead.
         ((is_english_chars(raw) && !lowercase_is(raw, used::waits)) || !used::can_grow(out))
             && self.decide(' ', self.determiner).form == Form::Raw
+    }
+
+    /// `start`: the lowercase keys so far (D87).
+    fn starts_english(&self, start: &str) -> bool {
+        let listed = |list: &[&str]| list.binary_search(&start).is_ok();
+        listed(&EARLY) || (self.after_english() && listed(&AFTER_ENGLISH))
+    }
+
+    /// The words before make a "both common" word English (rule 3d).
+    fn after_english(&self) -> bool {
+        self.determiner || self.context == [Some(Lang::English); 2]
     }
 
     /// The mode of a word with no keys yet.

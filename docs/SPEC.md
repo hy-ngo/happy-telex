@@ -2,7 +2,7 @@
 
 Single-mode Vietnamese Telex with English auto-correction.
 
-Version 0.17, 2026-12-27. Status: built; the macOS app is public (phase 4), the Windows app is a first version to try (phase 5). The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
+Version 0.18, 2026-12-27. Status: built; the macOS app is public (phase 4), the Windows app is a first version to try (phase 5). The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Goal
 
@@ -93,12 +93,14 @@ A tie word decided by this context table never counts as evidence for later word
 - 4c. Output has a Vietnamese-only letter (đ ă â ê ô ơ ư) and at most one vowel group (`đc`, `đk`, a mistyped `người`): keep the output. This protects abbreviations and Vietnamese typos. Not when a mark came from a split double (see 3a): `Sarah` gives "Sarah", not "Sẩh" (D44).
 - 4d. Anything else (names and unknown foreign words such as `Wilson`, `Jeff`): restore raw keys.
 
-**While a word is being typed (D82, D83).** The screen shows the Telex output, letter by letter (`chuyeern` shows "chuyển"), and the raw keys as soon as the word looks English. That is when any of these holds:
+**While a word is being typed (D82, D83, D87).** The screen shows the Telex output, letter by letter (`chuyeern` shows "chuyển"), and the raw keys as soon as the word looks English. That is when any of these holds:
 - the first key is `w` (`what`, `with`); `wf` still becomes "ừ" at the boundary;
 - the keys are settled as "not Vietnamese" (next paragraph; `coord`);
 - the keys start an English word and no Vietnamese syllable in use starts with the output and its tone (`corp`, `test`; the list is `core/src/used_data.rs`);
 - the keys are an English word with a split double or two tone keys (rule 3a: `data`, `cars`);
-- the keys are an English word, a space now would give the raw keys, and the word is not one of the 116 that common Vietnamese words are typed through (`is`, `this`, `has`; but `too` waits, because of `tooi`; the list is `WAIT` in `core/src/used_data.rs`);
+- the keys are an English word, a space now would give the raw keys, and the word is not one of the 139 that common Vietnamese words are typed through (`is`, `this`, `has`; but `too` waits, because of `tooi`; the list is `WAIT` in `core/src/used_data.rs`);
+- the keys are far more often the start of an English word than of a Vietnamese one: at least 10 times (`lef`, `dif`, `dur`; the list `EARLY` in `core/src/early_data.rs`). Not when they are a whole Vietnamese word typed often (`af`, à), nor `lif` (lì), nor an escape (`ass`);
+- the word before is one that makes the next tie word English (rule 3d: `the`, `have`...) or the two nearest certain words are English, and the keys are often enough the start of an English word: at least a fifth of the Vietnamese frequency (`mor`, `ther`, `goo`; the list `AFTER_ENGLISH`). In both lists, keys that are an English word themselves count only if a space now would give them;
 - no longer syllable in use is ahead, and a space now would give the raw keys (`last` shows "last", but "lát" after `ddi`);
 - a doubled key cancelled a mark, and the keys start an English word or a space now would give them (`less`, `canada`). A word that just ended in the escape shows its result (`ass` shows "as").
 

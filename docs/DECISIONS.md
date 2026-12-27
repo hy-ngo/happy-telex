@@ -559,5 +559,15 @@ Owner request 2026-12-27.
 - **"Quay lại từ bàn phím khác" removed**, with its Quick Settings tile (D53) and the invisible screen behind it. A tile someone already added disappears with the update. From a keyboard with no switch key (Samsung Keyboard), the way back is to open the happyTelex app and press "Chọn happyTelex", which it shows whenever another keyboard is in use (owner's choice). The phone's own keyboard button on the navigation bar works too; both are in `docs/ANDROID.md`.
 - **Learned words open and close.** Closed at first: the count and how learning works. Open: each word with its preferred form, as in the Mac menu (`last → lát`), a button that forgets that word at once, and "Xóa tất cả". No question before forgetting one word: switching it twice teaches it again. "Xóa tất cả" still asks. The list follows words learned in the try-it field while the screen is open.
 
+## D87. While typing: compare how often the keys start English and Vietnamese words
+Owner request 2026-12-27: find the English words that still show Vietnamese marks while they are typed, and show them as typed. Of 42,846 dictionary words with a frequency, plain Telex marks 33,095; 0.1.6 showed 7,905 of them (10.6% of English text) with a mark for at least one letter (`left`: "lè").
+- **Rule 1.** Keys that start English words at least 10 times as often as Vietnamese ones show as typed: 334 beginnings. **Rule 2.** After two certain English words, or a word that makes the next tie word English (D56, D85), a fifth of the Vietnamese frequency is enough: 249 more. SPEC section 4 has the conditions; `tools/early/build_early.py` makes both lists from wordfreq (CC BY-SA 4.0, as D28).
+- **Only the screen.** The space decides as before.
+- **Kept Vietnamese in rule 1:** whole words typed 20 times per million or more (à, ả, mỏ, thẻ), because the Send button sends what is on screen; and "lì", an owner exception. More can be added to `KEEP` in the generator. Keeping every whole word was measured: it loses more than half of what rule 1 gains.
+- **Cost.** Some rarer whole words show as typed until the space: `dif` (dì), `caus` (cáu), `dow` before "dơi". After two English words, more Vietnamese words flash (`roof` in `roofi`).
+- **Repair of D83:** `mowsi` (mới, tone before the last letter) flashed `mows`, because the list of waiting words knew only two ways to type a tone. It now has 139 words.
+- **Measured** on the 306 test sentences, which mix both languages: English words that flash fell from 65 to 33 of 1,017, still wrong at the last key from 9 to 3; Vietnamese words that flash went from 9 to 10 of 2,096, none wrong at the last key. Single words with nothing before them (rule 1 only): 10.6% to 8.2%.
+- **Not solved:** `too`, `own`, `case`, `book` at the start of a sentence or after Vietnamese: they are on the way to tôi, ơn, các, bộ.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

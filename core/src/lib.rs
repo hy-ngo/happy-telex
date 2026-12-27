@@ -4,6 +4,8 @@
 //! typing path (SPEC section 7). For that reason [`Action`] carries its text in
 //! a fixed-capacity inline buffer ([`ActionText`]) instead of a `String`.
 
+#[rustfmt::skip]
+mod early_data;
 mod engine;
 pub mod english;
 mod english_data;

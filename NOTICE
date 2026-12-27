@@ -263,16 +263,18 @@ and Australian word list.  It is under the following copyright:
   SUCH DAMAGE.
 
 === Tie table, used syllables, typing slips (core/src/tie_data.rs,
-    data/tie_table.csv, core/src/used_data.rs, core/src/typo_data.rs) ===
+    data/tie_table.csv, core/src/used_data.rs, core/src/typo_data.rs,
+    core/src/early_data.rs) ===
 
-The data in these four files is derived from wordfreq 3.1.1 (build time
+The data in these five files is derived from wordfreq 3.1.1 (build time
 only; wordfreq is not distributed with Happy Telex), https://github.com/rspeer/wordfreq
 by Robyn Speer (Elia Robyn Lake), Apache-2.0 code. wordfreq includes data files
 that may be redistributed under the Creative Commons Attribution-ShareAlike 4.0
-license (https://creativecommons.org/licenses/by-sa/4.0/). The four files above
+license (https://creativecommons.org/licenses/by-sa/4.0/). The five files above
 are therefore licensed CC BY-SA 4.0, and are marked as such in their headers.
 The rest of Happy Telex, including the generators tools/ties/build_ties.py,
-tools/syllables/build_used.py and tools/typos/build_typos.py, is MIT.
+tools/syllables/build_used.py, tools/typos/build_typos.py and
+tools/early/build_early.py, is MIT.
 
 wordfreq's data comes from Google Books Ngrams (http://books.google.com/ngrams),
 the Leeds Internet Corpus, Wikipedia, ParaCrawl, OPUS OpenSubtitles 2018

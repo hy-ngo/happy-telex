@@ -32,6 +32,8 @@ MIN_ZIPF = 3.0
 # An English word is shown at its last key when it is at least this many times
 # as frequent as the Vietnamese words typed through it (D83).
 MARGIN = 4
+# Share of the less usual typings.
+UNUSUAL = 0.2
 MARKS = {"ă": "aw", "â": "aa", "ê": "ee", "ô": "oo", "ơ": "ow", "ư": "uw", "đ": "dd"}
 KEYS = {"\u0301": "s", "\u0300": "f", "\u0309": "r", "\u0303": "x", "\u0323": "j"}
 # Bit in the tone set, by combining character: sắc huyền hỏi ngã nặng.
@@ -67,6 +69,31 @@ def typings(syllable):
     return {keys + tone, keys[:end] + tone + keys[end:]}
 
 
+def ways(syllable, before_marks=True):
+    """Typing -> share: the usual ones, `w` alone for ư, the tone earlier.
+
+    before_marks: also before the marks of its vowel (`boso`, bố).
+    """
+    usual = typings(syllable)
+    unusual = set()
+    for k in usual:
+        if "uw" in k:
+            unusual.add(k.replace("uw", "w", 1))
+        if "uow" in k:
+            unusual |= {k.replace("uow", "uwow", 1), k.replace("uow", "wow", 1)}
+    tone = "".join(KEYS[c] for c in unicodedata.normalize("NFD", syllable) if c in KEYS)
+    if tone:
+        body = next(k for k in sorted(usual) if k.endswith(tone))[:-1]
+        marked = 0 if before_marks else max([body.rfind(m) + 2 for m in MARKS.values() if m != "dd" and m in body], default=0)
+        unusual |= {body[:i] + tone + body[i:] for i in range(max(1, marked), len(body))
+                    if any(c in "aeiouy" for c in body[:i])}
+    unusual -= usual
+    share = UNUSUAL if unusual else 0
+    out = {k: (1 - share) / len(usual) for k in usual}
+    out.update({k: share / len(unusual) for k in unusual})
+    return out
+
+
 def main():
     used = defaultdict(int)
     through = defaultdict(float)
@@ -80,6 +107,12 @@ def main():
                 continue
             for p in {k[:i] for k in typings(s) for i in range(1, len(k))}:
                 through[p] += 10**zipf
+            # The rest: `mows` in `mowsi`, mới (D87).
+            for k, share in ways(s, before_marks=False).items():
+                if k not in typings(s):
+                    for i in range(1, len(k)):
+                        if not any(u.startswith(k[:i]) for u in typings(s)):
+                            through[k[:i]] += share * 10**zipf
             d = unicodedata.normalize("NFD", s)
             tone = next((BIT[c] for c in d if c in BIT), 1)
             used[unicodedata.normalize("NFC", "".join(c for c in d if c not in TONES))] |= tone
