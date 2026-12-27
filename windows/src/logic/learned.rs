@@ -2,8 +2,8 @@
 //! D32). Same file format as on the Mac. Each entry is a word and its
 //! preferred reading; nothing else typed is ever stored.
 
-use super::mirror::WordMirror;
-use happy_telex_core::{Engine, LearnedWord, Reading, MAX_LEARNED};
+use happy_telex_core::telex::Word;
+use happy_telex_core::{LearnedWord, Reading, MAX_LEARNED};
 use serde_json::{json, Value};
 
 pub fn encode(words: &[LearnedWord]) -> String {
@@ -44,26 +44,17 @@ pub fn decode(text: &str) -> Vec<LearnedWord> {
         .collect()
 }
 
-/// The menu line for a learned word: `last → lát`. Uses its own engine, so
-/// the word being typed is not disturbed.
+/// The menu line for a learned word: `last → lát`.
 pub fn menu_title(word: &LearnedWord) -> String {
-    let form = match word.reading() {
-        Reading::English => None,
-        Reading::Vietnamese => {
-            let mut engine = Engine::new();
-            let mut mirror = WordMirror::default();
-            for c in word.word().chars() {
-                let action = engine.feed_key(c);
-                mirror.apply(&action, Some(c));
-            }
-            mirror.word().filter(|w| !w.is_empty())
-        }
+    let form: String = match word.reading() {
+        Reading::English => word.word().into(),
+        Reading::Vietnamese => Word::from_keys(word.word())
+            .output()
+            .as_chars()
+            .iter()
+            .collect(),
     };
-    format!(
-        "{} → {}",
-        word.word(),
-        form.as_deref().unwrap_or(word.word())
-    )
+    format!("{} → {form}", word.word())
 }
 
 #[cfg(test)]

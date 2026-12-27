@@ -2,11 +2,11 @@
 
 Single-mode Vietnamese Telex with English auto-correction.
 
-Version 0.10, 2026-12-12. Status: built; the macOS app is public (phase 4), the Windows app is a first version to try (phase 5). The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
+Version 0.11, 2026-12-27. Status: built; the macOS app is public (phase 4), the Windows app is a first version to try (phase 5). The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Goal
 
-A Vietnamese Telex input app with exactly one behaviour: Telex is always on. When the user types an English word, the app detects it and puts the English spelling back (`mêting` becomes `meeting`). There is no Vietnamese/English mode, no switch hotkey, and nothing for the user to toggle while typing.
+A Vietnamese Telex input app with exactly one behaviour: Telex is always on. While a word is being typed the screen shows the keys as typed; when the word ends, the app writes it in Vietnamese or leaves it in English (`tooi cos meeting ` gives "tôi có meeting "). There is no Vietnamese/English mode, no switch hotkey, and nothing for the user to toggle while typing.
 
 Non-goals for v1: VNI/VIQR input, macro/shortcut expansion, per-app language memory, spelling suggestions, any cloud component.
 
@@ -15,7 +15,8 @@ Non-goals for v1: VNI/VIQR input, macro/shortcut expansion, per-app language mem
 | Term | Meaning |
 |---|---|
 | Raw keys | The letters physically typed for the current word, e.g. `meeting` |
-| Output | What Telex produced on screen, e.g. `mêting` |
+| Output | What Telex makes of the raw keys, e.g. `mêting`. Shown only once the boundary has decided for it (D80) |
+| Restore, restored | The boundary decided for the raw keys: the word stays as typed |
 | Valid syllable | Output that passes Vietnamese spelling rules (onset + rhyme + tone) |
 | English word | Raw keys found in the built-in English dictionary |
 | Tie word | Output is a valid syllable AND raw keys are an English word (`this`/thí, `car`/cả) |
@@ -92,12 +93,16 @@ A tie word decided by this context table never counts as evidence for later word
 - 4c. Output has a Vietnamese-only letter (đ ă â ê ô ơ ư) and at most one vowel group (`đc`, `đk`, a mistyped `người`): keep the output. This protects abbreviations and Vietnamese typos. Not when a mark came from a split double (see 3a): `Sarah` gives "Sarah", not "Sẩh" (D44).
 - 4d. Anything else (names and unknown foreign words such as `Wilson`, `Jeff`): restore raw keys.
 
-**Early restore (mid-word).** While a word is being typed, as soon as the output can no longer grow into any valid syllable and rule 4c does not apply, restore the raw keys immediately and pass the rest of the word through untouched. Mid-word, rule 4c does not hold back the restore when the keys so far are the start of an English dictionary word (`coord` shows "coord", not "cổd"; `wh` shows "wh", not "ưh"), except on the key that made a split double, because the next key may escape it (D78). A huyền, hỏi or ngã tone on a stop final `c ch p t` is never a syllable: when the keys so far are the start of an English word, it counts as unable to grow and is restored at once (`text` shows "text", never "tẽt"); otherwise a later tone key may still fix it (`tefts` gives tét) (D79). A word in which a doubled key cancelled a mark (`ass`, `off`) is not restored early; rules 4a and 4b decide it at the boundary (D30). Delete inside a word removes one letter and keeps Telex working; after an early restore it brings the Telex output back if the rest can still become a syllable (`vieetk`, Delete, gives viêt). This makes most English words correct before any boundary, which matters when a message is sent by mouse click or Cmd+Enter.
+**While a word is being typed (D80).** The screen shows exactly the keys typed: `chuyeern` shows "chuyeern", `meeting` "meeting". Nothing is changed before the boundary; at the boundary the word becomes Vietnamese or stays English in one step (`chuyeern`, Space, gives "chuyển "). Any boundary does this: Space, Enter, Tab and punctuation. A mouse click, an arrow key or a shortcut (Cmd+Enter included) is not a boundary, so a word left that way stays as typed. Delete inside a word removes the last key typed, and the result is the same as if that key was never typed (`vieetk`, Delete, `j`, Space gives "việt ").
+
+**Keys that cannot be Vietnamese.** As soon as the output can no longer grow into any valid syllable and rule 4c does not apply, the word is settled as "not Vietnamese": it stays as typed at the boundary, whatever keys follow. Rule 4c does not hold this back when the keys so far are the start of an English dictionary word, except on the key that made a split double, because the next key may escape it (D78). A huyền, hỏi or ngã tone on a stop final `c ch p t` is never a syllable: when the keys so far are the start of an English word, it counts as unable to grow; otherwise a later tone key may still fix it (`tefts` gives tét) (D79). A word in which a doubled key cancelled a mark (`ass`, `off`) is not settled early; rules 4a and 4b decide it at the boundary (D30).
 
 ## 5. Known limits (accepted for v1)
 
-All of these except proper names and macOS autocorrect are fixed with one press of the Delete toggle.
+All of these except proper names, macOS autocorrect and the first two are fixed with one press of the Delete toggle.
 
+- A word with no boundary after it stays as typed (D80): a message sent with a mouse click, a Send button on the phone's screen or Cmd+Enter goes out with its last word in raw keys ("chuyển ddoori"). Type a space or a full stop first, or send with Enter.
+- A search box that searches while the user types sees the raw keys of the last word until the space (D80).
 - A "both common" tie word used as English inside a Vietnamese sentence stays Vietnamese ("giá max" gives "giá mã").
 - A "both common" tie word at the start of a sentence, or after only one English word, follows its default, which may be the wrong language.
 - `sex` in an English sentence gives "sẽ" unless a determiner stands right before it (`i have sex` gives "i have sẽ", D73).

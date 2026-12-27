@@ -10,7 +10,7 @@ Rejected: automatic mode switching as in Vikey/OpenKey. The owner does not want 
 Vikey (GPL-3.0, fork of OpenKey) is built around mode switching, which D1 removes. No code is copied from Vikey or OpenKey, so the project is free to use the MIT license. Vikey's DECISIONS.md and test approach are reading material for edge cases.
 
 ## D3. Decide per word at the boundary, plus early restore
-A word is judged when a boundary key arrives (space, Enter, Tab, punctuation). In addition, as soon as the output can no longer become a valid Vietnamese syllable, the raw keys are restored mid-word. Reason: a chat message sent by mouse click or Cmd+Enter never produces a boundary, so the last word would stay wrong.
+A word is judged when a boundary key arrives (space, Enter, Tab, punctuation). In addition, as soon as the output can no longer become a valid Vietnamese syllable, the raw keys are restored mid-word. Reason: a chat message sent by mouse click or Cmd+Enter never produces a boundary, so the last word would stay wrong. *Note (D80): the screen now shows the keys as typed until the boundary, so this no longer changes what is shown mid-word.*
 
 ## D4. An English dictionary is required
 The first design said "invalid syllable, always restore, no dictionary needed". Review showed three failures: Vietnamese abbreviations (`ddc` gives "đc"), doubled-key escapes (`ass` typed to mean "as"), and Vietnamese typos. Rule 4 therefore uses the dictionary (4a, 4b) and protects outputs with Vietnamese-only letters and one vowel group (4c).
@@ -490,6 +490,19 @@ Owner report 2026-12-14, fix approved 2026-12-16: `text` must always stay "text"
 - **Why only for English starts.** A Vietnamese typist who puts the wrong tone before the final and fixes it with the next tone key keeps that way of typing when the keys are not English: `tefts` still gives tét, `vieefjt` việt.
 - **Measured.** No dictionary word now shows such a screen before the boundary (`core/examples/midword_check.rs`, which now counts it). The five gates pass unchanged.
 - **Cost.** A tone fixed this way on keys that do start an English word is now restored: of 1.58 million simulated Vietnamese typos (see D78), 152 more changed, such as `artj` (meant ạt) giving "artj" and `catfs` (meant cát) giving "catfs". Delete inside the word brings Telex back.
+
+## D80. The screen shows the keys as typed until the word ends
+Owner decision 2026-12-27, a change of product direction: while typing, `chuyeern ddoori` shows exactly that; only when the word is finished (Space) is it corrected to Vietnamese or English.
+- **Rule.** No key inside a word changes the screen. The boundary decides the word with the same rules as before and makes one correction. This replaces the display part of D3 (Telex output while typing, early restore on screen), D78 and D79: impossible screens such as "cổd", "tẽt" or "ưh" can no longer appear.
+- **Every boundary, not only Space.** Enter, Tab and punctuation correct the word too, as they always did. With Space alone, "đổi." and a message sent with Enter would keep raw keys.
+- **Final text unchanged.** The point at which keys can no longer be Vietnamese is still computed as in D3, D78 and D79, because it decides the final text of some typos. Checked against the engine before this change on 937,782 lines (every dictionary word in three cases, every syllable, typos of both, mixed sentences, random keys): identical. The five gates pass.
+- **Delete inside a word** now removes the last key typed, not the last letter shown (this replaces the "Delete inside a word" part of D30). The word is judged as if the deleted key was never typed. So `lats`, Delete, Delete, `am` gives "lâm" (keys `laam`; before, "lam"), and `tets1`, Delete gives "tét" (before, "tets").
+- **Gain.** No correction can go wrong in the middle of a word: in address bars, Spotlight and Electron apps, English words are now never touched. `whatsapp` in Spotlight gave "ưwhatsapp" because a suggestion ate a Delete mid-word (D52); nothing is sent there any more.
+- **Cost 1: a word with no boundary stays raw.** D3 had chosen the opposite for this reason: a chat message sent by mouse click, by the Send button on a phone, or by Cmd+Enter has no boundary after its last word. That word is now sent as "ddoori". Before, a Vietnamese last word was already right on screen.
+- **Cost 2: search as you type.** Boxes that search on every letter (contacts, Spotlight, Google suggestions) see `nguyeenx` until the space.
+- **Cost 3: more work at the boundary.** Every Vietnamese word with a mark is now corrected at the boundary, right before Enter included; before, most needed nothing there. Spotlight is still not covered by the D52 check, so a Vietnamese word there can now go wrong at the space.
+- **Learned words menu.** The Mac and Windows menus showed the Vietnamese form (`last → lát`) by typing the word into a spare engine without a boundary. Windows now asks the Telex transformer; the Mac teaches the word to the spare engine and types it with a space.
+- `core/examples/midword_check.rs` (D78, D79) is removed: it measured wrong screens before the boundary, and there are none.
 
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

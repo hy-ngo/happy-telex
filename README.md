@@ -3,7 +3,7 @@
 Vietnamese Telex typing for Mac with one mode and nothing to switch. Type Vietnamese and English freely; when a word is English, Happy Telex puts the English spelling back.
 
 ```
-tôi có mêting   becomes   tôi có meeting
+tooi cos meeting   becomes   tôi có meeting
 ```
 
 Status: the engine and the macOS app work and are in daily use. Download for Mac: [happyTelex.dmg](https://github.com/hy-ngo/happy-telex/releases/latest/download/happyTelex.dmg), free and not notarized by Apple, so the first opening takes one extra step: [how to install, in Vietnamese](docs/HUONG-DAN.md). To build it yourself: [docs/INSTALL.md](docs/INSTALL.md).
@@ -11,7 +11,7 @@ Status: the engine and the macOS app work and are in daily use. Download for Mac
 ## How it behaves
 
 - Telex is always on. There is no Vietnamese/English mode and no switch hotkey.
-- When a word is finished, the app checks it. A word that is not Vietnamese is restored to the keys you typed.
+- While you type a word, the screen shows the keys you press. When the word is finished (space, Enter or punctuation), it becomes Vietnamese, or stays as typed if it is not Vietnamese.
 - A short list of words is valid in both languages (`last`/lát, `max`/mã). The words before them decide.
 - If the app picks the wrong one, press Delete (Backspace) once right after the word and it switches. Do it twice for the same word and the app remembers your choice.
 - Nothing you type is stored or sent anywhere. The only saved data is your list of learned words and your list of excluded apps.

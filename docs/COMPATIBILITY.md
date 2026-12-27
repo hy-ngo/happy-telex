@@ -39,7 +39,7 @@ Password fields in any app turn on macOS Secure Input, and Happy Telex then does
 | Slack | | | | no | Electron: sends on Enter |
 | Messages | | | | no | Sends on Enter |
 | VS Code | | | | no | Electron |
-| Spotlight | | | | no | |
+| Spotlight | | | | no | Not covered by the D52 check: a Vietnamese word may go wrong at the space (D80) |
 | Terminal | passive | passive | passive | no | Excluded |
 | Password field | passive | passive | passive | no | Secure Input |
 
@@ -56,12 +56,13 @@ Password fields in any app turn on macOS Secure Input, and Happy Telex then does
   highlighted suggestion, the first Delete removes the suggestion, not a letter. Before D52 a
   correction then left an extra letter (`hoom` gave `hoôm`, `car` gave `caả`; seen in Chrome).
   Since D52 the shell asks the browser for the selection and sends one extra Delete when a
-  selection reaches the end of the field. Check by typing `tooi`, `hoom` and `vieetj` in the
-  address bar, slowly and then fast; a lost letter (for example `ả` instead of `cả`) means the
-  extra Delete fired with no suggestion showing.
+  selection reaches the end of the field. Corrections now come only at the boundary (D80).
+  Check by typing `tooi `, `hoom ` and `vieetj ` (with the space) in the address bar, slowly
+  and then fast; a lost letter (for example `ả` instead of `cả`) means the extra Delete fired
+  with no suggestion showing.
 - **Electron apps (Slack, Zalo, VS Code, Discord).** Happy Telex counts one Delete per letter
   and always types precomposed (NFC) letters, so one Delete should remove one letter. Check that
-  `vieetj` gives `việt` and not `viêt` with a stray mark or a lost letter.
+  `vieetj` and a space give `việt` and not `viêt` with a stray mark or a lost letter.
 - **Fast typing.** Corrections are posted as separate key presses with no delay. An app that
   drops or reorders fast synthetic keys would show a scrambled word. None is known yet.
 - **Shift+Tab** decides the word like Tab but offers no Delete toggle afterwards (owner

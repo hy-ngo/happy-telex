@@ -581,3 +581,30 @@ fn toggling_back_a_word_that_was_not_counted_counts_nothing() {
     assert!(e.learned_changed().is_none());
     assert_eq!(e.learned().len(), 1);
 }
+
+/// The Mac menu shows a learned word by teaching it to a spare engine and
+/// typing it with a space (LearnedEditing.swift, D80). That must give the
+/// Telex output for every word that can be learned.
+#[test]
+fn a_word_taught_vietnamese_and_typed_alone_gives_its_output() {
+    use happy_telex_core::{english, syllable::is_valid_syllable, telex::Word};
+    let mut checked = 0;
+    for w in english::words() {
+        let word = Word::from_keys(w);
+        let output = word.output();
+        if !word.is_standard_typing()
+            || word.output_equals_raw()
+            || !is_valid_syllable(output.as_chars())
+        {
+            continue;
+        }
+        let mut e = Engine::new();
+        e.load_learned(&[LearnedWord::new(w, Reading::Vietnamese).unwrap()]);
+        let mut out = String::new();
+        feed(&mut e, &mut out, &format!("{w} "));
+        let want: String = output.as_chars().iter().collect();
+        assert_eq!(out, want + " ", "{w}");
+        checked += 1;
+    }
+    assert!(checked > 200, "only {checked} words checked");
+}

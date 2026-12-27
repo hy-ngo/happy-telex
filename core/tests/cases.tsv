@@ -186,10 +186,13 @@ delete	this car \b	this cả\s		 Delete switches it back (D56)
 4d	Lars	Lars	known	proper name that is a valid syllable: SPEC section 5 says Lars gives Lá; type Larss
 4d	Hans	Hans	known	proper name that is a valid syllable: SPEC section 5 says Hans gives Hán; type Hanss
 
-# ---- early restore
-early	meeting	meeting
-early	vieetk\bj	việt
-early	vieet\btj	việt
+# ---- Delete inside a word takes one key off the screen (D80)
+mid	chuyeern ddoori	chuyển đổi
+mid	vieetk\bj	việt
+mid	vieet\btj	việt
+mid	cas\bf	cà
+mid	lats\b\bam	lâm		two keys deleted (`la` is left), so the next `a` makes â
+mid	tets1\b	tét		the digit is gone, so rule 0 no longer applies
 
 # ---- Delete toggle
 delete	last \b	lát\s

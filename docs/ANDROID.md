@@ -30,7 +30,8 @@ Các bản build được ký bằng cùng một khóa phát hành, nên bản m
 
 ## 4. Cách dùng
 
-- Gõ Telex như bình thường: `tooi cos meeting ` thành "tôi có meeting ".
+- Gõ Telex như bình thường: `tooi cos meeting ` thành "tôi có meeting ". Trong lúc gõ, màn hình hiện đúng các phím bạn nhấn; từ chỉ đổi khi bạn nhấn phím cách, Enter hoặc dấu câu.
+- Trước khi nhấn nút Gửi của ứng dụng, nhấn phím cách một lần. Nếu không, từ cuối được gửi như lúc gõ (`ddoori`).
 - Nhấn **Xóa** một lần ngay sau một từ để đổi giữa tiếng Việt và tiếng Anh (`last ` rồi Xóa thành "lát "). Đổi hai lần cho cùng một từ thì bàn phím nhớ lựa chọn của bạn.
 - Muốn gõ không có Telex: đổi sang bàn phím khác bằng phím quả địa cầu, hoặc nhấn giữ phím cách (hay nhấn giữ phím quả địa cầu) để chọn trong danh sách.
 - Ô mật khẩu, ô số, ô số điện thoại và ô ngày: bàn phím không đổi chữ, phím cách ghi "Không gõ Telex ở ô này".

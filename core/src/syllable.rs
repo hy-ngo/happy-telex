@@ -1,10 +1,10 @@
-//! Vietnamese syllable validator (SPEC section 3 item 1, rule 4c, early
-//! restore; DECISIONS D3, D4, D26).
+//! Vietnamese syllable validator (SPEC section 3 item 1, rule 4c;
+//! DECISIONS D3, D4, D26).
 //!
 //! Answers, with no allocation and no OS calls:
 //! - [`is_valid_syllable`]: is this output a valid Vietnamese syllable?
 //! - [`can_extend_to_syllable`]: can more typing still turn this output into
-//!   one? This powers early restore.
+//!   one? This settles words that cannot be Vietnamese before the boundary.
 //! - [`has_vietnamese_only_letter`] and [`vowel_group_count`], the two parts of
 //!   rule 4c, combined in [`is_vietnamese_fragment`].
 //!
@@ -353,7 +353,7 @@ pub fn can_extend_to_syllable(prefix: &[char]) -> bool {
 /// True if `output` ends in a stop final (`c ch p t` after a vowel) and
 /// carries huyền, hỏi or ngã: no syllable has that (`text` shows "tẽt"), and
 /// no more letters can fix it, only another tone key. [`can_extend_to_syllable`]
-/// ignores tones, so early restore checks this apart (D79).
+/// ignores tones, so the engine checks this apart (D79).
 pub fn has_tone_a_stop_final_forbids(output: &[char]) -> bool {
     let Some(l) = Letters::parse(output) else {
         return false;

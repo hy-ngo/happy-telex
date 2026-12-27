@@ -298,8 +298,8 @@ fn rule4b_escape_guards() {
         ("www", "www"),
         ("ddass", "đas"),
         ("Vieetss", "Viêts"),
-        // Rule 4c no longer keeps ư here: `Wei` is the start of an English
-        // word, so it is restored mid-word (D78).
+        // Rule 4c does not keep ư here: `Wei` is the start of an English
+        // word (D78).
         ("Weiss", "Weiss"),
     ]);
 }
@@ -318,112 +318,106 @@ fn rule4d_names_and_unknown_words_restore() {
     ]);
 }
 
-// ----- early restore -------------------------------------------------------
+// ----- the screen while typing (D80) ----------------------------------------
 
 #[test]
-fn early_restore_happens_before_the_boundary() {
+fn a_word_shows_the_keys_typed_until_its_boundary() {
     let mut e = Engine::new();
     let mut out = String::new();
-    type_keys(&mut e, &mut out, "meeti");
-    assert_eq!(out, "meeti");
-    type_keys(&mut e, &mut out, "ng");
-    assert_eq!(out, "meeting");
+    type_keys(&mut e, &mut out, "chuyeern");
+    assert_eq!(out, "chuyeern");
+    type_keys(&mut e, &mut out, " ddoori");
+    assert_eq!(out, "chuyển ddoori");
+    type_keys(&mut e, &mut out, " meeting");
+    assert_eq!(out, "chuyển đổi meeting");
+    type_keys(&mut e, &mut out, ", ass");
+    assert_eq!(out, "chuyển đổi meeting, ass");
+    type_keys(&mut e, &mut out, "\n");
+    assert_eq!(out, "chuyển đổi meeting, as\n");
 }
 
+/// A reset (mouse click, arrow key, Cmd+Enter) is not a boundary: the word
+/// stays as typed.
 #[test]
-fn early_restore_spares_escapes_and_fragments() {
+fn a_reset_leaves_the_word_as_typed() {
     let mut e = Engine::new();
     let mut out = String::new();
-    type_keys(&mut e, &mut out, "ass");
-    assert_eq!(out, "as");
-    let mut e = Engine::new();
-    let mut out = String::new();
-    type_keys(&mut e, &mut out, "ddc");
-    assert_eq!(out, "đc");
+    type_keys(&mut e, &mut out, "ddoori");
+    assert_eq!(e.reset(), Action::PassThrough);
+    type_keys(&mut e, &mut out, " ");
+    assert_eq!(out, "ddoori ");
 }
 
-/// D78: rule 4c no longer holds back an early restore when the keys so far
-/// are the start of an English word. Each case: keys, then the screen.
+/// Keys that can no longer be Vietnamese stay as typed at the boundary (D3,
+/// D78, D79), except when a doubled key may still escape a mark (D30, D44).
 #[test]
-fn early_restore_english_prefix_beats_fragment() {
-    for (keys, want) in [
+fn keys_settled_as_not_vietnamese() {
+    check(&[
         ("coord", "coord"),
-        ("coordinator", "coordinator"),
         ("wh", "wh"),
-        ("whatsapp", "whatsapp"),
-        ("wit", "wit"),
-        ("work", "work"),
-        ("goo", "gô"),
-        ("good", "good"),
-        ("need", "need"),
-        ("Wei", "Wei"),
-        // A split double not on its own key (`anal`, `photon`).
-        ("anal", "anal"),
-        ("photon", "photon"),
-        // Not the start of an English word: rule 4c still keeps it.
-        ("ddc", "đc"),
+        ("Weiss", "Weiss"),
+        ("cowbj", "cowbj"),
+        ("artj", "artj"),
         ("ddwng", "đưng"),
-        ("nguwoi", "ngưoi"),
-        // On the key that makes a split double the next key may escape it.
-        ("oeso", "ốe"),
-    ] {
-        let mut e = Engine::new();
-        let mut out = String::new();
-        type_keys(&mut e, &mut out, keys);
-        assert_eq!(out, want, "keys {keys:?}");
-    }
-    check(&[("oesoo", "oéo"), ("boeoo", "boeo"), ("coord\u{8}", "cổ")]);
-}
-
-/// D79: a huyền, hỏi or ngã tone on a stop final is restored mid-word when
-/// the keys are the start of an English word. Each case: keys, then screen.
-#[test]
-fn early_restore_tone_on_stop_final() {
-    for (keys, want) in [
-        ("text", "text"),
-        ("left", "left"),
-        ("next", "next"),
-        ("part", "part"),
-        ("soft", "soft"),
-        ("march", "march"),
-        ("arc", "arc"),
-        ("Text", "Text"),
-        // Not the start of an English word: a later tone key can still fix
-        // the tone, as before.
-        ("teft", "tèt"),
         ("tefts", "tét"),
         ("vieefjt", "việt"),
-    ] {
-        let mut e = Engine::new();
-        let mut out = String::new();
-        type_keys(&mut e, &mut out, keys);
-        assert_eq!(out, want, "keys {keys:?}");
-    }
-    check(&[("text\u{8}", "tẽ"), ("xem text", "xem text")]);
+        ("oesoo", "oéo"),
+        ("boeoo", "boeo"),
+        ("xem text", "xem text"),
+    ]);
 }
 
 // ----- delete mid-word -----------------------------------------------------
 
 #[test]
-fn delete_mid_word_keeps_telex_working() {
+fn delete_mid_word_removes_the_last_key() {
     check(&[
         ("vieet\u{8}tj", "việt"),
-        ("lats\u{8}\u{8}am", "lam"),
         ("ddi\u{8}a", "đa"),
-        // A typo that caused an early restore can be fixed.
         ("vieetk\u{8}j", "việt"),
         ("meeting\u{8}\u{8}\u{8}", "meet"),
+        // Each Delete takes one key off the screen, tone keys included.
+        ("lats\u{8}\u{8}am", "lâm"),
+        ("cas\u{8}f", "cà"),
+        // A deleted digit is gone: the word is judged on what is left.
+        ("tets1\u{8}", "tét"),
+        // The word stays glued to the character before it (rule 0).
+        ("file.d\u{8}ddi", "file.ddi"),
     ]);
+}
+
+/// Whatever is deleted, the result depends only on the keys left on screen.
+#[test]
+fn delete_mid_word_is_as_if_the_key_was_never_typed() {
+    const KEYS: &[u8] = b"aeoudwsfrxjzinthcmgk1";
+    let mut seed: u32 = 0x0bad_cafe;
+    let mut next = |n: usize| {
+        seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+        (seed >> 16) as usize % n
+    };
+    for _ in 0..20_000 {
+        let mut typed = String::new();
+        let mut left = String::new();
+        for _ in 0..1 + next(12) {
+            if next(4) == 0 && !left.is_empty() {
+                typed.push('\u{8}');
+                left.pop();
+            } else {
+                let k = KEYS[next(KEYS.len())] as char;
+                typed.push(k);
+                left.push(k);
+            }
+        }
+        assert_eq!(run_line(&typed), run_line(&left), "keys {typed:?}");
+    }
 }
 
 // ----- composed letters and backspace counts --------------------------------
 
 #[test]
-fn backspaces_count_visible_letters() {
-    let mut e = Engine::new();
-    let mut out = String::new();
-    // ư ơ and the tone are single precomposed letters on screen.
-    type_keys(&mut e, &mut out, "dduowcj");
+fn corrected_letters_are_precomposed() {
+    // ư ơ and the tone are single letters on screen.
+    let out = run_line("dduowcj");
     assert_eq!(out, "được");
     assert_eq!(out.chars().count(), 4);
 }
@@ -431,13 +425,14 @@ fn backspaces_count_visible_letters() {
 #[test]
 fn boundary_correction_comes_before_the_boundary_key() {
     let mut e = Engine::new();
-    for c in "max".chars() {
+    for c in "tooi".chars() {
         e.feed_key(c);
     }
-    match e.feed_boundary('@') {
+    match e.feed_boundary('\n') {
         Action::ReplaceThenPass { backspaces, text } => {
-            assert_eq!(backspaces, 1);
-            assert_eq!(text.as_str(), "ax");
+            // "ooi" goes, "ôi" comes: the shared "t" stays.
+            assert_eq!(backspaces, 3);
+            assert_eq!(text.as_str(), "ôi");
         }
         other => panic!("{other:?}"),
     }
@@ -486,7 +481,9 @@ fn never_deletes_text_it_did_not_type() {
             let (action, key) = if k == '\u{8}' {
                 (e.feed_delete(), None)
             } else if k.is_alphanumeric() {
-                (e.feed_key(k), Some(k))
+                let action = e.feed_key(k);
+                assert_eq!(action, Action::PassThrough, "corrected mid-word (D80)");
+                (action, Some(k))
             } else {
                 (e.feed_boundary(k), Some(k))
             };

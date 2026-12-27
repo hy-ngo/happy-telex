@@ -21,15 +21,20 @@ public enum LearnedEditing {
     /// itself for English, its Telex output for Vietnamese (`last` gives
     /// "lát"). Uses its own scratch engine, never the typing engine, so
     /// the user's current word is not disturbed.
+    ///
+    /// The engine corrects a word only at its boundary (D80), so the scratch
+    /// engine learns this one word and types it with a space after it.
     public static func preferredForm(of word: LearnedWord, scratch: CoreEngine) -> String {
         guard word.reading == .vietnamese else { return word.word }
         scratch.reset()
+        scratch.loadLearned([word])
         var mirror = WordMirror()
         for s in word.word.unicodeScalars {
             mirror.apply(scratch.feedKey(s), typed: s)
         }
+        mirror.applyBoundary(scratch.feedBoundary(" "), boundary: " ")
         scratch.reset()
-        let shown = String(String.UnicodeScalarView(mirror.word))
-        return mirror.valid && !shown.isEmpty ? shown : word.word
+        guard let shown = mirror.lastWordAndBoundary else { return word.word }
+        return String(shown.dropLast())
     }
 }

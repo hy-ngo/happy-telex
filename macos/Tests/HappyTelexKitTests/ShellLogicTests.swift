@@ -80,6 +80,9 @@ private func typed(_ keys: String) -> String {
 final class EngineThroughShellTests: XCTestCase {
     func testTypesVietnameseAndEnglish() {
         XCTAssertEqual(typed("tooi cos meeting "), "tôi có meeting ")
+        // D80: a word shows the keys typed until its boundary.
+        XCTAssertEqual(typed("chuyeern ddoori"), "chuyển ddoori")
+        XCTAssertEqual(typed("chuyeern ddoori "), "chuyển đổi ")
     }
 
     func testIssueExamples() {
@@ -99,8 +102,8 @@ final class EngineThroughShellTests: XCTestCase {
     func testToggleAfterTabRetypesTheTabKey() {
         let e = CoreEngine()!
         _ = e.feedKey("l"); _ = e.feedKey("a"); _ = e.feedKey("s"); _ = e.feedKey("t")
-        // At the start of a sentence `last` defaults to English (restored).
-        XCTAssertEqual(e.feedBoundary("\t").kind, .replaceThenPass)
+        // At the start of a sentence `last` defaults to English: as typed.
+        XCTAssertEqual(e.feedBoundary("\t"), .passThrough)
         let toggle = e.feedDelete()
         XCTAssertEqual(toggle.kind, .replace)
         // The tab is deleted with the word and retyped as the real Tab key.
@@ -400,7 +403,7 @@ final class WordMirrorTests: XCTestCase {
         var screen = Screen()
         var m = WordMirror()
         type("tooi", engine: e, screen: &screen, mirror: &m)
-        XCTAssertEqual(String(String.UnicodeScalarView(m.word)), "tôi")
+        XCTAssertEqual(String(String.UnicodeScalarView(m.word)), "tooi")
         let a = e.feedBoundary("\t")
         m.applyBoundary(a, boundary: "\t")
         XCTAssertEqual(m.lastWordAndBoundary, "tôi\t")

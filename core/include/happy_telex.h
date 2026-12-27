@@ -57,7 +57,8 @@ HtEngine *ht_engine_new(void);
 /* Destroys an engine. NULL is allowed. */
 void ht_engine_free(HtEngine *engine);
 
-/* A letter or digit. code is a Unicode scalar value. */
+/* A letter or digit. code is a Unicode scalar value. out is always
+ * pass-through: a word is corrected at its boundary (D80). */
 int32_t ht_feed_key(HtEngine *engine, uint32_t code, HtAction *out);
 /* A boundary key: space, punctuation, Enter, Tab. */
 int32_t ht_feed_boundary(HtEngine *engine, uint32_t code, HtAction *out);
