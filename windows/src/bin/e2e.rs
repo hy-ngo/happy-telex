@@ -606,7 +606,7 @@ for (const e of document.querySelectorAll("textarea,input"))
             clear();
         }
 
-        for (keys, want) in [("hoom ", "hôm "), ("car ", "cả "), ("vieetj ", "việt ")] {
+        for (keys, want) in [("hoom", "hôm"), ("car", "cả"), ("vieetj", "việt")] {
             with(VK_CONTROL, VIRTUAL_KEY(u16::from(b'L')));
             pause(600);
             type_text(keys, 80);

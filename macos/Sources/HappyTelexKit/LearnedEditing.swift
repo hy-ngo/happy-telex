@@ -22,7 +22,7 @@ public enum LearnedEditing {
     /// "lát"). Uses its own scratch engine, never the typing engine, so
     /// the user's current word is not disturbed.
     ///
-    /// The engine corrects a word only at its boundary (D80), so the scratch
+    /// Inside a word the engine may show the English keys (D82), so the scratch
     /// engine learns this one word and types it with a space after it.
     public static func preferredForm(of word: LearnedWord, scratch: CoreEngine) -> String {
         guard word.reading == .vietnamese else { return word.word }

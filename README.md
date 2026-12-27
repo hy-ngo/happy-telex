@@ -11,7 +11,7 @@ Status: the engine and the macOS app work and are in daily use. Download for Mac
 ## How it behaves
 
 - Telex is always on. There is no Vietnamese/English mode and no switch hotkey.
-- While you type a word, the screen shows the keys you press. When the word is finished (space, Enter or punctuation), it becomes Vietnamese, or stays as typed if it is not Vietnamese.
+- Vietnamese appears as you type. As soon as a word can be told to be English, the screen shows the keys you typed; when the word is finished (space, Enter or punctuation), the app checks it once more.
 - A short list of words is valid in both languages (`last`/lát, `max`/mã). The words before them decide.
 - If the app picks the wrong one, press Delete (Backspace) once right after the word and it switches. Do it twice for the same word and the app remembers your choice.
 - Nothing you type is stored or sent anywhere. The only saved data is your list of learned words and your list of excluded apps.

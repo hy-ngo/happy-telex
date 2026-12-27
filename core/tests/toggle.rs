@@ -583,7 +583,7 @@ fn toggling_back_a_word_that_was_not_counted_counts_nothing() {
 }
 
 /// The Mac menu shows a learned word by teaching it to a spare engine and
-/// typing it with a space (LearnedEditing.swift, D80). That must give the
+/// typing it with a space (LearnedEditing.swift). That must give the
 /// Telex output for every word that can be learned.
 #[test]
 fn a_word_taught_vietnamese_and_typed_alone_gives_its_output() {

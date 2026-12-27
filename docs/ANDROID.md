@@ -30,7 +30,7 @@ Các bản build được ký bằng cùng một khóa phát hành, nên bản m
 
 ## 4. Cách dùng
 
-- Gõ Telex như bình thường: `tooi cos meeting ` thành "tôi có meeting ". Dấu hiện ngay trong lúc gõ. Khi bàn phím nhận ra từ tiếng Anh, nó hiện lại đúng các phím bạn nhấn: `what` ngay từ chữ đầu, `coordinate` từ chữ `d`. Một số từ như `this`, `how` chỉ đúng sau khi bạn nhấn phím cách.
+- Gõ Telex như bình thường: `tooi cos meeting ` thành "tôi có meeting ". Dấu hiện ngay trong lúc gõ. Khi bàn phím nhận ra từ tiếng Anh, nó hiện lại đúng các phím bạn nhấn: `what` ngay từ chữ đầu, `is` ngay khi gõ xong, `coordinate` từ chữ `d`. Một số từ như `how`, `now` chỉ đúng sau khi bạn nhấn phím cách.
 - Nút Gửi gửi đi đúng những gì đang hiện. Nếu từ cuối là tiếng Anh mà đang hiện sai, nhấn phím cách trước khi gửi.
 - Gõ `w` một mình thì ra **w**. Nhấn phím cách rồi **Xóa** để đổi thành **ư**.
 - Nhấn **Xóa** một lần ngay sau một từ để đổi giữa tiếng Việt và tiếng Anh (`last ` rồi Xóa thành "lát "). Đổi hai lần cho cùng một từ thì bàn phím nhớ lựa chọn của bạn.

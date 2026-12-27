@@ -39,7 +39,7 @@ Nếu đã bật mà vẫn không gõ được, hoặc trước đây bạn từ
 
 ## 3. Cách gõ
 
-Gõ Telex như bình thường. Trong lúc gõ, màn hình hiện đúng các phím bạn bấm. Khi bạn bấm Space, Enter, Tab hoặc dấu câu, từ đó mới đổi sang tiếng Việt, hoặc giữ nguyên nếu là tiếng Anh. Ví dụ: gõ `chuyeern ddoori` rồi bấm Space thành **chuyển đổi**.
+Gõ Telex như bình thường. Dấu hiện ngay trong lúc gõ. Khi happyTelex nhận ra từ tiếng Anh, màn hình hiện lại đúng các phím bạn bấm: `what` ngay từ chữ đầu, `is` ngay khi gõ xong, `coordinate` từ chữ `d`. Một số từ như `how`, `now` chỉ đúng sau khi bạn bấm Space.
 
 Khi một chữ cần hai phím giống nhau, gõ cả hai phím liền nhau:
 
@@ -86,8 +86,7 @@ happyTelex không lưu và không gửi đi chữ nào bạn gõ. Trong ô nhậ
 
 ## 9. Những điều chưa hoàn hảo
 
-- Từ cuối chỉ có dấu sau khi bạn bấm Space, Enter, Tab hoặc dấu câu. Cmd+Enter trên máy Mac cũng vậy. Nếu gửi tin nhắn bằng chuột, hãy bấm Space trước, nếu không từ cuối sẽ được gửi như lúc gõ, ví dụ `ddoori`.
-- Ô tìm kiếm hiện kết quả ngay khi gõ có thể chưa tìm đúng cho đến khi bạn bấm Space.
+- Nếu gửi tin nhắn bằng chuột mà từ cuối là tiếng Anh đang hiện sai (như `how`), hãy bấm Space trước khi gửi. Enter và Cmd+Enter thì tự sửa.
 - Từ tiếng Anh trùng với từ tiếng Việt, như `max` hay `car`, có thể bị viết thành tiếng Việt khi nằm giữa câu tiếng Việt: `giá max` thành **giá mã**. Bấm Delete để đổi lại.
 - Ở đầu câu, hoặc sau một chữ tiếng Anh, máy có thể chọn sai. Bấm Delete để sửa.
 - Một số từ tiếng Việt ít gặp, như **bú**, **tã**, **lơ**, có thể thành tiếng Anh. Đổi cùng một từ hai lần để máy nhớ.

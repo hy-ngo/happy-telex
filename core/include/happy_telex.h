@@ -57,9 +57,7 @@ HtEngine *ht_engine_new(void);
 /* Destroys an engine. NULL is allowed. */
 void ht_engine_free(HtEngine *engine);
 
-/* A letter or digit. code is a Unicode scalar value. out is always
- * pass-through unless ht_set_live is on: a word is corrected at its boundary
- * (D80). */
+/* A letter or digit. code is a Unicode scalar value. */
 int32_t ht_feed_key(HtEngine *engine, uint32_t code, HtAction *out);
 /* A boundary key: space, punctuation, Enter, Tab. */
 int32_t ht_feed_boundary(HtEngine *engine, uint32_t code, HtAction *out);
@@ -68,10 +66,6 @@ int32_t ht_feed_delete(HtEngine *engine, HtAction *out);
 /* Click, arrow, shortcut, paste, focus or app change (SPEC section 6, rule 1).
  * Keeps learned words. out is always pass-through. */
 int32_t ht_reset(HtEngine *engine, HtAction *out);
-
-/* Touch keyboards only: on != 0 shows Vietnamese inside a word (D82). Off at
- * the start. Forgets the current word. */
-int32_t ht_set_live(HtEngine *engine, int32_t on);
 
 /* Touch keyboards only: which key a tap near a key's edge means (D74).
  * keys[0] is the key under the finger, the others are just across the edge,

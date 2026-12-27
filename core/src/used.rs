@@ -6,7 +6,7 @@
 //! No allocation, no OS calls.
 
 use crate::syllable::{can_gain_mark, Letters};
-use crate::used_data::USED;
+use crate::used_data::{USED, WAIT};
 
 /// True if some used syllable starts with `out`, or with `out` after Telex
 /// adds marks. A tone already typed must be that syllable's tone.
@@ -20,6 +20,12 @@ pub(crate) fn can_grow(out: &[char]) -> bool {
     any(out, |longer, toneless, tones| {
         longer || (toneless && tones & !1 != 0)
     })
+}
+
+/// True if common Vietnamese words are typed through this English word
+/// (`too` in `tooi`), so it is shown only at the space (D83). Lowercase.
+pub(crate) fn waits(word: &str) -> bool {
+    WAIT.binary_search(&word).is_ok()
 }
 
 /// `f(longer, toneless, tones)` for each used syllable `out` can lead to.
@@ -57,6 +63,18 @@ mod tests {
         let plain = USED.iter().filter(|e| e.1 & 1 != 0);
         assert!(plain.clone().count() > 500);
         assert!(plain.clone().all(|e| is_valid_syllable(&chars(e.0))));
+    }
+
+    #[test]
+    fn waiting_words() {
+        assert!(WAIT.windows(2).all(|p| p[0] < p[1]));
+        assert!(WAIT.iter().all(|w| crate::english::is_english(w)));
+        for w in ["too", "how", "meet", "car"] {
+            assert!(waits(w), "{w}");
+        }
+        for w in ["is", "as", "this", "his", "has", "see", "life"] {
+            assert!(!waits(w), "{w}");
+        }
     }
 
     #[test]

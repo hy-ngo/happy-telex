@@ -44,6 +44,7 @@ class EngineCasesTest {
         assertEquals("chuyển", type("chuyeern", enter = false))
         assertEquals("coord", type("coord", enter = false))
         assertEquals("what", type("what", enter = false))
+        assertEquals("is", type("is", enter = false))
         assertEquals("đổ", type("ddooir\b", enter = false))
         assertEquals("ư ", type("w \b"))
     }
@@ -66,8 +67,6 @@ class EngineCasesTest {
             val keys = unescape(cells[skip])
             val want = unescape(cells[skip + 1])
             val known = cells.getOrNull(skip + 2)?.trim() == "known"
-            // Delete inside a word works on the letters shown on a phone (D82).
-            if (hasRule && cells[0] == "mid") continue
             if (known) continue // a SPEC section 5 limit: checked by cargo test
             val got = type(keys)
             checked++

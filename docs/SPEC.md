@@ -2,7 +2,7 @@
 
 Single-mode Vietnamese Telex with English auto-correction.
 
-Version 0.12, 2026-12-27. Status: built; the macOS app is public (phase 4), the Windows app is a first version to try (phase 5). The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
+Version 0.13, 2026-12-27. Status: built; the macOS app is public (phase 4), the Windows app is a first version to try (phase 5). The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Goal
 
@@ -15,8 +15,8 @@ Non-goals for v1: VNI/VIQR input, macro/shortcut expansion, per-app language mem
 | Term | Meaning |
 |---|---|
 | Raw keys | The letters physically typed for the current word, e.g. `meeting` |
-| Output | What Telex makes of the raw keys, e.g. `mêting`. On a computer, shown only once the boundary has decided for it (D80); on a phone also while typing (D82) |
-| Restore, restored | The boundary decided for the raw keys: the word stays as typed |
+| Output | What Telex makes of the raw keys, e.g. `mêting`. Shown while typing unless the word looks English (D82, D83) |
+| Restore, restored | The raw keys are shown again, while typing or at the boundary |
 | Valid syllable | Output that passes Vietnamese spelling rules (onset + rhyme + tone) |
 | English word | Raw keys found in the built-in English dictionary |
 | Tie word | Output is a valid syllable AND raw keys are an English word (`this`/thí, `car`/cả) |
@@ -93,26 +93,24 @@ A tie word decided by this context table never counts as evidence for later word
 - 4c. Output has a Vietnamese-only letter (đ ă â ê ô ơ ư) and at most one vowel group (`đc`, `đk`, a mistyped `người`): keep the output. This protects abbreviations and Vietnamese typos. Not when a mark came from a split double (see 3a): `Sarah` gives "Sarah", not "Sẩh" (D44).
 - 4d. Anything else (names and unknown foreign words such as `Wilson`, `Jeff`): restore raw keys.
 
-**While a word is being typed, on a computer (D80).** The screen shows exactly the keys typed: `chuyeern` shows "chuyeern", `meeting` "meeting". Nothing is changed before the boundary; at the boundary the word becomes Vietnamese or stays English in one step (`chuyeern`, Space, gives "chuyển "). Any boundary does this: Space, Enter, Tab and punctuation, and on the Mac Cmd+Enter (D81). A mouse click, an arrow key or any other shortcut is not a boundary, so a word left that way stays as typed. Delete inside a word removes the last key typed, and the result is the same as if that key was never typed (`vieetk`, Delete, `j`, Space gives "việt ").
-
-**While a word is being typed, on a phone (D82).** The screen shows the Telex output, letter by letter (`chuyeern` shows "chuyển"), and the raw keys as soon as the word looks English. That is when any of these holds:
+**While a word is being typed (D82, D83).** The screen shows the Telex output, letter by letter (`chuyeern` shows "chuyển"), and the raw keys as soon as the word looks English. That is when any of these holds:
 - the first key is `w` (`what`, `with`); `wf` still becomes "ừ" at the boundary;
 - the keys are settled as "not Vietnamese" (next paragraph; `coord`);
 - the keys start an English word and no Vietnamese syllable in use starts with the output and its tone (`corp`, `test`; the list is `core/src/used_data.rs`);
 - the keys are an English word with a split double or two tone keys (rule 3a: `data`, `cars`);
+- the keys are an English word, a space now would give the raw keys, and the word is not one of the 116 that common Vietnamese words are typed through (`is`, `this`, `has`; but `too` waits, because of `tooi`; the list is `WAIT` in `core/src/used_data.rs`);
 - no longer syllable in use is ahead, and a space now would give the raw keys (`last` shows "last", but "lát" after `ddi`);
 - a doubled key cancelled a mark, and the keys start an English word or a space now would give them (`less`, `canada`). A word that just ended in the escape shows its result (`ass` shows "as").
 
-This only changes the screen: the boundary gives the same text as on a computer. Delete inside a word removes the last letter shown (`ddooir`, Delete, gives "đổ"); after the raw keys came back it removes the last key, and Vietnamese shows again if it can (`coord`, Delete, gives "cổ").
+This only changes the screen, never what the boundary decides. Boundaries are Space, Enter, Tab and punctuation, and on the Mac Cmd+Enter (D81). A mouse click, an arrow key or any other shortcut is not one: a word left that way stays as shown. Delete inside a word removes the last letter shown (`ddooir`, Delete, gives "đổ"); after the raw keys came back it removes the last key, and Vietnamese shows again if it can (`coord`, Delete, gives "cổ").
 
 **Keys that cannot be Vietnamese.** As soon as the output can no longer grow into any valid syllable and rule 4c does not apply, the word is settled as "not Vietnamese": it stays as typed at the boundary, whatever keys follow. Rule 4c does not hold this back when the keys so far are the start of an English dictionary word, except on the key that made a split double, because the next key may escape it (D78). A huyền, hỏi or ngã tone on a stop final `c ch p t` is never a syllable: when the keys so far are the start of an English word, it counts as unable to grow; otherwise a later tone key may still fix it (`tefts` gives tét) (D79). A word in which a doubled key cancelled a mark (`ass`, `off`) is not settled early; rules 4a and 4b decide it at the boundary (D30).
 
 ## 5. Known limits (accepted for v1)
 
-All of these except proper names, macOS autocorrect and the first two are fixed with one press of the Delete toggle.
+All of these except proper names, macOS autocorrect and the first one are fixed with one press of the Delete toggle.
 
-- On a computer, a word with no boundary after it stays as typed (D80): a message sent with a mouse click goes out with its last word in raw keys ("chuyển ddoori"). Type a space or a full stop first, or send with Enter (or Cmd+Enter on the Mac).
-- On a computer, a search box that searches while the user types sees the raw keys of the last word until the space (D80).
+- A word with no boundary after it stays as shown: `how` sent with a mouse click or a Send button on the phone's screen goes out as "hơ" (D83). Type a space first, or send with Enter (or Cmd+Enter on the Mac).
 - A "both common" tie word used as English inside a Vietnamese sentence stays Vietnamese ("giá max" gives "giá mã").
 - A "both common" tie word at the start of a sentence, or after only one English word, follows its default, which may be the wrong language.
 - `sex` in an English sentence gives "sẽ" unless a determiner stands right before it (`i have sex` gives "i have sẽ", D73).

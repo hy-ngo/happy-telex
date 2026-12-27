@@ -136,11 +136,11 @@ pub fn run_line(line: &str) -> String {
     run_line_with(Engine::new(), line)
 }
 
-/// [`run_line`] on a phone, where the word is shown in Vietnamese while it is
-/// typed (D82).
-pub fn run_line_live(line: &str) -> String {
+/// [`run_line`] with the raw keys on screen until each boundary (D80). For the
+/// test that the final text does not depend on what is shown.
+pub fn run_line_keys_shown(line: &str) -> String {
     let mut engine = Engine::new();
-    engine.set_live(true);
+    engine.set_live(false);
     run_line_with(engine, line)
 }
 

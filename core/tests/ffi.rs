@@ -54,9 +54,6 @@ fn types_toi_co_meeting() {
     assert_eq!(type_line(e, "tooi cos meeting "), "tôi có meeting ");
     // SAFETY: `e` is a live handle, freed once at the end.
     unsafe {
-        assert_eq!(ht_set_live(null_mut(), 1), HT_ERR_NULL);
-        assert_eq!(type_line(e, "ddoori"), "ddoori");
-        assert_eq!(ht_set_live(e, 1), HT_OK);
         assert_eq!(type_line(e, "ddoori"), "đổi");
         ht_engine_free(e);
     }

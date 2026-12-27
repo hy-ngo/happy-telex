@@ -5,7 +5,7 @@
 # Columns, separated by ONE TAB character (not spaces):
 #   1 rule      which SPEC section 4 rule the case is about: 0 1 2 3a 3b 3c 3d
 #               4a 4b 4c 4d, or: early (early restore), delete (Delete toggle),
-#               mid (Delete inside a word on a computer; phones differ, D82),
+#               mid (Delete inside a word),
 #               learn (learning), telex (Telex typing basics), limit (SPEC section 5)
 #   2 keys      the keys typed, exactly as the keyboard sends them. A space is a
 #               space. Write \b for the Delete key, \s for a space you want to
@@ -187,12 +187,12 @@ delete	this car \b	this cả\s		 Delete switches it back (D56)
 4d	Lars	Lars	known	proper name that is a valid syllable: SPEC section 5 says Lars gives Lá; type Larss
 4d	Hans	Hans	known	proper name that is a valid syllable: SPEC section 5 says Hans gives Hán; type Hanss
 
-# ---- Delete inside a word takes one key off the screen (D80)
+# ---- Delete inside a word takes the last letter shown (D30, D82)
 mid	chuyeern ddoori	chuyển đổi
 mid	vieetk\bj	việt
 mid	vieet\btj	việt
-mid	cas\bf	cà
-mid	lats\b\bam	lâm		two keys deleted (`la` is left), so the next `a` makes â
+mid	ddooir\b	đổ
+mid	lats\b\bam	lam
 mid	tets1\b	tét		the digit is gone, so rule 0 no longer applies
 
 # ---- Delete toggle

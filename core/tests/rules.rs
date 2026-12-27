@@ -326,34 +326,18 @@ fn rule4d_names_and_unknown_words_restore() {
     ]);
 }
 
-// ----- the screen while typing (D80) ----------------------------------------
-
-#[test]
-fn a_word_shows_the_keys_typed_until_its_boundary() {
-    let mut e = Engine::new();
-    let mut out = String::new();
-    type_keys(&mut e, &mut out, "chuyeern");
-    assert_eq!(out, "chuyeern");
-    type_keys(&mut e, &mut out, " ddoori");
-    assert_eq!(out, "chuyển ddoori");
-    type_keys(&mut e, &mut out, " meeting");
-    assert_eq!(out, "chuyển đổi meeting");
-    type_keys(&mut e, &mut out, ", ass");
-    assert_eq!(out, "chuyển đổi meeting, ass");
-    type_keys(&mut e, &mut out, "\n");
-    assert_eq!(out, "chuyển đổi meeting, as\n");
-}
+// ----- the screen while typing (more in live.rs) ----------------------------------------
 
 /// A reset (mouse click, arrow key, Cmd+Enter) is not a boundary: the word
-/// stays as typed.
+/// stays as shown.
 #[test]
-fn a_reset_leaves_the_word_as_typed() {
+fn a_reset_leaves_the_word_as_shown() {
     let mut e = Engine::new();
     let mut out = String::new();
     type_keys(&mut e, &mut out, "ddoori");
     assert_eq!(e.reset(), Action::PassThrough);
     type_keys(&mut e, &mut out, " ");
-    assert_eq!(out, "ddoori ");
+    assert_eq!(out, "đổi ");
 }
 
 /// Keys that can no longer be Vietnamese stay as typed at the boundary (D3,
@@ -378,46 +362,20 @@ fn keys_settled_as_not_vietnamese() {
 // ----- delete mid-word -----------------------------------------------------
 
 #[test]
-fn delete_mid_word_removes_the_last_key() {
+fn delete_mid_word_keeps_telex_working() {
     check(&[
         ("vieet\u{8}tj", "việt"),
         ("ddi\u{8}a", "đa"),
         ("vieetk\u{8}j", "việt"),
         ("meeting\u{8}\u{8}\u{8}", "meet"),
-        // Each Delete takes one key off the screen, tone keys included.
-        ("lats\u{8}\u{8}am", "lâm"),
-        ("cas\u{8}f", "cà"),
+        // Each Delete takes the last letter shown (D30, D82).
+        ("lats\u{8}\u{8}am", "lam"),
+        ("ddooir\u{8}", "đổ"),
         // A deleted digit is gone: the word is judged on what is left.
         ("tets1\u{8}", "tét"),
         // The word stays glued to the character before it (rule 0).
         ("file.d\u{8}ddi", "file.ddi"),
     ]);
-}
-
-/// Whatever is deleted, the result depends only on the keys left on screen.
-#[test]
-fn delete_mid_word_is_as_if_the_key_was_never_typed() {
-    const KEYS: &[u8] = b"aeoudwsfrxjzinthcmgk1";
-    let mut seed: u32 = 0x0bad_cafe;
-    let mut next = |n: usize| {
-        seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
-        (seed >> 16) as usize % n
-    };
-    for _ in 0..20_000 {
-        let mut typed = String::new();
-        let mut left = String::new();
-        for _ in 0..1 + next(12) {
-            if next(4) == 0 && !left.is_empty() {
-                typed.push('\u{8}');
-                left.pop();
-            } else {
-                let k = KEYS[next(KEYS.len())] as char;
-                typed.push(k);
-                left.push(k);
-            }
-        }
-        assert_eq!(run_line(&typed), run_line(&left), "keys {typed:?}");
-    }
 }
 
 // ----- composed letters and backspace counts --------------------------------
@@ -433,14 +391,14 @@ fn corrected_letters_are_precomposed() {
 #[test]
 fn boundary_correction_comes_before_the_boundary_key() {
     let mut e = Engine::new();
-    for c in "tooi".chars() {
+    for c in "meet".chars() {
         e.feed_key(c);
     }
     match e.feed_boundary('\n') {
         Action::ReplaceThenPass { backspaces, text } => {
-            // "ooi" goes, "ôi" comes: the shared "t" stays.
-            assert_eq!(backspaces, 3);
-            assert_eq!(text.as_str(), "ôi");
+            // The screen shows "mêt": "êt" goes, "eet" comes, "m" stays.
+            assert_eq!(backspaces, 2);
+            assert_eq!(text.as_str(), "eet");
         }
         other => panic!("{other:?}"),
     }
@@ -489,9 +447,7 @@ fn never_deletes_text_it_did_not_type() {
             let (action, key) = if k == '\u{8}' {
                 (e.feed_delete(), None)
             } else if k.is_alphanumeric() {
-                let action = e.feed_key(k);
-                assert_eq!(action, Action::PassThrough, "corrected mid-word (D80)");
-                (action, Some(k))
+                (e.feed_key(k), Some(k))
             } else {
                 (e.feed_boundary(k), Some(k))
             };

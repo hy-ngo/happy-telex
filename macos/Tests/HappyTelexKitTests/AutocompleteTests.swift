@@ -38,13 +38,13 @@ private struct AddressBar {
     var typed: String { String(String.UnicodeScalarView(text.dropLast(selected))) }
 }
 
-/// Types letters and spaces into the fake address bar through the engine and the
+/// Types letters into the fake address bar through the engine and the
 /// injection plan, as `Shell` does. `guarded` turns on the D52 check.
 private func typeInAddressBar(_ keys: String, guarded: Bool) -> String {
     let engine = CoreEngine()!
     var bar = AddressBar()
     for ch in keys.unicodeScalars {
-        let a = ch == " " ? engine.feedBoundary(ch) : engine.feedKey(ch)
+        let a = engine.feedKey(ch)
         if a.kind == .passThrough {
             bar.typeChar(ch, suggest: true)
             continue
@@ -58,7 +58,7 @@ private func typeInAddressBar(_ keys: String, guarded: Bool) -> String {
             case let .text(s):
                 for c in s.unicodeScalars { bar.typeChar(c, suggest: false) }
             case .originalKey: bar.typeChar(ch, suggest: true)
-            case .lastBoundaryKey: XCTFail("no toggle expected")
+            case .lastBoundaryKey: XCTFail("no boundary expected")
             }
         }
     }
@@ -68,15 +68,15 @@ private func typeInAddressBar(_ keys: String, guarded: Bool) -> String {
 final class AutocompleteTests: XCTestCase {
     func testWithoutTheCheckTheSuggestionEatsTheDelete() {
         // The bug as reported in Chrome (D52).
-        XCTAssertEqual(typeInAddressBar("hoom ", guarded: false), "hoôm ")
-        XCTAssertEqual(typeInAddressBar("car ", guarded: false), "caả ")
+        XCTAssertEqual(typeInAddressBar("hoom", guarded: false), "hoôm")
+        XCTAssertEqual(typeInAddressBar("car", guarded: false), "caả")
     }
 
     func testWithTheCheckCorrectionsLandOnTheLetters() {
-        XCTAssertEqual(typeInAddressBar("hoom ", guarded: true), "hôm ")
-        XCTAssertEqual(typeInAddressBar("car ", guarded: true), "cả ")
-        XCTAssertEqual(typeInAddressBar("tooi ", guarded: true), "tôi ")
-        XCTAssertEqual(typeInAddressBar("vieetj ", guarded: true), "việt ")
+        XCTAssertEqual(typeInAddressBar("hoom", guarded: true), "hôm")
+        XCTAssertEqual(typeInAddressBar("car", guarded: true), "cả")
+        XCTAssertEqual(typeInAddressBar("tooi", guarded: true), "tôi")
+        XCTAssertEqual(typeInAddressBar("vieetj", guarded: true), "việt")
     }
 
     func testOnlyASelectionReachingTheEndCounts() {

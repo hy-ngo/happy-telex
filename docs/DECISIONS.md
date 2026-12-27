@@ -10,7 +10,7 @@ Rejected: automatic mode switching as in Vikey/OpenKey. The owner does not want 
 Vikey (GPL-3.0, fork of OpenKey) is built around mode switching, which D1 removes. No code is copied from Vikey or OpenKey, so the project is free to use the MIT license. Vikey's DECISIONS.md and test approach are reading material for edge cases.
 
 ## D3. Decide per word at the boundary, plus early restore
-A word is judged when a boundary key arrives (space, Enter, Tab, punctuation). In addition, as soon as the output can no longer become a valid Vietnamese syllable, the raw keys are restored mid-word. Reason: a chat message sent by mouse click or Cmd+Enter never produces a boundary, so the last word would stay wrong. *Note (D80): the screen now shows the keys as typed until the boundary, so this no longer changes what is shown mid-word.*
+A word is judged when a boundary key arrives (space, Enter, Tab, punctuation). In addition, as soon as the output can no longer become a valid Vietnamese syllable, the raw keys are restored mid-word. Reason: a chat message sent by mouse click or Cmd+Enter never produces a boundary, so the last word would stay wrong. *Note (D82, D83): the screen now goes back to the raw keys earlier than this.*
 
 ## D4. An English dictionary is required
 The first design said "invalid syllable, always restore, no dictionary needed". Review showed three failures: Vietnamese abbreviations (`ddc` gives "đc"), doubled-key escapes (`ass` typed to mean "as"), and Vietnamese typos. Rule 4 therefore uses the dictionary (4a, 4b) and protects outputs with Vietnamese-only letters and one vowel group (4c).
@@ -493,7 +493,7 @@ Owner report 2026-12-14, fix approved 2026-12-16: `text` must always stay "text"
 - **Cost.** A tone fixed this way on keys that do start an English word is now restored: of 1.58 million simulated Vietnamese typos (see D78), 152 more changed, such as `artj` (meant ạt) giving "artj" and `catfs` (meant cát) giving "catfs". Delete inside the word brings Telex back.
 
 ## D80. The screen shows the keys as typed until the word ends
-Owner decision 2026-12-27, a change of product direction: while typing, `chuyeern ddoori` shows exactly that; only when the word is finished (Space) is it corrected to Vietnamese or English. *Note (D82): on phones the screen shows Vietnamese while typing again.*
+Owner decision 2026-12-27, a change of product direction: while typing, `chuyeern ddoori` shows exactly that; only when the word is finished (Space) is it corrected to Vietnamese or English. *Note (D83): withdrawn. The screen shows Vietnamese while typing again, on every platform; this version is kept on the branch `research/correct-on-space`.*
 - **Rule.** No key inside a word changes the screen. The boundary decides the word with the same rules as before and makes one correction. This replaces the display part of D3 (Telex output while typing, early restore on screen), D78 and D79: impossible screens such as "cổd", "tẽt" or "ưh" can no longer appear.
 - **Every boundary, not only Space.** Enter, Tab and punctuation correct the word too, as they always did. With Space alone, "đổi." and a message sent with Enter would keep raw keys.
 - **Final text unchanged.** The point at which keys can no longer be Vietnamese is still computed as in D3, D78 and D79, because it decides the final text of some typos. Checked against the engine before this change on 937,782 lines (every dictionary word in three cases, every syllable, typos of both, mixed sentences, random keys): identical. The five gates pass.
@@ -520,6 +520,16 @@ Owner report 2026-12-27 after trying 0.1.2: on a computer D80 is good, because t
 - **What stays.** `is`, `this`, `how`, `see`, `meet` look Vietnamese until the space, because "í", "thí", "hơ", "sê", "mêt" can still become ích, thích, hơn, sên, mệt. `coordinate` turns English at the `d`, not earlier: `coor` is "cổ".
 - **`w` alone is the letter w**, on every platform (changes D23). Delete right after gives "ư". `wf`, `nhw`, `uw` still give ừ, như, ư.
 - **Words typed with a first `w` toggle** (`wf`, "ừ", Delete gives "wf"). Other plain Vietnamese words still do not (D32): Delete after "được " removes the space. Switching there would turn every "delete the space to add a comma" into a surprise.
+
+## D83. One behaviour on every platform; English words show at once
+Owner decision 2026-12-27, after 0.1.3: "`is` is `is`; in Vietnamese only `ý` is common", and the display of D82 for the Mac too.
+- **D80 is withdrawn.** Mac, Android and Windows all show Vietnamese while typing (D82). "Correct on space", the D80 behaviour for computers, is kept on the branch `research/correct-on-space` (version 0.1.3) for later study. The engine keeps the switch `set_live` for the test that the final text does not depend on the screen; no app uses it. Windows was not named by the owner; it follows because it shares the engine, and because D80 was never released there.
+- **English words show at their last key** when a space would make them English anyway: `is`, `this`, `as`, `has`, `his`, `of`, `see`, `life`. D82 waited because "í" can still become ích. Now `isch` goes "i", "is", "íc", "ích": the mark appears one key later.
+- **Except where Vietnamese is common.** `too` is on the way to tôi, `how` to hơn, `now` to nơi. 116 such words wait for the space. `tools/syllables/build_used.py` picks them: an English word is shown at once only if it is at least 4 times as frequent (wordfreq) as all Vietnamese words typed through it, with the tone last or right after the vowel.
+- **Context still counts.** After Vietnamese, a word that is common in both languages shows its Vietnamese reading (`ddi last`, "đi lát").
+- **Measured** as in D82: words still wrong before the space fell from 14.1% (0.1.1) and 8.8% (0.1.3 on a phone) to 1.4%; letters shown wrong from 10.5% and 5.1% to 3.0%. What is left is mostly `how`, `now`, `too`, and words whose default is Vietnamese (`been`, `its`, `car`).
+- **Mac.** Corrections inside a word are back, so a field with inline suggestions outside the D52 list (Spotlight) can again show a stray letter in a Vietnamese word. Words that start with `w`, such as the reported `whatsapp`, are no longer touched.
+- Cmd+Enter (D81) stays: it still turns "hơ" into "how" before sending.
 
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

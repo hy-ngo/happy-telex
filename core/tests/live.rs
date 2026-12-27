@@ -1,22 +1,17 @@
-//! What a phone shows inside a word (D82): Vietnamese as it is typed, the raw
+//! What the screen shows inside a word (D82, D83): Vietnamese as it is typed, the raw
 //! keys as soon as the word looks English.
 
 mod common;
 #[path = "../src/used_data.rs"]
 #[rustfmt::skip]
+#[allow(dead_code)]
 mod used_data;
 
 use common::gates::unescape;
-use happy_telex_core::{apply_action, run_line, run_line_live, Action, Engine};
+use happy_telex_core::{apply_action, english, run_line, run_line_keys_shown, Action, Engine};
 
 const CASES: &str = include_str!("cases.tsv");
 const CORPUS: &str = include_str!("corpus.tsv");
-
-fn live() -> Engine {
-    let mut e = Engine::new();
-    e.set_live(true);
-    e
-}
 
 fn press(e: &mut Engine, out: &mut String, c: char) {
     if c == '\u{8}' {
@@ -36,7 +31,7 @@ fn press(e: &mut Engine, out: &mut String, c: char) {
 
 /// The screen after each key.
 fn screens(keys: &str) -> Vec<String> {
-    let (mut e, mut out) = (live(), String::new());
+    let (mut e, mut out) = (Engine::new(), String::new());
     keys.chars()
         .map(|c| {
             press(&mut e, &mut out, c);
@@ -96,12 +91,33 @@ fn english_shows_as_typed_as_soon_as_possible() {
         "office",
         "canada",
         "december",
+        "is",
+        "as",
+        "this",
+        "his",
+        "has",
+        "us",
+        "or",
+        "of",
+        "see",
+        "life",
         "good",
         "need",
         "text",
     ] {
         assert_eq!(screen(word), word);
     }
+}
+
+/// Common Vietnamese words are typed through these: Vietnamese until the space.
+#[test]
+fn words_on_the_way_to_vietnamese_wait() {
+    assert_eq!(screens("tooi"), ["t", "to", "tô", "tôi"]);
+    assert_eq!(screen("how"), "hơ");
+    assert_eq!(screen("how "), "how ");
+    // `is` is English, and ích still works.
+    assert_eq!(screens("isch"), ["i", "is", "íc", "ích"]);
+    assert_eq!(screen("ist"), "ít");
 }
 
 /// What a space would give, once nothing longer is ahead.
@@ -133,10 +149,10 @@ fn delete_removes_the_letter_shown() {
 
 /// The text after the boundary never depends on what was shown before it.
 #[test]
-fn final_text_is_the_same_as_on_a_computer() {
+fn final_text_does_not_depend_on_what_was_shown() {
     let mut checked = 0;
     let mut same = |keys: &str| {
-        assert_eq!(run_line_live(keys), run_line(keys), "keys {keys:?}");
+        assert_eq!(run_line(keys), run_line_keys_shown(keys), "keys {keys:?}");
         checked += 1;
     };
     for line in CASES.lines().filter(|l| !l.starts_with('#')) {
@@ -149,7 +165,7 @@ fn final_text_is_the_same_as_on_a_computer() {
     for line in CORPUS.lines().filter(|l| !l.starts_with('#')) {
         same(&unescape(line.split('\t').next().unwrap_or("")));
     }
-    for (i, w) in happy_telex_core::english::words().enumerate() {
+    for (i, w) in english::words().enumerate() {
         if i % 5 == 0 {
             same(w);
             same(&format!("ddi {w}"));
@@ -187,7 +203,11 @@ fn vietnamese_words_do_not_flash() {
             let all = screens(&keys);
             let raw = |i: usize| all[i] == keys[..=i];
             for i in 1..all.len() {
-                assert!(raw(i - 1) || !raw(i), "{keys}: {all:?}");
+                // Only an English word (`is` in `isch`) may show in between.
+                assert!(
+                    raw(i - 1) || !raw(i) || english::is_english(&keys[..=i]),
+                    "{keys}: {all:?}"
+                );
             }
             assert_eq!(all.last(), Some(&want), "{keys}");
             checked += 1;
@@ -210,60 +230,4 @@ fn telex(s: &str) -> String {
             c => c.to_string(),
         })
         .collect()
-}
-
-/// SPEC section 6 rule 1: random keys, Deletes and resets never remove text
-/// from before the word.
-#[test]
-fn never_deletes_text_it_did_not_type() {
-    const KEYS: &[u8] = b"aaeeoowwdsfrxjzuinthcmgAEODW1  .,@-\x08\x08\x08!";
-    let mut seed: u32 = 0x1234_5678;
-    for _ in 0..5000 {
-        let mut e = live();
-        let mut out: Vec<char> = "PREFIX ".chars().collect();
-        let mut floor = out.len();
-        let mut prev_floor = None;
-        for _ in 0..40 {
-            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
-            if (seed >> 8).is_multiple_of(97) {
-                e.reset();
-                floor = out.len();
-                prev_floor = None;
-                continue;
-            }
-            let k = KEYS[(seed >> 16) as usize % KEYS.len()] as char;
-            let delete = k == '\u{8}';
-            let boundary = !delete && !k.is_alphanumeric();
-            let action = if delete {
-                e.feed_delete()
-            } else if boundary {
-                e.feed_boundary(k)
-            } else {
-                e.feed_key(k)
-            };
-            let limit = if delete {
-                prev_floor.unwrap_or(floor)
-            } else {
-                floor
-            };
-            if let Action::Replace { backspaces, text }
-            | Action::ReplaceThenPass { backspaces, text } = action
-            {
-                assert!(out.len() - backspaces >= limit, "{action:?}");
-                out.truncate(out.len() - backspaces);
-                out.extend(text.as_str().chars());
-            }
-            if !matches!(action, Action::Replace { .. }) {
-                if delete {
-                    out.pop();
-                } else {
-                    out.push(k);
-                }
-            }
-            prev_floor = boundary.then_some(floor);
-            if boundary || out.len() < floor {
-                floor = out.len();
-            }
-        }
-    }
 }

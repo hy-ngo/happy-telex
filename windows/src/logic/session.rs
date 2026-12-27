@@ -92,14 +92,17 @@ impl Session {
     }
 
     /// A letter typed while focus may or may not have left the field. It
-    /// passes like every letter (D80); the word is corrected at its boundary
-    /// if focus came back.
+    /// always passes: a correction could delete text in another field. If
+    /// the word needed one here, the word is left as typed.
     pub fn letter_while_unsure(&mut self, c: char) {
+        let input = KeyInput::Key(c);
         if self.skipping || self.mirror.last_word_and_boundary().is_some() {
-            return self.passed_by(KeyInput::Key(c));
+            return self.passed_by(input);
         }
-        let action = self.run(|e| e.feed_key(c));
-        self.mirror.apply(&action, Some(c));
+        match self.run(|e| e.feed_key(c)) {
+            Action::PassThrough => self.mirror.apply(&Action::PassThrough, Some(c)),
+            _ => self.passed_by(input),
+        }
     }
 
     /// Handles one key-down.
@@ -435,7 +438,7 @@ mod tests {
     fn shift_tab_decides_but_never_toggles() {
         let mut s = Session::default();
         let mut screen = answering();
-        type_keys("car", &mut s, &mut screen);
+        type_keys("meet", &mut s, &mut screen);
         let out = s.key(KeyInput::BoundaryThenReset('\t'), &mut screen);
         assert!(matches!(&out, Outcome::Send(v) if v.last() == Some(&Step::OriginalKey)));
         assert_eq!(s.key(KeyInput::Delete, &mut screen), Outcome::Pass);
@@ -494,14 +497,15 @@ mod tests {
         assert_eq!(screen.string(), "hôm ");
         assert!(!s.in_word());
 
-        // A Telex key passes too, and the word is corrected at the space.
+        // A letter that needs a correction passes; that word stays as typed
+        // and the next one is normal.
         let (mut s, mut screen) = (Session::default(), answering());
         type_keys("ho", &mut s, &mut screen);
         s.letter_while_unsure('o');
         screen.put('o');
-        assert!(s.in_word());
+        assert!(!s.in_word());
         type_keys("m tooi ", &mut s, &mut screen);
-        assert_eq!(screen.string(), "hôm tôi ");
+        assert_eq!(screen.string(), "hoom tôi ");
     }
 
     #[test]
@@ -519,13 +523,13 @@ mod tests {
         // A click ends it too.
         s.passed_by(KeyInput::Key('a'));
         s.reset();
-        type_keys("Vieetj ", &mut s, &mut screen);
-        assert_eq!(screen.string(), "tieengs Việt Việt ");
+        type_keys("Vieetj", &mut s, &mut screen);
+        assert_eq!(screen.string(), "tieengs Việt Việt");
     }
 
     #[test]
     fn address_bar_suggestion_does_not_eat_the_backspace() {
-        for (keys, want) in [("hoom ", "hôm "), ("car ", "cả "), ("vieetj ", "việt ")] {
+        for (keys, want) in [("hoom", "hôm"), ("car", "cả"), ("vieetj", "việt")] {
             let mut screen = Screen {
                 suggests: true,
                 ..Screen::default()

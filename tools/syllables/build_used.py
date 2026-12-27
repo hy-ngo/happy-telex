@@ -3,9 +3,12 @@
 
 The rules in core/src/syllable.rs accept about 16,500 spellable syllables; most
 are never used. This list keeps those of tests/data/vi_syllables.txt that occur
-in wordfreq's Vietnamese data (Zipf 3.0 or more, the lowest it lists; D28). It
-only decides what the Android keyboard shows inside a word (D82), never the
-final text.
+in wordfreq's Vietnamese data (Zipf 3.0 or more, the lowest it lists; D28).
+
+Also lists the English words that common Vietnamese words pass through while
+they are typed (`too` in `tooi`): those wait for the space (D83).
+
+Both only decide what is shown inside a word (D82), never the final text.
 
 License: this script is MIT. Its OUTPUT is derived from the wordfreq data and is
 licensed CC BY-SA 4.0, like the tie table (DECISIONS.md D28, NOTICE).
@@ -14,6 +17,7 @@ licensed CC BY-SA 4.0, like the tie table (DECISIONS.md D28, NOTICE).
     .venv-ties/bin/python tools/syllables/build_used.py
 """
 import os
+import re
 import sys
 import unicodedata
 from collections import defaultdict
@@ -25,6 +29,11 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "ties"))
 from build_ties import TONES, tone_variants  # noqa: E402
 
 MIN_ZIPF = 3.0
+# An English word is shown at its last key when it is at least this many times
+# as frequent as the Vietnamese words typed through it (D83).
+MARGIN = 4
+MARKS = {"ă": "aw", "â": "aa", "ê": "ee", "ô": "oo", "ơ": "ow", "ư": "uw", "đ": "dd"}
+KEYS = {"\u0301": "s", "\u0300": "f", "\u0309": "r", "\u0303": "x", "\u0323": "j"}
 # Bit in the tone set, by combining character: sắc huyền hỏi ngã nặng.
 BIT = {"\u0301": 2, "\u0300": 4, "\u0309": 8, "\u0303": 16, "\u0323": 32}
 
@@ -38,15 +47,39 @@ HEADER = """\
 """
 
 
+def english_words():
+    with open(os.path.join(ROOT, "core", "src", "english_data.rs"), encoding="utf-8") as f:
+        text = f.read()
+    blobs = re.search(r"WORDS[^=]*=\s*\[(.*?)\];", text, re.S).group(1)
+    words = set()
+    for n, blob in enumerate(re.findall(r'"([^"]*)"', blobs)):
+        words.update(blob[i:i + n] for i in range(0, len(blob), n or 1))
+    return words
+
+
+def typings(syllable):
+    """The keys with the tone last, and with the tone right after the vowels."""
+    d = unicodedata.normalize("NFD", syllable)
+    tone = "".join(KEYS[c] for c in d if c in KEYS)
+    letters = unicodedata.normalize("NFC", "".join(c for c in d if c not in KEYS))
+    keys = "".join(MARKS.get(c, c) for c in letters.replace("ươ", "uơ"))
+    end = max((i for i, c in enumerate(keys) if c in "aeiouyw"), default=-1) + 1
+    return {keys + tone, keys[:end] + tone + keys[end:]}
+
+
 def main():
     used = defaultdict(int)
+    through = defaultdict(float)
     with open(os.path.join(ROOT, "core", "tests", "data", "vi_syllables.txt"), encoding="utf-8") as f:
         for line in f:
             s = line.strip()
             if not s or s.startswith("#"):
                 continue
-            if max(zipf_frequency(v, "vi") for v in tone_variants(s)) < MIN_ZIPF:
+            zipf = max(zipf_frequency(v, "vi") for v in tone_variants(s))
+            if zipf < MIN_ZIPF:
                 continue
+            for p in {k[:i] for k in typings(s) for i in range(1, len(k))}:
+                through[p] += 10**zipf
             d = unicodedata.normalize("NFD", s)
             tone = next((BIT[c] for c in d if c in BIT), 1)
             used[unicodedata.normalize("NFC", "".join(c for c in d if c not in TONES))] |= tone
@@ -57,6 +90,17 @@ def main():
         for k in sorted(used):
             f.write(f'    ("{k}", {used[k]}),\n')
         f.write("];\n")
+        wait = sorted(
+            w for w in english_words()
+            if w in through and 10 ** zipf_frequency(w, "en") < MARGIN * through[w]
+            and re.search(r"[aeiouy].*[sfrxjw]|aa|ee|oo|dd|[aeod].*[aeod]", w)
+        )
+        f.write("\n// English words that wait for the space (D83). Sorted for binary search.\n")
+        f.write(f"pub(crate) static WAIT: [&str; {len(wait)}] = [\n")
+        for w in wait:
+            f.write(f'    "{w}",\n')
+        f.write("];\n")
+        print(len(wait), "English words wait")
     print(len(used), "letter groups,", sum(bin(v).count("1") for v in used.values()), "syllables")
 
 

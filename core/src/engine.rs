@@ -1,10 +1,9 @@
 //! Decision engine (SPEC section 4; DECISIONS D3, D4, D8 to D11, D13 to D15,
-//! D29, D30, D32, D35, D38, D46, D80, D82).
+//! D29, D30, D32, D35, D38, D46, D82, D83).
 //!
 //! Feeds keys into a [`Word`]. While a word is being typed the screen shows
-//! exactly the keys typed: every key passes through (D80). On a phone
-//! ([`Engine::set_live`]) it shows Vietnamese as it is typed, and the raw keys
-//! as soon as the word looks English (D82). When a boundary key arrives, rules 0 to 4 decide the word and one edit puts it on screen.
+//! Vietnamese, and the raw keys as soon as the word looks English (D82, D83).
+//! When a boundary key arrives, rules 0 to 4 decide the word and one edit puts it on screen.
 //! Right after that boundary, Delete switches a decided word to its other
 //! form (the Delete toggle), and two toggles of a tie word teach the engine
 //! that word's default (learning). After a toggle, Delete (removing the
@@ -33,7 +32,7 @@ use crate::{Action, ActionText, MAX_ACTION_BYTES};
 const _: () = assert!(MAX_WORD_KEYS * 4 <= MAX_ACTION_BYTES);
 
 /// How the boundary will treat the current word. Only [`Mode::Telex`] may show
-/// anything but the raw keys, and only on a phone (D80, D82).
+/// anything but the raw keys (D82).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Mode {
     /// Rules 1 to 4 run at the boundary.
@@ -153,7 +152,7 @@ pub struct Engine {
     learning: Learning,
     /// Whether a toggle counts for learning (D71).
     learns: bool,
-    /// Show Vietnamese inside a word (phones, D82).
+    /// Show Vietnamese inside a word (D82).
     live: bool,
     /// The form of the current word on screen: `Output` or `Raw`.
     shown: Form,
@@ -178,22 +177,21 @@ impl Engine {
             repeat: None,
             learning: Learning::new(),
             learns: true,
-            live: false,
+            live: true,
             shown: Form::Raw,
         }
     }
 
-    /// Whether the word is shown in Vietnamese while it is typed (phones,
-    /// D82) or as its raw keys (D80, the start value). The text after the
-    /// boundary is the same. Forgets the current word.
+    /// Whether the word is shown in Vietnamese while it is typed (on at the
+    /// start) or as its raw keys until the boundary (the D80 experiment; no
+    /// app uses it). The text after the boundary is the same, which the tests
+    /// check with this switch. Forgets the current word.
     pub fn set_live(&mut self, on: bool) {
         self.reset();
         self.live = on;
     }
 
-    /// A non-boundary key (letter or digit) was typed. Always
-    /// [`Action::PassThrough`] unless [`Engine::set_live`] is on: the word is
-    /// corrected at its boundary, never while it is being typed (D80).
+    /// A non-boundary key (letter or digit) was typed.
     pub fn feed_key(&mut self, c: char) -> Action {
         self.toggle = None;
         self.repeat = None;
@@ -277,8 +275,11 @@ impl Engine {
         if prefix && !used::can_become(out) {
             return true;
         }
-        // Nothing longer is ahead: show what a space would give (`test`).
-        !used::can_grow(out) && self.decide(' ', self.determiner).form == Form::Raw
+        // Show what a space would give: at once for an English word (`is`),
+        // unless common Vietnamese words are typed through it (`too` in
+        // `tooi`, D83); otherwise when nothing longer is ahead.
+        ((is_english_chars(raw) && !lowercase_is(raw, used::waits)) || !used::can_grow(out))
+            && self.decide(' ', self.determiner).form == Form::Raw
     }
 
     /// The mode of a word with no keys yet.
@@ -412,9 +413,8 @@ impl Engine {
     /// The Delete (backspace) key was pressed. The returned action replaces
     /// the key: `PassThrough` lets the backspace delete one character.
     ///
-    /// Mid-word, it removes the last key typed, on screen and in the word: the
-    /// result is the same as if that key was never typed (D80). Where the
-    /// screen shows Vietnamese (D82), it removes the last letter shown. Right after a
+    /// Mid-word, it removes the last letter shown and keeps Telex working
+    /// (D30, D82). Right after a
     /// boundary that ended a decided word, Delete switches that word to its
     /// other form and keeps the boundary (the Delete toggle); a second Delete
     /// is a normal delete.
@@ -973,16 +973,17 @@ fn is_apostrophe(b: char) -> bool {
 
 /// `raw`, lowercased, is in `list` (sorted, lowercase ASCII).
 fn in_sorted_list(raw: &[char], list: &[&str]) -> bool {
+    lowercase_is(raw, |word| list.binary_search(&word).is_ok())
+}
+
+/// `f` of `raw` in lowercase; false if it is not a word of ASCII letters.
+fn lowercase_is(raw: &[char], f: impl Fn(&str) -> bool) -> bool {
     let mut buf = [0u8; MAX_WORD_LEN];
-    let Some(word) = ascii_word(raw, &mut buf) else {
+    if ascii_word(raw, &mut buf).is_none() {
         return false;
-    };
-    let mut lower = [0u8; MAX_WORD_LEN];
-    for (d, s) in lower.iter_mut().zip(word.bytes()) {
-        *d = s.to_ascii_lowercase();
     }
-    let key = &lower[..word.len()];
-    list.binary_search_by(|w| w.as_bytes().cmp(key)).is_ok()
+    buf.make_ascii_lowercase();
+    std::str::from_utf8(&buf[..raw.len()]).is_ok_and(f)
 }
 
 fn is_english_chars(chars: &[char]) -> bool {
