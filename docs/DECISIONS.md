@@ -504,5 +504,11 @@ Owner decision 2026-12-27, a change of product direction: while typing, `chuyeer
 - **Learned words menu.** The Mac and Windows menus showed the Vietnamese form (`last → lát`) by typing the word into a spare engine without a boundary. Windows now asks the Telex transformer; the Mac teaches the word to the spare engine and types it with a space.
 - `core/examples/midword_check.rs` (D78, D79) is removed: it measured wrong screens before the boundary, and there are none.
 
+## D81. Mac: Cmd+Enter corrects the last word before it sends
+Owner decision 2026-12-27, to take back part of cost 1 of D80. On the Mac, Cmd+Enter (Return or keypad Enter, with or without Shift) is a boundary like Enter: the last word is corrected, then the key reaches the app. As after Shift+Tab (D36), the word is then forgotten and Delete never toggles, because the message may be gone.
+- **Only Cmd.** Ctrl+Enter, Option+Enter and every other shortcut still forget the word and change nothing. Windows (Ctrl+Enter) is not changed.
+- **Not checked on a real Mac.** The Delete presses go out while the user holds Cmd. They carry no modifier, as the shell's keys always have, so an app should see plain Deletes; one that reads the keyboard state itself could see Cmd+Delete and delete the line (COMPATIBILITY.md).
+- Still raw: a message sent with a mouse click or by touching a Send button.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

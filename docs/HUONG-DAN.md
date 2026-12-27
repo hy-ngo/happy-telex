@@ -85,7 +85,7 @@ happyTelex không lưu và không gửi đi chữ nào bạn gõ. Trong ô nhậ
 
 ## 9. Những điều chưa hoàn hảo
 
-- Từ cuối chỉ có dấu sau khi bạn bấm Space, Enter, Tab hoặc dấu câu. Nếu gửi tin nhắn bằng chuột hoặc Cmd+Enter, hãy bấm Space trước, nếu không từ cuối sẽ được gửi như lúc gõ, ví dụ `ddoori`.
+- Từ cuối chỉ có dấu sau khi bạn bấm Space, Enter, Tab hoặc dấu câu. Cmd+Enter trên máy Mac cũng vậy. Nếu gửi tin nhắn bằng chuột, hãy bấm Space trước, nếu không từ cuối sẽ được gửi như lúc gõ, ví dụ `ddoori`.
 - Ô tìm kiếm hiện kết quả ngay khi gõ có thể chưa tìm đúng cho đến khi bạn bấm Space.
 - Từ tiếng Anh trùng với từ tiếng Việt, như `max` hay `car`, có thể bị viết thành tiếng Việt khi nằm giữa câu tiếng Việt: `giá max` thành **giá mã**. Bấm Delete để đổi lại.
 - Ở đầu câu, hoặc sau một chữ tiếng Anh, máy có thể chọn sai. Bấm Delete để sửa.

@@ -111,6 +111,22 @@ final class EngineThroughShellTests: XCTestCase {
         XCTAssertEqual(Injection.plan(toggle).last, .lastBoundaryKey("\t"))
     }
 
+    /// D81: Cmd+Enter corrects the last word, then sends.
+    func testCommandEnterCorrectsTheWordBeforeTheKey() {
+        for code in [KeyCode.returnKey, KeyCode.keypadEnter] {
+            for m: Modifiers in [[.command], [.command, .shift]] {
+                XCTAssertEqual(KeyMap.classify(keyCode: code, modifiers: m, text: "\r"), .boundaryThenReset("\n"))
+            }
+        }
+        let e = CoreEngine()!
+        for s in "ddoori".unicodeScalars { _ = e.feedKey(s) }
+        XCTAssertEqual(
+            Injection.plan(e.feedBoundary("\n")),
+            [InjectionStep](repeating: .backspace, count: 6) + [.text("đổi"), .originalKey])
+        // Nothing to correct: the key passes untouched.
+        XCTAssertEqual(Injection.plan(e.feedBoundary("\n")), [])
+    }
+
     func testResetForgetsTheWord() {
         let e = CoreEngine()!
         _ = e.feedKey("l"); _ = e.feedKey("a"); _ = e.feedKey("s"); _ = e.feedKey("t")
@@ -185,7 +201,8 @@ final class KeyMapTests: XCTestCase {
         XCTAssertEqual(KeyMap.classify(keyCode: 0, modifiers: [.control], text: "a"), .reset)
         XCTAssertEqual(KeyMap.classify(keyCode: 14, modifiers: [.option], text: "´"), .reset)
         XCTAssertEqual(KeyMap.classify(keyCode: KeyCode.delete, modifiers: [.option], text: "\u{8}"), .reset)
-        XCTAssertEqual(KeyMap.classify(keyCode: KeyCode.returnKey, modifiers: [.command], text: "\r"), .reset)
+        XCTAssertEqual(KeyMap.classify(keyCode: KeyCode.returnKey, modifiers: [.control], text: "\r"), .reset)
+        XCTAssertEqual(KeyMap.classify(keyCode: KeyCode.returnKey, modifiers: [.command, .option], text: "\r"), .reset)
         for code in [KeyCode.left, KeyCode.right, KeyCode.up, KeyCode.down, KeyCode.home, KeyCode.end,
                      KeyCode.pageUp, KeyCode.pageDown, KeyCode.forwardDelete, KeyCode.escape] {
             XCTAssertEqual(KeyMap.classify(keyCode: code, modifiers: [], text: ""), .reset)
