@@ -38,6 +38,16 @@ class EngineCasesTest {
         assertEquals("lát ", type("last \b"))
     }
 
+    /** D82: the word is right on screen before any space. */
+    @Test
+    fun wordsShowWhileTyping() {
+        assertEquals("chuyển", type("chuyeern", enter = false))
+        assertEquals("coord", type("coord", enter = false))
+        assertEquals("what", type("what", enter = false))
+        assertEquals("đổ", type("ddooir\b", enter = false))
+        assertEquals("ư ", type("w \b"))
+    }
+
     @Test
     fun gate4RuleTaggedCases() = runCaseFile("cases.tsv", hasRule = true)
 
@@ -56,6 +66,8 @@ class EngineCasesTest {
             val keys = unescape(cells[skip])
             val want = unescape(cells[skip + 1])
             val known = cells.getOrNull(skip + 2)?.trim() == "known"
+            // Delete inside a word works on the letters shown on a phone (D82).
+            if (hasRule && cells[0] == "mid") continue
             if (known) continue // a SPEC section 5 limit: checked by cargo test
             val got = type(keys)
             checked++
@@ -70,7 +82,7 @@ class EngineCasesTest {
      * like `run_line` in core/src/lib.rs: U+0008 is the Delete key, and the
      * end of the line is Enter (removed again from the result).
      */
-    private fun type(keys: String): String {
+    private fun type(keys: String, enter: Boolean = true): String {
         var result = ""
         instrumentation.runOnMainSync {
             val field = EditText(instrumentation.targetContext)
@@ -93,7 +105,7 @@ class EngineCasesTest {
                         else -> session.onCharacter(c)
                     }
                 }
-                session.onEnter()
+                if (enter) session.onEnter()
             }
             result = field.text.toString().removeSuffix("\n")
         }

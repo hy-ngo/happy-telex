@@ -104,16 +104,16 @@ fn is_marked_vowel(c: char) -> bool {
 }
 
 /// The output split into toneless letters plus the tone and its position.
-struct Letters {
+pub(crate) struct Letters {
     buf: [char; MAX_SYLLABLE_LETTERS],
     len: usize,
-    tone: u8,
+    pub(crate) tone: u8,
     tone_pos: usize,
 }
 
 impl Letters {
     /// `None` if the input has a non-letter, is too long, or has two tones.
-    fn parse(input: &[char]) -> Option<Letters> {
+    pub(crate) fn parse(input: &[char]) -> Option<Letters> {
         if input.is_empty() || input.len() > MAX_SYLLABLE_LETTERS {
             return None;
         }
@@ -137,7 +137,7 @@ impl Letters {
         Some(l)
     }
 
-    fn as_slice(&self) -> &[char] {
+    pub(crate) fn as_slice(&self) -> &[char] {
         &self.buf[..self.len]
     }
 }
@@ -371,7 +371,7 @@ pub fn has_tone_a_stop_final_forbids(output: &[char]) -> bool {
 }
 
 /// True if plain letter `p` at position `i` can still become `c` by Telex.
-fn can_gain_mark(p: char, c: char, i: usize) -> bool {
+pub(crate) fn can_gain_mark(p: char, c: char, i: usize) -> bool {
     matches!(
         (p, c),
         ('a', 'ă' | 'â') | ('e', 'ê') | ('o', 'ô' | 'ơ') | ('u', 'ư')

@@ -14,6 +14,9 @@ pub mod syllable;
 pub mod telex;
 pub mod tie;
 mod tie_data;
+mod used;
+#[rustfmt::skip]
+mod used_data;
 
 pub use engine::{is_acronym, Engine};
 pub use learn::{LearnedWord, MAX_LEARNED};
@@ -130,7 +133,18 @@ pub fn apply_action(out: &mut String, action: Action, key: Option<char>) {
 /// is fed as Enter (a boundary), so the last word is decided too.
 /// Used by the `ht` command-line runner. Not part of the typing path.
 pub fn run_line(line: &str) -> String {
+    run_line_with(Engine::new(), line)
+}
+
+/// [`run_line`] on a phone, where the word is shown in Vietnamese while it is
+/// typed (D82).
+pub fn run_line_live(line: &str) -> String {
     let mut engine = Engine::new();
+    engine.set_live(true);
+    run_line_with(engine, line)
+}
+
+fn run_line_with(mut engine: Engine, line: &str) -> String {
     let mut out = String::new();
     for c in line.chars() {
         if c == '\u{8}' {

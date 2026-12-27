@@ -5,6 +5,7 @@
 # Columns, separated by ONE TAB character (not spaces):
 #   1 rule      which SPEC section 4 rule the case is about: 0 1 2 3a 3b 3c 3d
 #               4a 4b 4c 4d, or: early (early restore), delete (Delete toggle),
+#               mid (Delete inside a word on a computer; phones differ, D82),
 #               learn (learning), telex (Telex typing basics), limit (SPEC section 5)
 #   2 keys      the keys typed, exactly as the keyboard sends them. A space is a
 #               space. Write \b for the Delete key, \s for a space you want to
@@ -231,6 +232,9 @@ telex	Vieetj	Việt
 telex	VIEETJ	VIỆT
 telex	dduowcj	được
 telex	wf	ừ
+telex	w	w		D82: w alone is the letter w
+telex	w \b	ư\s		D82: Delete gives ư
+telex	wf \b	wf\s		D82
 telex	ww	w		D23, D35
 telex	www	www		D35: the escape came before the last key, so rule 4d restores www
 telex	nhw	như

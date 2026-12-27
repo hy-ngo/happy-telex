@@ -81,6 +81,7 @@ Rejected: modern placement as the default.
 ## D23. Standalone `w` gives ư
 A `w` with no vowel before it in the word types ư: `w` gives ư, `wf` gives ừ, `nhw` gives như. `ww` gives a plain `w`. A `w` after a vowel it cannot change (`new`) is a plain `w`. Reason: ừ and như are very common in chat, and the English words this turns into non-syllables (`with` gives ưith) are restored by rule 4a anyway; the validator issue (P1-03) already lists `ưith` as an expected output.
 Rejected: `w` always literal unless it follows a, o or u.
+*Note (D82): a `w` that is the whole word is now the letter w.*
 
 ## D24. `uo` shorthand for ươ
 One `w` after `uo` gives ươ: `dduowcj` gives được, `nguowif` gives người, `truowngf` gives trường. `uwow` also works. While the pair ends the word it stays uơ, so `thuowr` gives thuở and `huow` gives huơ; as soon as any letter follows, it becomes ươ. After `qu` the u is part of the onset (`quow` gives quơ). This is a standard typing (the `w` is next to the `o`).
@@ -492,7 +493,7 @@ Owner report 2026-12-14, fix approved 2026-12-16: `text` must always stay "text"
 - **Cost.** A tone fixed this way on keys that do start an English word is now restored: of 1.58 million simulated Vietnamese typos (see D78), 152 more changed, such as `artj` (meant ạt) giving "artj" and `catfs` (meant cát) giving "catfs". Delete inside the word brings Telex back.
 
 ## D80. The screen shows the keys as typed until the word ends
-Owner decision 2026-12-27, a change of product direction: while typing, `chuyeern ddoori` shows exactly that; only when the word is finished (Space) is it corrected to Vietnamese or English.
+Owner decision 2026-12-27, a change of product direction: while typing, `chuyeern ddoori` shows exactly that; only when the word is finished (Space) is it corrected to Vietnamese or English. *Note (D82): on phones the screen shows Vietnamese while typing again.*
 - **Rule.** No key inside a word changes the screen. The boundary decides the word with the same rules as before and makes one correction. This replaces the display part of D3 (Telex output while typing, early restore on screen), D78 and D79: impossible screens such as "cổd", "tẽt" or "ưh" can no longer appear.
 - **Every boundary, not only Space.** Enter, Tab and punctuation correct the word too, as they always did. With Space alone, "đổi." and a message sent with Enter would keep raw keys.
 - **Final text unchanged.** The point at which keys can no longer be Vietnamese is still computed as in D3, D78 and D79, because it decides the final text of some typos. Checked against the engine before this change on 937,782 lines (every dictionary word in three cases, every syllable, typos of both, mixed sentences, random keys): identical. The five gates pass.
@@ -509,6 +510,16 @@ Owner decision 2026-12-27, to take back part of cost 1 of D80. On the Mac, Cmd+E
 - **Only Cmd.** Ctrl+Enter, Option+Enter and every other shortcut still forget the word and change nothing. Windows (Ctrl+Enter) is not changed.
 - **Not checked on a real Mac.** The Delete presses go out while the user holds Cmd. They carry no modifier, as the shell's keys always have, so an app should see plain Deletes; one that reads the keyboard state itself could see Cmd+Delete and delete the line (COMPATIBILITY.md).
 - Still raw: a message sent with a mouse click or by touching a Send button.
+
+## D82. Phones show Vietnamese while typing, and English as early as possible
+Owner report 2026-12-27 after trying 0.1.2: on a computer D80 is good, because typing is fast and the word is corrected almost at once. On a phone typing is slow, and reading raw keys to check them is tiring. Also: `w` could only be typed as `ww`, and Backspace did not switch the "ư" it gave.
+- **Phone.** Android goes back to showing the Telex output inside a word (D3, D78, D79), and leaves it for the raw keys sooner than before. The conditions are in SPEC section 4. The engine has a switch, `set_live`; Mac and Windows leave it off (D80).
+- **Only the screen.** The boundary's text is the same in both modes (`core/tests/live.rs` compares them). Delete inside a word is the exception on purpose: on a phone it removes the letter the user sees, as before D80 (D30).
+- **Syllables in use.** D3 asked "can this be spelled?", which let `corp` show "cỏp" and `test` "tét". The phone now asks "does anyone write this?": `core/src/used_data.rs`, 4,643 syllables, made by `tools/syllables/build_used.py` from our syllable list and wordfreq (CC BY-SA 4.0, handled like the tie table, D28). A missing syllable costs little: only words whose keys also start an English word are affected, and the space still gives the right text.
+- **Measured** on the 30,000 most common English words weighted by frequency, one key at a time: letters shown wrong fell from 10.5% (0.1.1) to 5.1%, and words still wrong before the space from 14.1% to 8.8%. All syllables in use, typed with the tone last or right after the vowel: none falls back to raw keys halfway and returns.
+- **What stays.** `is`, `this`, `how`, `see`, `meet` look Vietnamese until the space, because "í", "thí", "hơ", "sê", "mêt" can still become ích, thích, hơn, sên, mệt. `coordinate` turns English at the `d`, not earlier: `coor` is "cổ".
+- **`w` alone is the letter w**, on every platform (changes D23). Delete right after gives "ư". `wf`, `nhw`, `uw` still give ừ, như, ư.
+- **Words typed with a first `w` toggle** (`wf`, "ừ", Delete gives "wf"). Other plain Vietnamese words still do not (D32): Delete after "được " removes the space. Switching there would turn every "delete the space to add a comma" into a surprise.
 
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

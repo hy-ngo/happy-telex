@@ -27,11 +27,21 @@ static A: Counting = Counting;
 
 #[test]
 fn typing_path_does_not_allocate() {
+    no_allocation(false);
+}
+
+#[test]
+fn typing_path_on_a_phone_does_not_allocate() {
+    no_allocation(true);
+}
+
+fn no_allocation(live: bool) {
     let text = "Tooi cos meeting car ngayf, nhwng ddi last with you car. \
                 neeus muoons reset ddieenj thoaij max@gmail.com file.docx \
                 VIEETJ test1 ass off ddc nguwoif Jeff Wilson ";
     let keys: Vec<char> = text.chars().collect();
     let mut e = Engine::new();
+    e.set_live(live);
     let before = COUNT.with(Cell::get);
     for (i, &c) in keys.iter().enumerate() {
         let _ = e.choose_key(&[c, 'x', 'u']);

@@ -269,6 +269,14 @@ fn rule4b_escape_at_the_end_of_the_word() {
         ("Timss", "Tims"),
         ("Laxx", "Lax"),
         ("ww", "w"),
+        // D82: w alone is the letter w.
+        ("w", "w"),
+        ("W", "W"),
+        ("size w", "size w"),
+        ("w \u{8}", "ư "),
+        ("wf", "ừ"),
+        ("wf \u{8}", "wf "),
+        ("wngs \u{8}", "wngs "),
         ("aww", "aw"),
         // Rule 4a still runs first: English words with a double letter.
         ("boss", "boss"),
