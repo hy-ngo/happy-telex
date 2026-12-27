@@ -149,6 +149,9 @@ pub struct Engine {
     /// English determiner (`this`, `the`, `my`): the next tie word is
     /// English (D56).
     determiner: bool,
+    /// The last boundary was an apostrophe right after a word: `ve` in
+    /// `I've` is the end of a contraction (D85).
+    after_apostrophe: bool,
     /// The Delete toggle on offer, only right after a boundary.
     toggle: Option<Toggle>,
     /// The last toggled word, for repeating the toggle with Space (D38).
@@ -180,6 +183,7 @@ impl Engine {
             after_glue: false,
             context: [None, None],
             determiner: false,
+            after_apostrophe: false,
             toggle: None,
             repeat: None,
             learning: Learning::new(),
@@ -334,6 +338,7 @@ impl Engine {
         // Read by `decide` below for this word; set again at the end.
         let after_determiner = self.determiner;
         self.determiner = false;
+        let after_apostrophe = std::mem::take(&mut self.after_apostrophe);
         if self.word.is_empty() && b == ' ' {
             if let Some(Repeat {
                 switch,
@@ -419,7 +424,11 @@ impl Engine {
             };
             self.toggle = self.make_toggle(b, switch);
         }
-        self.determiner = english_shown && b == ' ' && is_determiner(self.word.raw());
+        let raw = self.word.raw();
+        self.determiner = english_shown
+            && b == ' '
+            && (is_determiner(raw) || (after_apostrophe && is_contraction_end(raw)));
+        self.after_apostrophe = had_word && is_apostrophe(b);
         self.word.clear();
         self.mode = Mode::Telex;
         if let Some(lang) = evidence {
@@ -451,6 +460,7 @@ impl Engine {
             self.after_glue = false;
             // The space after a determiner is gone.
             self.determiner = false;
+            self.after_apostrophe = false;
             // D38: the Delete right after a toggle removes the boundary;
             // a Space next offers the toggle again.
             if let Some(Repeat {
@@ -529,6 +539,7 @@ impl Engine {
         self.after_glue = false;
         self.context = [None, None];
         self.determiner = false;
+        self.after_apostrophe = false;
         self.toggle = None;
         self.repeat = None;
         Action::PassThrough
@@ -684,6 +695,7 @@ impl Engine {
         self.context = t.context;
         // A switched word is no determiner in either form.
         self.determiner = false;
+        self.after_apostrophe = false;
         let mut s = t.switch;
         let mut back = None;
         if !self.learns && s.back.is_none() {
@@ -976,17 +988,26 @@ fn is_common_vietnamese(raw: &[char]) -> bool {
     in_sorted_list(raw, &COMMON_VIETNAMESE)
 }
 
-/// English determiners that make the next tie word English when they are
-/// shown in English and followed by a space (D56). `a` and `an` are left out:
+/// English determiners, and the words that come before `been` (D85), that make
+/// the next tie word English when they are shown in English and followed by a
+/// space (D56). `a` and `an` are left out:
 /// `a` is short for "anh" in Vietnamese chat (`a car ngayf`, anh cả ngày) and
 /// `an` is an everyday Vietnamese word. Sorted, lowercase.
-const DETERMINERS: [&str; 14] = [
-    "each", "every", "her", "his", "its", "my", "our", "that", "the", "their", "these", "this",
-    "those", "your",
+const DETERMINERS: [&str; 19] = [
+    "each", "every", "had", "has", "have", "having", "her", "his", "its", "my", "never", "our",
+    "that", "the", "their", "these", "this", "those", "your",
 ];
 
 fn is_determiner(raw: &[char]) -> bool {
     in_sorted_list(raw, &DETERMINERS)
+}
+
+/// What follows the apostrophe of an English contraction or possessive
+/// (`I've`, `it's`, `haven't`), D85. Sorted, lowercase.
+const CONTRACTION_ENDS: [&str; 7] = ["d", "ll", "m", "re", "s", "t", "ve"];
+
+fn is_contraction_end(raw: &[char]) -> bool {
+    in_sorted_list(raw, &CONTRACTION_ENDS)
 }
 
 /// The part before the apostrophe of English negative contractions (`isn`

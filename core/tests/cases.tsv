@@ -275,8 +275,8 @@ delete	raps \b	raps\s		ráp can be switched to English
 3d	TEAM MARKETING SEX GUWRI	TEAM MARKETING SẼ GỬI		D73: capitals get the same rule
 3d	sex	sẽ		alone: the default (Vietnamese)
 3d	the sex	the sex		after an English determiner: English (D56)
-3d	i have sex	i have sẽ		cost of D73: English sentences need one Delete
-delete	i have sex \b	i have sex\s		Delete switches it to English
+3d	i have sex	i have sex		after `have`: English (D85)
+delete	i have sex \b	i have sẽ\s		Delete switches it to Vietnamese (D85)
 # ---- rust defaults to English (D45)
 3d	rust	rust		D45: rust is both common with an English default
 3d	learn rust	learn rust

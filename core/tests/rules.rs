@@ -180,6 +180,38 @@ fn rule3d_tie_words_are_not_evidence() {
     check(&[("this is car", "this is cả")]);
 }
 
+/// D85: `been` right after the words that come before it in English.
+#[test]
+fn rule3d_have_never_and_contractions_make_been_english() {
+    for (keys, want) in [
+        ("never been ", "never been "),
+        ("Have been ", "Have been "),
+        ("has been ", "has been "),
+        ("had been ", "had been "),
+        ("tooi have been ", "tôi have been "),
+        ("i've been ", "i've been "),
+        ("I\u{2019}ve been ", "I\u{2019}ve been "),
+        ("it's been ", "it's been "),
+        ("he'd been ", "he'd been "),
+        ("haven't been ", "haven't been "),
+        ("never been \u{8}", "never bên "),
+        // Vietnamese, and one English noun, as before.
+        ("been ", "bên "),
+        ("owr been ", "ở bên "),
+        ("hai been ", "hai bên "),
+        ("been canhj ", "bên cạnh "),
+        ("team been em ", "team bên em "),
+        ("meeting been ddos ", "meeting bên đó "),
+        ("never, been ", "never, bên "),
+        // `ve` and `s` count only after an apostrophe that ends a word.
+        ("ve been ", "ve bên "),
+        ("i've ve been ", "i've ve bên "),
+        ("'s been ", "'s bên "),
+    ] {
+        assert_eq!(run_line(keys), want, "keys {keys:?}");
+    }
+}
+
 #[test]
 fn rule3d_english_determiner_makes_the_next_tie_word_english() {
     // D56: `this` is shown in English, and Vietnamese puts no English

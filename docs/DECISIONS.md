@@ -544,5 +544,14 @@ Owner request 2026-12-27: `reqyest` should become "request", in English and Viet
 - **Data.** Frequencies and the list are from wordfreq (CC BY-SA 4.0, as in D28), 140 KB. About 15 microseconds per unknown word at the space.
 - **Windows** leaves it off: its password fields get Telex too, and a password must never be "fixed".
 
+## D85. `been` after have, has, had, never and contractions is English
+Owner request 2026-12-27: `been` and "bên" are both common, so the words before should decide. They did, but only after two certain English words: `never been`, `has been` and `i've been` at the start of a sentence, or after Vietnamese, gave "bên".
+- **Rule.** The words `have`, `has`, `had`, `having`, `never`, and what follows an apostrophe that ends a word (`ve`, `s`, `d`, `ll`, `re`, `m`, `t`), work like the determiners of D56: the "both common" word right after them, past a space, is English.
+- **Why not one English word of any kind:** "team bên em" and "meeting bên đó" are everyday office Vietnamese (D9). The listed words are grammar, not nouns people borrow. This is not the phrase list D46 rejected: it holds for every tie word (`have car`, `team's car`).
+- **D73 changes in one place:** `i have sex` is now English without a Delete. "team marketing sẽ gửi" is unchanged.
+- **Left out:** `always`, `already`, `not`, `you`, which do appear inside Vietnamese chat ("you bên đó sao rồi"). With another English word before them, the two-word rule already applies ("I have always been").
+- **Not solved:** `Been there` at the start of a sentence gives "Bên there": nothing comes before it. Delete switches it.
+- While typing, `been` still shows "bên" until the space, as it is one of the words that wait (D83).
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

@@ -2,7 +2,7 @@
 
 Single-mode Vietnamese Telex with English auto-correction.
 
-Version 0.15, 2026-12-27. Status: built; the macOS app is public (phase 4), the Windows app is a first version to try (phase 5). The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
+Version 0.16, 2026-12-27. Status: built; the macOS app is public (phase 4), the Windows app is a first version to try (phase 5). The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Goal
 
@@ -77,7 +77,7 @@ Words skipped by rule 0 are not context for later words.
 
 One exception: `sex` stays "sẽ" after two English words too ("team marketing sẽ gửi"), unless the user taught the app English for it (D73). The determiner rule below still makes it English (`the sex`).
 
-Before the table: when the word just before is an English determiner shown in English (`this`, `the`, `that`, `my`, `your`, `his`, `her`, `its`, `our`, `their`, `these`, `those`, `each`, `every`; not `a` or `an`) followed by a space, the tie word is English: `this car`, `the car`, `my max` (D56). `tooi this car` still gives "tôi thí cả", because thí is not a determiner.
+Before the table: when the word just before is an English determiner shown in English (`this`, `the`, `that`, `my`, `your`, `his`, `her`, `its`, `our`, `their`, `these`, `those`, `each`, `every`; not `a` or `an`) followed by a space, the tie word is English: `this car`, `the car`, `my max` (D56). `tooi this car` still gives "tôi thí cả", because thí is not a determiner. The same holds right after `have`, `has`, `had`, `having`, `never`, and after the end of a contraction or possessive (`'ve`, `'s`, `'d`, `'ll`, `'re`, `'m`, `n't`): `never been`, `i've been`, `haven't been` (D85).
 
 A tie word decided by this context table never counts as evidence for later words, so one wrong call cannot spread. A tie word made English by rule 3a or 3c does count as English, because context played no part in it ("It has been": `It` and `has` are two English words, so `been` stays English; D46). Once the user toggles such a word, it counts for neither language. A word Telex did not change counts as certain English when its keys are an English word (`I`, `a`, `need`), unless it is an everyday Vietnamese word written without marks (`con`, `hay`, `do`, `to`); those count for neither language (D31). So "I need a car" gives English, while "meeting car ngayf" still gives "meeting cả ngày". The context is cleared at `. ! ?`, `…`, Enter and on reset, not at a comma. Each word's default comes from the tie table (the more frequent reading; for example `last`, `this`, `as`, `rust` (D45) default to English, `car`, `been`, `its`, `seeps`, `rasp`, `raps` default to Vietnamese) unless the user has taught the app otherwise.
 
