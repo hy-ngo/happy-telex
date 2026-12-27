@@ -71,6 +71,11 @@ fn left_alone() {
         "Larss ",
         "Voss ",
         "tooj ",
+        // Right, or one key from a word in each language (front, trong).
+        "front ",
+        "trong ",
+        "frong ",
+        "tront ",
     ] {
         assert_eq!(run_line_fixing(keys), run_line(keys), "keys {keys:?}");
     }

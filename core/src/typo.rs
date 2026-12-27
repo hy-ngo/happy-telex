@@ -4,7 +4,8 @@
 //! Only for words of five keys or more that are neither English, nor a
 //! Vietnamese syllable, nor in the list of words to leave alone (names,
 //! brands), and only when one candidate is far more frequent than all others
-//! together. No allocation, no OS calls.
+//! together and no candidate is in the other language (`frong`: front, trong).
+//! No allocation, no OS calls.
 
 use crate::english::{self, MAX_WORD_LEN};
 use crate::syllable::is_valid_syllable;
@@ -89,6 +90,7 @@ pub(crate) fn fix(word: &Word) -> Option<Fix> {
     {
         return None;
     }
+    let (mut english_seen, mut vietnamese_seen) = (false, false);
     let (mut best, mut best_weight, mut total): (Option<Fix>, u64, u64) = (None, 0, 0);
     for i in 0..keys.len() {
         let typed = keys[i];
@@ -103,10 +105,13 @@ pub(crate) fn fix(word: &Word) -> Option<Fix> {
                     c
                 });
             }
-            // Vietnamese text is assumed twice as likely as English.
-            let en =
-                english::position(as_str(keys)).map_or(0, |(n, i)| frequency(EN_ZIPF[n][i]) / 2);
+            let en = english::position(as_str(keys)).map_or(0, |(n, i)| frequency(EN_ZIPF[n][i]));
             let vi = vietnamese(&w);
+            english_seen |= en > 0;
+            vietnamese_seen |= vi > 0;
+            if english_seen && vietnamese_seen {
+                return None;
+            }
             for (weight, vietnamese) in [(en, false), (vi, true)] {
                 total += weight;
                 if weight > best_weight {

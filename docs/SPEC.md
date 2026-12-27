@@ -2,7 +2,7 @@
 
 Single-mode Vietnamese Telex with English auto-correction.
 
-Version 0.14, 2026-12-27. Status: built; the macOS app is public (phase 4), the Windows app is a first version to try (phase 5). The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
+Version 0.15, 2026-12-27. Status: built; the macOS app is public (phase 4), the Windows app is a first version to try (phase 5). The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Goal
 
@@ -106,6 +106,7 @@ This only changes the screen, never what the boundary decides. Boundaries are Sp
 
 **Rule 5. One wrong key (trial, D84).** Mac and Android. When a space ends a word that rules 0 to 4 leave as neither English nor a Vietnamese syllable, and changing one key to a key next to it on the QWERTY keyboard gives an English word or a Vietnamese syllable in use, the app types that word: `reqyest` gives "request", `khpong` "không". All of these must hold:
 - the word has five keys or more, and no capital after the first letter;
+- the candidates are all English or all Vietnamese: `frong` could be "front" or "trong", so it stays `frong`;
 - the best candidate has at least 90% of the frequency of all candidates;
 - the word is not on the list of about 10,000 names, brands and other real words to leave alone (`james`, `paris`; `KEEP` in `core/src/typo_data.rs`).
 
