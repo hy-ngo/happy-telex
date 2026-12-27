@@ -4,9 +4,11 @@ import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.gethappy.happytelex.core.LearnedWord
 import dev.gethappy.happytelex.core.NativeEngine
 import dev.gethappy.happytelex.ime.InputConnectionEditor
 import dev.gethappy.happytelex.typing.TypingSession
+import dev.gethappy.happytelex.typing.preferredForm
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -56,6 +58,17 @@ class EngineCasesTest {
         assertEquals("không ", type("khpong ", enter = false))
         assertEquals("reqyest ", type("reqyest \b", enter = false))
         assertEquals("james ", type("james ", enter = false))
+    }
+
+    /** D86: the settings screen shows a learned word as it will be typed. */
+    @Test
+    fun learnedWordsShowTheirPreferredForm() {
+        val scratch = NativeEngine.create()!!
+        for ((word, form) in listOf("last" to "lát", "been" to "bên", "car" to "cả")) {
+            assertEquals(form, preferredForm(LearnedWord(word, LearnedWord.Reading.VIETNAMESE), scratch))
+            assertEquals(word, preferredForm(LearnedWord(word, LearnedWord.Reading.ENGLISH), scratch))
+        }
+        scratch.close()
     }
 
     @Test

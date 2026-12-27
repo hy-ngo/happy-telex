@@ -553,5 +553,11 @@ Owner request 2026-12-27: `been` and "bên" are both common, so the words before
 - **Not solved:** `Been there` at the start of a sentence gives "Bên there": nothing comes before it. Delete switches it.
 - While typing, `been` still shows "bên" until the space, as it is one of the words that wait (D83).
 
+## D86. Android settings screen: forget one word; the Quick Settings tile is gone
+Owner request 2026-12-27.
+- **Tagline:** "Gõ tiếng Anh tự nhiên với Telex, không cần chuyển chế độ gõ."
+- **"Quay lại từ bàn phím khác" removed**, with its Quick Settings tile (D53) and the invisible screen behind it. A tile someone already added disappears with the update. From a keyboard with no switch key (Samsung Keyboard), the way back is the phone's own keyboard button on the navigation bar, still described in `docs/ANDROID.md`.
+- **Learned words open and close.** Closed at first: the count and how learning works. Open: each word with its preferred form, as in the Mac menu (`last → lát`), a button that forgets that word at once, and "Xóa tất cả". No question before forgetting one word: switching it twice teaches it again. "Xóa tất cả" still asks. The list follows words learned in the try-it field while the screen is open.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

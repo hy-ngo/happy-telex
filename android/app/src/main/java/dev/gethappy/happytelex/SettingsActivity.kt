@@ -2,26 +2,26 @@ package dev.gethappy.happytelex
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Intent
-import android.graphics.drawable.Icon
-import android.os.Build
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import android.view.View
 import android.widget.Button
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
-import android.widget.Toast
+import dev.gethappy.happytelex.core.NativeEngine
 import dev.gethappy.happytelex.ime.HappyTelexIme
-import dev.gethappy.happytelex.switcher.KeyboardTileService
+import dev.gethappy.happytelex.typing.preferredForm
 
 /**
  * The app's only screen: the next setup step (hidden once happyTelex is in
- * use), a field to try it, the way back from other keyboards, and the
- * learned words. Opened from the launcher and from the system's keyboard
+ * use), a field to try it, the key sound and vibration, and the learned
+ * words. Opened from the launcher and from the system's keyboard
  * settings.
  */
 class SettingsActivity : Activity() {
@@ -31,8 +31,15 @@ class SettingsActivity : Activity() {
     private lateinit var setupNote: TextView
     private lateinit var setupButton: Button
     private lateinit var ready: View
+    private lateinit var header: View
+    private lateinit var arrow: ImageView
+    private lateinit var list: LinearLayout
     private lateinit var learned: TextView
     private lateinit var clear: Button
+    private var expanded = false
+
+    // A word was learned in the try-it field, or forgotten here.
+    private val learnedListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> refreshLearned() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,9 +61,31 @@ class SettingsActivity : Activity() {
             isChecked = keys.vibration
             setOnCheckedChangeListener { _, on -> keys.vibration = on }
         }
-        findViewById<Button>(R.id.add_tile_button).setOnClickListener { addTile() }
+        header = findViewById(R.id.learned_header)
+        arrow = findViewById(R.id.learned_arrow)
+        list = findViewById(R.id.learned_list)
+        expanded = savedInstanceState?.getBoolean(EXPANDED) == true
+        header.setOnClickListener {
+            expanded = !expanded
+            refreshLearned()
+        }
         clear.setOnClickListener { confirmClear() }
         findViewById<TextView>(R.id.version).text = getString(R.string.version_line, appVersion())
+    }
+
+    override fun onStart() {
+        super.onStart()
+        store.prefs.registerOnSharedPreferenceChangeListener(learnedListener)
+    }
+
+    override fun onStop() {
+        store.prefs.unregisterOnSharedPreferenceChangeListener(learnedListener)
+        super.onStop()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(EXPANDED, expanded)
     }
 
     override fun onResume() {
@@ -89,37 +118,40 @@ class SettingsActivity : Activity() {
             setupButton.setText(R.string.pick_button)
             setupButton.setOnClickListener { imm?.showInputMethodPicker() }
         }
-        val n = store.count()
-        learned.text = getString(R.string.learned_title, n)
-        clear.visibility = if (n > 0) View.VISIBLE else View.GONE
+        refreshLearned()
     }
 
-    /** Android 13 and later can add the tile with one tap; older phones need the steps. */
-    private fun addTile() {
-        if (Build.VERSION.SDK_INT >= 33) {
-            val bar = getSystemService(StatusBarManager::class.java)
-            if (bar != null) {
-                bar.requestAddTileService(
-                    ComponentName(this, KeyboardTileService::class.java),
-                    getString(R.string.tile_label),
-                    Icon.createWithResource(this, R.drawable.ic_tile_keyboard),
-                    mainExecutor,
-                ) { result ->
-                    when (result) {
-                        StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED,
-                        StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED,
-                        -> toast(R.string.add_tile_done)
-                        StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> Unit
-                        else -> toast(R.string.add_tile_manual)
-                    }
-                }
-                return
-            }
+    /** The words in the order of the alphabet, each with a button to forget it (D86). */
+    private fun refreshLearned() {
+        val words = store.load().sortedBy { it.word }
+        val open = expanded && words.isNotEmpty()
+        learned.text = getString(R.string.learned_title, words.size)
+        arrow.visibility = if (words.isEmpty()) View.GONE else View.VISIBLE
+        arrow.rotation = if (open) 180f else 0f
+        header.contentDescription = when {
+            words.isEmpty() -> null
+            open -> getString(R.string.learned_close, words.size)
+            else -> getString(R.string.learned_open, words.size)
         }
-        toast(R.string.add_tile_manual)
+        header.isClickable = words.isNotEmpty()
+        clear.visibility = if (open) View.VISIBLE else View.GONE
+        list.visibility = if (open) View.VISIBLE else View.GONE
+        list.removeAllViews()
+        if (!open) return
+        // Its own engine: the keyboard's word is not touched.
+        val scratch = NativeEngine.create()
+        for (w in words) {
+            val row = layoutInflater.inflate(R.layout.row_learned, list, false)
+            val form = scratch?.let { preferredForm(w, it) } ?: w.word
+            row.findViewById<TextView>(R.id.word).text = getString(R.string.learned_word, w.word, form)
+            row.findViewById<View>(R.id.remove).apply {
+                contentDescription = getString(R.string.learned_remove, w.word)
+                setOnClickListener { store.remove(w.word) }
+            }
+            list.addView(row)
+        }
+        scratch?.close()
     }
-
-    private fun toast(text: Int) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
 
     private fun confirmClear() {
         AlertDialog.Builder(this)
@@ -127,7 +159,6 @@ class SettingsActivity : Activity() {
             .setMessage(R.string.clear_message)
             .setPositiveButton(R.string.clear_confirm) { _, _ ->
                 store.clear()
-                refresh()
             }
             .setNegativeButton(R.string.clear_cancel, null)
             .show()
@@ -137,5 +168,9 @@ class SettingsActivity : Activity() {
         packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
     } catch (e: Exception) {
         "?"
+    }
+
+    private companion object {
+        const val EXPANDED = "learned_expanded"
     }
 }

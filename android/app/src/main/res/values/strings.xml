@@ -5,7 +5,7 @@
     <string name="ime_name">happyTelex</string>
     <string name="subtype_vi">Tiếng Việt (Telex)</string>
 
-    <string name="tagline">Gõ tiếng Việt và tiếng Anh tự nhiên, không cần chuyển chế độ.</string>
+    <string name="tagline">Gõ tiếng Anh tự nhiên với Telex, không cần chuyển chế độ gõ.</string>
 
     <!-- Setup: one step at a time; hidden once happyTelex is in use. -->
     <string name="step_enable">Bước 1/2: Bật bàn phím</string>
@@ -23,15 +23,13 @@
     <string name="sound_switch">Âm thanh khi gõ</string>
     <string name="vibration_switch">Rung khi gõ</string>
 
-    <string name="switch_title">Quay lại từ bàn phím khác</string>
-    <string name="switch_body">Bàn phím không có phím quả địa cầu (như của Samsung): vuốt xuống từ đầu màn hình, chạm ô "Đổi bàn phím" rồi chọn happyTelex.</string>
-    <string name="add_tile_button">Thêm ô vào Cài đặt nhanh</string>
-    <string name="add_tile_manual">Vuốt xuống hai lần từ đầu màn hình, chạm biểu tượng bút chì (Sửa) và kéo ô "Đổi bàn phím" vào.</string>
-    <string name="add_tile_done">Đã thêm ô "Đổi bàn phím".</string>
-    <string name="tile_label">Đổi bàn phím</string>
-
     <string name="learned_title">Từ đã học: %1$d</string>
     <string name="learned_how">Bấm Xóa ngay sau dấu cách để đổi cách viết từ vừa gõ. Đổi cùng một từ hai lần thì từ đó được ghi nhớ.</string>
+    <string name="learned_word">%1$s → %2$s</string>
+    <!-- Read aloud by screen readers. -->
+    <string name="learned_open">Từ đã học: %1$d. Chạm để mở danh sách.</string>
+    <string name="learned_close">Từ đã học: %1$d. Chạm để thu gọn.</string>
+    <string name="learned_remove">Quên từ %1$s</string>
     <string name="clear_button">Xóa tất cả</string>
     <string name="clear_title">Xóa tất cả từ đã học?</string>
     <string name="clear_message">Tác vụ này không thể hoàn lại.</string>

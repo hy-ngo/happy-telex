@@ -38,14 +38,13 @@ Các bản build được ký bằng cùng một khóa phát hành, nên bản m
 - Muốn gõ không có Telex: đổi sang bàn phím khác bằng phím quả địa cầu, hoặc nhấn giữ phím cách (hay nhấn giữ phím quả địa cầu) để chọn trong danh sách.
 - Ô mật khẩu, ô số, ô số điện thoại và ô ngày: bàn phím không đổi chữ, phím cách ghi "Không gõ Telex ở ô này".
 - **Vùng chạm thông minh (đang thử):** khi bạn chạm sát mép một phím mà chữ đó không tạo được từ Việt hay Anh nào, bàn phím gõ phím bên cạnh nếu phím đó hợp lệ. Nếu nó chọn sai (thường là tiếng lóng hay tên riêng), xóa chữ đó rồi gõ lại: lần này bàn phím gõ đúng phím bạn chạm. Không hoạt động ở ô mật khẩu và ô số. Vị trí chạm không được lưu.
-- Xóa danh sách từ đã học trong ứng dụng happyTelex.
+- Xem từ đã học trong ứng dụng happyTelex: chạm **Từ đã học** để mở danh sách, chạm dấu **×** để quên một từ, hoặc **Xóa tất cả**.
 
 ## Quay lại happyTelex từ bàn phím khác
 
-Bàn phím khác, như bàn phím Samsung, có thể không có phím đổi bàn phím. Có hai cách quay lại:
+Bàn phím khác, như bàn phím Samsung, có thể không có phím đổi bàn phím. Khi đó dùng nút của điện thoại:
 
-1. **Ô "Đổi bàn phím" trong Cài đặt nhanh.** Mở ứng dụng happyTelex, nhấn **3. Thêm ô "Đổi bàn phím" vào Cài đặt nhanh** (Android 13 trở lên thêm được ngay; máy cũ hơn thì vuốt xuống hai lần từ đầu màn hình, chạm biểu tượng bút chì và kéo ô vào). Sau đó, ở bất cứ đâu: vuốt xuống, chạm **Đổi bàn phím**, chọn **happyTelex**.
-2. **Nút bàn phím trên thanh điều hướng (máy Samsung, không cần ứng dụng).** Vào **Cài đặt › Quản lý chung › Danh sách bàn phím và mặc định**, bật **Nút bàn phím trên thanh điều hướng** (máy để tiếng Anh: **Settings › General management › Keyboard list and default › Keyboard button on navigation bar**). Khi đang gõ, một nút nhỏ hiện ở góc dưới màn hình để chọn bàn phím. Tên và vị trí mục này có thể khác một chút tùy phiên bản One UI.
+**Nút bàn phím trên thanh điều hướng (máy Samsung, không cần ứng dụng).** Vào **Cài đặt › Quản lý chung › Danh sách bàn phím và mặc định**, bật **Nút bàn phím trên thanh điều hướng** (máy để tiếng Anh: **Settings › General management › Keyboard list and default › Keyboard button on navigation bar**). Khi đang gõ, một nút nhỏ hiện ở góc dưới màn hình để chọn bàn phím. Tên và vị trí mục này có thể khác một chút tùy phiên bản One UI.
 
 ## Giới hạn của bản thử
 
