@@ -67,6 +67,10 @@ int32_t ht_feed_delete(HtEngine *engine, HtAction *out);
  * Keeps learned words. out is always pass-through. */
 int32_t ht_reset(HtEngine *engine, HtAction *out);
 
+/* on != 0: a space fixes a word with one wrong key (D84). Off at the start.
+ * Keep it off where the field may hold a password. */
+int32_t ht_set_fix_typos(HtEngine *engine, int32_t on);
+
 /* Touch keyboards only: which key a tap near a key's edge means (D74).
  * keys[0] is the key under the finger, the others are just across the edge,
  * nearest first; count is 1 to HT_MAX_NEAR_KEYS. *chosen gets an index into

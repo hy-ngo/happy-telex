@@ -59,6 +59,8 @@ Khi gõ xong một từ rồi bấm Space hoặc dấu câu, happyTelex chọn m
 
 Muốn đổi lại, bấm Space rồi Delete. Với `last`: Delete ra **lát**, Delete tiếp xoá dấu cách, Space rồi Delete ra **last**.
 
+**Gõ trượt phím (đang thử).** Từ dài từ 5 phím, sai đúng một phím bên cạnh, sẽ tự sửa khi bấm Space: `reqyest` thành **request**, `khpong` thành **không**. Bấm Delete ngay sau đó để lấy lại chữ đã gõ. Bản Windows chưa có.
+
 ## 5. Máy học như thế nào
 
 Nếu bạn đổi cùng một từ theo cùng một hướng hai lần, happyTelex sẽ nhớ cách viết đó. Các lần sau, từ đó được viết theo cách bạn chọn.

@@ -213,6 +213,23 @@ pub unsafe extern "C" fn ht_reset(engine: *mut HtEngine, out: *mut HtAction) -> 
     unsafe { event(engine, out, Engine::reset) }
 }
 
+/// `on` non-zero: a space fixes a word with one wrong key (D84). Off at the
+/// start. Keep it off where the field may hold a password.
+///
+/// # Safety
+/// `engine` must be null or valid; see the header.
+#[no_mangle]
+pub unsafe extern "C" fn ht_set_fix_typos(engine: *mut HtEngine, on: i32) -> i32 {
+    // SAFETY: `engine` is null or a live handle (contract).
+    let Some(engine) = (unsafe { engine.as_mut() }) else {
+        return HT_ERR_NULL;
+    };
+    guard(|| {
+        engine.0.set_fix_typos(on != 0);
+        HT_OK
+    })
+}
+
 /// Which key a tap near a key's edge means (D74). `keys[0]` is the key under
 /// the finger, the others are just across the edge, nearest first. `chosen`
 /// receives an index into `keys`, 0 on every error. Types nothing: feed the

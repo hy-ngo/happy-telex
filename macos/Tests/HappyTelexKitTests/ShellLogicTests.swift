@@ -83,6 +83,8 @@ final class EngineThroughShellTests: XCTestCase {
         // D82, D83: Vietnamese and English are both right before the space.
         XCTAssertEqual(typed("chuyeern ddoori"), "chuyển đổi")
         XCTAssertEqual(typed("what is"), "what is")
+        // D84: a space fixes one wrong key.
+        XCTAssertEqual(typed("reqyest khpong james "), "request không james ")
     }
 
     func testIssueExamples() {

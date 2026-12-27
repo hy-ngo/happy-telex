@@ -24,6 +24,7 @@ use crate::syllable::{
 };
 use crate::telex::{Word, MAX_WORD_KEYS};
 use crate::tie::{self, Reading, TieClass};
+use crate::typo::{self, Fix};
 use crate::used;
 use crate::{Action, ActionText, MAX_ACTION_BYTES};
 
@@ -65,6 +66,8 @@ enum Form {
     /// The raw keys without the last one: a doubled key at the end of the
     /// word, the extra key removed (rule 4b, D35).
     RawButLast,
+    /// Another word: a wrong key was fixed (D84). Its text is in [`Fix`].
+    Fixed,
 }
 
 /// What a boundary decided about a word.
@@ -96,6 +99,8 @@ struct Switch {
     /// toggle goes back to it: cancels the toggle that went away from it
     /// (D38, owner decision: only where the word ends up counts).
     back: Option<Undo>,
+    /// The text of [`Form::Fixed`].
+    fix: Option<Fix>,
 }
 
 /// A Delete toggle on offer right after a boundary (SPEC section 4, D13).
@@ -152,6 +157,8 @@ pub struct Engine {
     learning: Learning,
     /// Whether a toggle counts for learning (D71).
     learns: bool,
+    /// Fix words with one wrong key at the space (D84).
+    fixes: bool,
     /// Show Vietnamese inside a word (D82).
     live: bool,
     /// The form of the current word on screen: `Output` or `Raw`.
@@ -177,9 +184,16 @@ impl Engine {
             repeat: None,
             learning: Learning::new(),
             learns: true,
+            fixes: false,
             live: true,
             shown: Form::Raw,
         }
+    }
+
+    /// Whether a space fixes a word with one wrong key (`reqyest`, D84). Off
+    /// at the start; not for fields that may hold a password.
+    pub fn set_fix_typos(&mut self, on: bool) {
+        self.fixes = on;
     }
 
     /// Whether the word is shown in Vietnamese while it is typed (on at the
@@ -375,16 +389,25 @@ impl Engine {
                 Mode::Literal | Mode::Untracked => {}
             }
         }
+        let mut fix = None;
+        if self.fixes && b == ' ' {
+            if let Some((found, form, edit)) = self.fix_typo(on_screen, after_determiner) {
+                action = edit;
+                fix = Some((found, form));
+                toggle = Some((Form::Fixed, false));
+                english_shown = false;
+            }
+        }
         // Offered after every boundary, Enter and Tab included (SPEC
         // section 4; owner decision on P1-07).
         if let Some((shown, learnable)) = toggle {
             let switch = Switch {
                 word: self.word,
                 from: shown,
-                to: if shown == Form::Raw {
-                    Form::Output
-                } else {
-                    Form::Raw
+                to: match (fix, shown) {
+                    (Some((_, form)), _) => form,
+                    (None, Form::Raw) => Form::Output,
+                    _ => Form::Raw,
                 },
                 learn: if learnable {
                     Key::from_chars(self.word.raw())
@@ -392,6 +415,7 @@ impl Engine {
                     None
                 },
                 back: None,
+                fix: fix.map(|f| f.0),
             };
             self.toggle = self.make_toggle(b, switch);
         }
@@ -624,7 +648,12 @@ impl Engine {
     fn make_toggle(&self, b: char, switch: Switch) -> Option<Toggle> {
         let w = &switch.word;
         let out = w.output();
-        let chars = |f: Form| form_chars(w, out.as_chars(), f);
+        let mut buf = ['\0'; MAX_WORD_KEYS];
+        let n = switch.fix.map_or(0, |f| f.text(&mut buf));
+        let chars = |f: Form| match f {
+            Form::Fixed => &buf[..n],
+            f => form_chars(w, out.as_chars(), f),
+        };
         let (shown, other) = (chars(switch.from), chars(switch.to));
         if shown == other {
             return None;
@@ -681,6 +710,29 @@ impl Engine {
             stage: RepeatStage::Toggled,
         });
         t.action
+    }
+
+    // ----- typing slips (D84) ---------------------------------------------
+
+    /// The fix for the word a space just ended, the form it would have without
+    /// it, and the edit that puts the fix on screen.
+    fn fix_typo(&self, on_screen: Form, after_determiner: bool) -> Option<(Fix, Form, Action)> {
+        let w = &self.word;
+        let form = match self.mode {
+            Mode::Telex => self.decide(' ', after_determiner).form,
+            Mode::NotVietnamese => Form::Raw,
+            Mode::Literal | Mode::Untracked => return None,
+        };
+        // `Larss` is typed that way on purpose.
+        if form == Form::RawButLast {
+            return None;
+        }
+        let fix = typo::fix(w)?;
+        let mut buf = ['\0'; MAX_WORD_KEYS];
+        let n = fix.text(&mut buf);
+        let out = w.output();
+        let (backspaces, text) = edit(form_chars(w, out.as_chars(), on_screen), &buf[..n])?;
+        Some((fix, form, Action::ReplaceThenPass { backspaces, text }))
     }
 
     // ----- decision -----------------------------------------------------
@@ -996,7 +1048,8 @@ fn form_chars<'a>(w: &'a Word, out: &'a [char], form: Form) -> &'a [char] {
     let raw = w.raw();
     match form {
         Form::Output => out,
-        Form::Raw => raw,
+        // `Fixed` is another word: `make_toggle` never asks for it here.
+        Form::Raw | Form::Fixed => raw,
         Form::RawButLast => &raw[..raw.len().saturating_sub(1)],
     }
 }

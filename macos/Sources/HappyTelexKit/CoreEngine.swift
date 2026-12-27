@@ -54,6 +54,8 @@ public final class CoreEngine {
     public init?() {
         guard let h = ht_engine_new() else { return nil }
         handle = h
+        // Password fields never reach the engine (Secure Input).
+        _ = ht_set_fix_typos(h, 1)
     }
 
     deinit {

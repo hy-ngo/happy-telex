@@ -14,6 +14,9 @@ pub mod syllable;
 pub mod telex;
 pub mod tie;
 mod tie_data;
+mod typo;
+#[rustfmt::skip]
+mod typo_data;
 mod used;
 #[rustfmt::skip]
 mod used_data;
@@ -134,6 +137,13 @@ pub fn apply_action(out: &mut String, action: Action, key: Option<char>) {
 /// Used by the `ht` command-line runner. Not part of the typing path.
 pub fn run_line(line: &str) -> String {
     run_line_with(Engine::new(), line)
+}
+
+/// [`run_line`] with typing slips fixed (D84), as the apps do.
+pub fn run_line_fixing(line: &str) -> String {
+    let mut engine = Engine::new();
+    engine.set_fix_typos(true);
+    run_line_with(engine, line)
 }
 
 /// [`run_line`] with the raw keys on screen until each boundary (D80). For the

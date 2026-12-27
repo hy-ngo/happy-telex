@@ -49,6 +49,15 @@ class EngineCasesTest {
         assertEquals("ư ", type("w \b"))
     }
 
+    /** D84: a space fixes one wrong key; Delete brings the keys back. */
+    @Test
+    fun spaceFixesOneWrongKey() {
+        assertEquals("request ", type("reqyest ", enter = false))
+        assertEquals("không ", type("khpong ", enter = false))
+        assertEquals("reqyest ", type("reqyest \b", enter = false))
+        assertEquals("james ", type("james ", enter = false))
+    }
+
     @Test
     fun gate4RuleTaggedCases() = runCaseFile("cases.tsv", hasRule = true)
 

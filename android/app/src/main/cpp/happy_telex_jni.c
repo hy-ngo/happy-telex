@@ -34,7 +34,10 @@ static jint deliver(JNIEnv *env, int32_t rc, const HtAction *a, jintArray meta, 
 JNIEXPORT jlong JNICALL FN(create)(JNIEnv *env, jclass cls) {
     (void)env;
     (void)cls;
-    return (jlong)(intptr_t)ht_engine_new();
+    HtEngine *engine = ht_engine_new();
+    /* Password fields never reach the engine (TypingSession). */
+    if (engine != NULL) (void)ht_set_fix_typos(engine, 1);
+    return (jlong)(intptr_t)engine;
 }
 
 JNIEXPORT void JNICALL FN(free)(JNIEnv *env, jclass cls, jlong handle) {

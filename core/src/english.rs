@@ -49,20 +49,25 @@ fn lower_bound(blob: &[u8], len: usize, key: &[u8]) -> usize {
     lo
 }
 
+/// Where a word stands: its length and its index among words of that length.
+pub(crate) fn position(word: &str) -> Option<(usize, usize)> {
+    let mut buf = [0u8; MAX_WORD_LEN];
+    let n = normalize(word, &mut buf)?;
+    find(WORDS[n], &buf[..n]).map(|i| (n, i))
+}
+
+/// Index of `key` in `blob`: sorted records of `key.len()` bytes.
+pub(crate) fn find(blob: &[u8], key: &[u8]) -> Option<usize> {
+    let n = key.len();
+    let i = lower_bound(blob, n, key);
+    (blob.get(i * n..(i + 1) * n) == Some(key)).then_some(i)
+}
+
 /// Frequency bucket of a word: 1 is the most common English words (and all
 /// developer terms), 4 the least common words in the dictionary. `None` if the
 /// word is not in the dictionary.
 pub fn frequency_bucket(word: &str) -> Option<u8> {
-    let mut buf = [0u8; MAX_WORD_LEN];
-    let n = normalize(word, &mut buf)?;
-    let key = &buf[..n];
-    let blob = WORDS[n];
-    let i = lower_bound(blob, n, key);
-    if i * n < blob.len() && &blob[i * n..(i + 1) * n] == key {
-        Some(BUCKETS[n][i] - b'0')
-    } else {
-        None
-    }
+    position(word).map(|(n, i)| BUCKETS[n][i] - b'0')
 }
 
 /// True if `word` is an English word or developer term (case-insensitive).

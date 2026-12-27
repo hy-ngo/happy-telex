@@ -22,6 +22,15 @@ pub(crate) fn can_grow(out: &[char]) -> bool {
     })
 }
 
+/// Index of a used syllable in the list, and its tone.
+pub(crate) fn position(out: &[char]) -> Option<(usize, usize)> {
+    let l = Letters::parse(out)?;
+    let i = USED
+        .binary_search_by(|e| e.0.chars().cmp(l.as_slice().iter().copied()))
+        .ok()?;
+    (USED[i].1 & (1 << l.tone) != 0).then_some((i, usize::from(l.tone)))
+}
+
 /// True if common Vietnamese words are typed through this English word
 /// (`too` in `tooi`), so it is shown only at the space (D83). Lowercase.
 pub(crate) fn waits(word: &str) -> bool {

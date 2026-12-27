@@ -531,5 +531,17 @@ Owner decision 2026-12-27, after 0.1.3: "`is` is `is`; in Vietnamese only `ý` i
 - **Mac.** Corrections inside a word are back, so a field with inline suggestions outside the D52 list (Spotlight) can again show a stray letter in a Vietnamese word. Words that start with `w`, such as the reported `whatsapp`, are no longer touched.
 - Cmd+Enter (D81) stays: it still turns "hơ" into "how" before sending.
 
+## D84. A space fixes one wrong key (trial)
+Owner request 2026-12-27: `reqyest` should become "request", in English and Vietnamese. D74 had dropped correcting finished words, because it changed correct slang (17%), brands (6%) and names (9%). That attempt also fixed extra, missing and swapped keys and had no list of words to leave alone.
+- **Rule.** SPEC section 4, rule 5: only at a space, five keys or more, exactly one key replaced by its neighbour, one clear candidate.
+- **Words to leave alone** (owner's idea). `tools/typos/build_typos.py` runs the engine on the 250,000 words of five letters or more that wordfreq knows in English or Vietnamese, and lists the 10,185 it would change. Vietnamese syllables typed without marks are left out of the list (owner decision: the app encourages typing marks), so `khach` gives "khạc".
+- **Measured** with the engine: of simulated slips in words of five keys or more, 91.4% of English and 79.2% of Vietnamese ones are fixed, and 0.07% and 0.18% become another word. Correct words changed: under 0.01 in 1,000 in web text (partly because the list was made from the same source); of American names from another source, 0.1% of people or fewer. No Vietnamese syllable and no line of our test sentences changes. All slips were assumed equally likely; real fingers may differ.
+- **Any valid syllable is left alone**, also one nobody uses, so a rare word typed right is never changed.
+- **Rejected:** never changing the first letter. It lost 13 to 14 points of the fixes and stopped only a third of the wrong ones.
+- **Short words** are left alone: `sdt`, `cty`, `ck` are abbreviations, and new ones appear all the time.
+- **Not kept.** Taking a fix back teaches nothing: remembering it would mean storing any typed word, which rule 2 of CLAUDE.md forbids. The same word is fixed again next time.
+- **Data.** Frequencies and the list are from wordfreq (CC BY-SA 4.0, as in D28), 140 KB. About 15 microseconds per unknown word at the space.
+- **Windows** leaves it off: its password fields get Telex too, and a password must never be "fixed".
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

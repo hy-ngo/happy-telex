@@ -2,7 +2,7 @@
 
 Single-mode Vietnamese Telex with English auto-correction.
 
-Version 0.13, 2026-12-27. Status: built; the macOS app is public (phase 4), the Windows app is a first version to try (phase 5). The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
+Version 0.14, 2026-12-27. Status: built; the macOS app is public (phase 4), the Windows app is a first version to try (phase 5). The reasons behind each rule are in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Goal
 
@@ -103,6 +103,13 @@ A tie word decided by this context table never counts as evidence for later word
 - a doubled key cancelled a mark, and the keys start an English word or a space now would give them (`less`, `canada`). A word that just ended in the escape shows its result (`ass` shows "as").
 
 This only changes the screen, never what the boundary decides. Boundaries are Space, Enter, Tab and punctuation, and on the Mac Cmd+Enter (D81). A mouse click, an arrow key or any other shortcut is not one: a word left that way stays as shown. Delete inside a word removes the last letter shown (`ddooir`, Delete, gives "đổ"); after the raw keys came back it removes the last key, and Vietnamese shows again if it can (`coord`, Delete, gives "cổ").
+
+**Rule 5. One wrong key (trial, D84).** Mac and Android. When a space ends a word that rules 0 to 4 leave as neither English nor a Vietnamese syllable, and changing one key to a key next to it on the QWERTY keyboard gives an English word or a Vietnamese syllable in use, the app types that word: `reqyest` gives "request", `khpong` "không". All of these must hold:
+- the word has five keys or more, and no capital after the first letter;
+- the best candidate has at least 90% of the frequency of all candidates;
+- the word is not on the list of about 10,000 names, brands and other real words to leave alone (`james`, `paris`; `KEEP` in `core/src/typo_data.rs`).
+
+Delete right after the space brings back what was typed, like any toggle. Nothing is learned from it. Only a space does this: not Enter, Tab or punctuation. Off on Windows, where Telex also works in password fields.
 
 **Keys that cannot be Vietnamese.** As soon as the output can no longer grow into any valid syllable and rule 4c does not apply, the word is settled as "not Vietnamese": it stays as typed at the boundary, whatever keys follow. Rule 4c does not hold this back when the keys so far are the start of an English dictionary word, except on the key that made a split double, because the next key may escape it (D78). A huyền, hỏi or ngã tone on a stop final `c ch p t` is never a syllable: when the keys so far are the start of an English word, it counts as unable to grow; otherwise a later tone key may still fix it (`tefts` gives tét) (D79). A word in which a doubled key cancelled a mark (`ass`, `off`) is not settled early; rules 4a and 4b decide it at the boundary (D30).
 
