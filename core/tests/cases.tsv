@@ -209,7 +209,10 @@ delete	ass \b	ass\s
 delete	Larss \b	Larss\s		D35: Delete brings the typed keys back
 delete	Voss \b	Voss\s		D35: the fix for a name ending in a double letter
 delete	ww \b	ww\s
-delete	meeting \b	mêting\s
+delete	meeting \b	meeting		D88: "mêting" is not Vietnamese, so Delete removes the space
+delete	despite \b	despite		D88
+delete	text \b	text		D88
+delete	zif \b	zì\s		D88: not an English word, one vowel group
 delete	max@\b	mã@
 delete	the \b	the
 delete	ddi \b	đi		 rule 1 words do not toggle: Delete removes the space

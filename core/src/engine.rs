@@ -423,6 +423,13 @@ impl Engine {
                 english_shown = false;
             }
         }
+        // Never offer a switch to letters nobody writes (`depité`, D88).
+        if fix.is_none()
+            && matches!(toggle, Some((Form::Raw, _)))
+            && !can_switch_to_output(&self.word)
+        {
+            toggle = None;
+        }
         // Offered after every boundary, Enter and Tab included (SPEC
         // section 4; owner decision on P1-07).
         if let Some((shown, learnable)) = toggle {
@@ -940,6 +947,18 @@ impl Engine {
 }
 
 // ----- helpers ------------------------------------------------------------
+
+/// Delete may switch a word shown as its keys to its Telex output: a real
+/// syllable (`last`, lát), an English word typed with a doubled last key
+/// (`off`, of), or, for keys that are no English word, one vowel group (`zif`,
+/// zì; `kura`, kủa). D88.
+fn can_switch_to_output(w: &Word) -> bool {
+    let out = w.output();
+    let out = out.as_chars();
+    is_valid_syllable(out)
+        || (ends_with_escape(w) && is_english_chars(out))
+        || (!is_english_chars(w.raw()) && vowel_group_count(out) == 1)
+}
 
 /// The word's keys are the start of an English word, its output can still
 /// become a syllable, it is an abbreviation with no vowel (`đc`, `đk`), or

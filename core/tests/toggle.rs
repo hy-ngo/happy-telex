@@ -83,14 +83,58 @@ fn toggle_works_for_restored_words_and_escapes() {
         ("max@\u{8}", "mã@"),
         // Rule 4a and early restore.
         ("off \u{8}", "of "),
-        ("meeting \u{8}", "mêting "),
-        // Rule 4d: the other form is whatever Telex made of the keys.
-        ("Wilson \u{8}", "Ưilón "),
-        ("thanks \u{8}", "thánk "),
+        // Rule 4d: chat spellings and names with one vowel group (D88).
+        ("zif \u{8}", "zì "),
+        ("kura \u{8}", "kủa "),
+        ("Buks \u{8}", "Búk "),
         // Rule 4b: the doubled-key escape can be undone (D27).
         ("ass \u{8}", "ass "),
     ]);
     assert_eq!(typed("Wilson "), "Wilson ");
+}
+
+/// D88: when the Telex output is nothing anyone writes, Delete removes the
+/// boundary as usual.
+#[test]
+fn no_toggle_to_impossible_vietnamese() {
+    check(&[
+        ("despite \u{8}", "despite"),
+        ("text \u{8}", "text"),
+        ("text.\u{8}", "text"),
+        ("meeting \u{8}", "meeting"),
+        ("beep \u{8}", "beep"),
+        ("thanks \u{8}", "thanks"),
+        ("Wilson \u{8}", "Wilson"),
+        // A doubled key: "clas" and "bets" are not what the keys were for.
+        ("class \u{8}", "class"),
+        ("bests \u{8}", "bests"),
+        // Typing goes on after the space is gone.
+        ("text \u{8} ddi ", "text đi "),
+    ]);
+}
+
+/// D88 for the whole dictionary: Delete after a word and a space gives a
+/// syllable, an English word, the keys typed, or only removes the space.
+#[test]
+fn no_dictionary_word_toggles_to_impossible_vietnamese() {
+    use happy_telex_core::{english, syllable};
+    let bad: Vec<String> = english::words()
+        .filter_map(|w| {
+            let got = typed(&format!("{w} \u{8}"));
+            let word = got.trim_end();
+            let chars: Vec<char> = word.chars().collect();
+            let fine =
+                word == w || syllable::is_valid_syllable(&chars) || english::is_english(word);
+            // Without a toggle the word may be Vietnamese already (`car`, cả).
+            (!fine).then(|| format!("{w}: {word}"))
+        })
+        .collect();
+    assert!(
+        bad.is_empty(),
+        "{} words: {:?}",
+        bad.len(),
+        &bad[..bad.len().min(20)]
+    );
 }
 
 #[test]
@@ -405,7 +449,7 @@ fn space_then_delete_repeats_the_toggle() {
         ("off \u{8}\u{8} \u{8}", "off "),
         ("Larss \u{8}\u{8} \u{8}", "Lars "),
         ("Larss \u{8}\u{8} \u{8}\u{8} \u{8}", "Larss "),
-        ("Wilson \u{8}\u{8} \u{8}", "Wilson "),
+        ("zif \u{8}\u{8} \u{8}", "zif "),
         ("ww \u{8}\u{8} \u{8}", "w "),
         // Typing goes on normally after a repeat.
         ("last \u{8}\u{8} \u{8}tooi ", "last tôi "),

@@ -569,5 +569,15 @@ Owner request 2026-12-27: find the English words that still show Vietnamese mark
 - **Measured** on the 306 test sentences, which mix both languages: English words that flash fell from 65 to 33 of 1,017, still wrong at the last key from 9 to 3; Vietnamese words that flash went from 9 to 10 of 2,096, none wrong at the last key. Single words with nothing before them (rule 1 only): 10.6% to 8.3%.
 - **Not solved:** `too`, `own`, `case`, `book` at the start of a sentence or after Vietnamese: they are on the way to tôi, ơn, các, bộ.
 
+## D88. Delete never switches an English word to impossible Vietnamese
+Owner report 2026-12-27: `despite`, Space, Delete gave "depité", "completely wrong in Vietnamese". Changes D32, which took any Telex output as the other form (`Wilson`, "Ưilón").
+- **Measured before:** of 45,306 dictionary words, Delete switched 35,348, and only 604 of them to a valid syllable. 27,172 got wrong marks (`text`, "tẽt"; `meeting`, "mêting") and 7,505 lost a letter (`class`, "clas"). A Delete meant for the space damaged a correct word.
+- **Rule.** A word shown as its keys switches only to a valid syllable, to an English word when the last key was doubled (`off`, of), or, when the keys are not a dictionary word, to an output with one vowel group. Otherwise Delete is a normal delete.
+- **Why the third case:** chat spellings and place names that no syllable list has (`zif` zì, `kura` kủa, `Buks` Búk) can only be typed this way.
+- **Unchanged:** tie words, switching Vietnamese back to the keys, `Voss`, `w`, and taking back a typing fix (D84).
+- **After:** 684 dictionary words switch, none to wrong marks (`core/tests/toggle.rs` checks them all).
+- **Cost.** Two Vietnamese words typed with no space between them (`xinchaof`) come out as keys and Delete no longer gives "xinchào". A foreign name of one vowel group that is not in the dictionary can still switch to odd letters. Rare but valid syllables stay (`dorm`, "dỏm").
+- **Not solved:** Delete inside an unfinished word can still show an odd word for 42 dictionary words (`disaffect`, Delete four times, "diaf").
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.
