@@ -4,7 +4,7 @@
 // (core/src/engine.rs) is MIT. See NOTICE.
 // Beginnings of words, lowercase, sorted for binary search.
 
-pub(crate) static EARLY: [&str; 334] = [
+pub(crate) static EARLY: [&str; 333] = [
     "afor",
     "afr",
     "afra",
@@ -130,7 +130,6 @@ pub(crate) static EARLY: [&str; 334] = [
     "diar",
     "diese",
     "diete",
-    "dif",
     "dir",
     "dires",
     "dis",
@@ -341,7 +340,7 @@ pub(crate) static EARLY: [&str; 334] = [
     "yeste",
 ];
 
-pub(crate) static AFTER_ENGLISH: [&str; 249] = [
+pub(crate) static AFTER_ENGLISH: [&str; 250] = [
     "af",
     "afa",
     "afo",
@@ -408,6 +407,7 @@ pub(crate) static AFTER_ENGLISH: [&str; 249] = [
     "der",
     "dere",
     "dero",
+    "dif",
     "doo",
     "dor",
     "dus",

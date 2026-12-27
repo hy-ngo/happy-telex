@@ -192,23 +192,24 @@ fn final_text_does_not_depend_on_what_was_shown() {
 /// The start of an English word far more often than Vietnamese (D87).
 #[test]
 fn likely_english_beginnings_show_as_typed() {
-    for word in ["left", "difficult", "during", "power", "market", "respect"] {
+    for word in ["left", "during", "power", "market", "respect"] {
         for (i, s) in screens(word).iter().enumerate() {
             assert_eq!(s, &word[..=i], "{word}");
         }
     }
     assert_eq!(screen("Lef"), "Lef");
     // The space still decides, and Vietnamese comes back when it is typed on.
-    assert_eq!(screen("dif "), "dì ");
+    assert_eq!(screen("caus "), "cáu ");
     assert_eq!(screens("dowi")[2..], ["dow", "dơi"]);
     // The tone typed early: no `mows`, no `boso`.
     assert_eq!(screens("mowsi")[2..], ["mơ", "mớ", "mới"]);
     assert_eq!(screen("boso"), "bố");
-    // Whole words typed often, one the owner chose, and escapes stay.
+    // Whole words typed often, two the owner chose, and escapes stay.
     for (keys, want) in [
         ("af", "à"),
         ("ar", "ả"),
         ("lif", "lì"),
+        ("dif", "dì"),
         ("ass", "as"),
         ("cas", "cá"),
     ] {
