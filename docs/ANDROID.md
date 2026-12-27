@@ -42,9 +42,10 @@ Các bản build được ký bằng cùng một khóa phát hành, nên bản m
 
 ## Quay lại happyTelex từ bàn phím khác
 
-Bàn phím khác, như bàn phím Samsung, có thể không có phím đổi bàn phím. Khi đó dùng nút của điện thoại:
+Bàn phím khác, như bàn phím Samsung, có thể không có phím đổi bàn phím. Có hai cách quay lại:
 
-**Nút bàn phím trên thanh điều hướng (máy Samsung, không cần ứng dụng).** Vào **Cài đặt › Quản lý chung › Danh sách bàn phím và mặc định**, bật **Nút bàn phím trên thanh điều hướng** (máy để tiếng Anh: **Settings › General management › Keyboard list and default › Keyboard button on navigation bar**). Khi đang gõ, một nút nhỏ hiện ở góc dưới màn hình để chọn bàn phím. Tên và vị trí mục này có thể khác một chút tùy phiên bản One UI.
+1. **Mở ứng dụng happyTelex**, nhấn **Chọn happyTelex** rồi chọn **happyTelex** trong danh sách.
+2. **Nút bàn phím trên thanh điều hướng (máy Samsung, không cần ứng dụng).** Vào **Cài đặt › Quản lý chung › Danh sách bàn phím và mặc định**, bật **Nút bàn phím trên thanh điều hướng** (máy để tiếng Anh: **Settings › General management › Keyboard list and default › Keyboard button on navigation bar**). Khi đang gõ, một nút nhỏ hiện ở góc dưới màn hình để chọn bàn phím. Tên và vị trí mục này có thể khác một chút tùy phiên bản One UI.
 
 ## Giới hạn của bản thử
 

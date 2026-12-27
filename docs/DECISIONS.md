@@ -556,7 +556,7 @@ Owner request 2026-12-27: `been` and "bên" are both common, so the words before
 ## D86. Android settings screen: forget one word; the Quick Settings tile is gone
 Owner request 2026-12-27.
 - **Tagline:** "Gõ tiếng Anh tự nhiên với Telex, không cần chuyển chế độ gõ."
-- **"Quay lại từ bàn phím khác" removed**, with its Quick Settings tile (D53) and the invisible screen behind it. A tile someone already added disappears with the update. From a keyboard with no switch key (Samsung Keyboard), the way back is the phone's own keyboard button on the navigation bar, still described in `docs/ANDROID.md`.
+- **"Quay lại từ bàn phím khác" removed**, with its Quick Settings tile (D53) and the invisible screen behind it. A tile someone already added disappears with the update. From a keyboard with no switch key (Samsung Keyboard), the way back is to open the happyTelex app and press "Chọn happyTelex", which it shows whenever another keyboard is in use (owner's choice). The phone's own keyboard button on the navigation bar works too; both are in `docs/ANDROID.md`.
 - **Learned words open and close.** Closed at first: the count and how learning works. Open: each word with its preferred form, as in the Mac menu (`last → lát`), a button that forgets that word at once, and "Xóa tất cả". No question before forgetting one word: switching it twice teaches it again. "Xóa tất cả" still asks. The list follows words learned in the try-it field while the screen is open.
 
 ## Open questions
