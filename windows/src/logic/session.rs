@@ -438,7 +438,7 @@ mod tests {
     fn shift_tab_decides_but_never_toggles() {
         let mut s = Session::default();
         let mut screen = answering();
-        type_keys("last", &mut s, &mut screen);
+        type_keys("meet", &mut s, &mut screen);
         let out = s.key(KeyInput::BoundaryThenReset('\t'), &mut screen);
         assert!(matches!(&out, Outcome::Send(v) if v.last() == Some(&Step::OriginalKey)));
         assert_eq!(s.key(KeyInput::Delete, &mut screen), Outcome::Pass);

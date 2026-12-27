@@ -39,7 +39,9 @@ Nếu đã bật mà vẫn không gõ được, hoặc trước đây bạn từ
 
 ## 3. Cách gõ
 
-Gõ Telex như bình thường. Khi một chữ cần hai phím giống nhau, gõ cả hai phím liền nhau:
+Gõ Telex như bình thường. Dấu hiện ngay trong lúc gõ. Khi happyTelex nhận ra từ tiếng Anh, màn hình hiện lại đúng các phím bạn bấm: `what` ngay từ chữ đầu, `is` ngay khi gõ xong, `coordinate` từ chữ `d`. Một số từ như `how`, `now` chỉ đúng sau khi bạn bấm Space.
+
+Khi một chữ cần hai phím giống nhau, gõ cả hai phím liền nhau:
 
 - `theer` → **thể**
 - `ddi` → **đi**
@@ -53,8 +55,13 @@ Khi gõ xong một từ rồi bấm Space hoặc dấu câu, happyTelex chọn m
 
 - **Ví dụ 1:** gõ `last`, bấm Space. Màn hình hiện **last**. Bấm Delete: thành **lát**.
 - **Ví dụ 2:** gõ `this`, bấm Space. Màn hình hiện **this**. Bấm Delete: thành **thí**.
+- **Ví dụ 3:** gõ `w`, bấm Space. Màn hình hiện **w**. Bấm Delete: thành **ư**.
+
+Nếu cách viết còn lại không phải là chữ có nghĩa, từ sẽ không đổi và Delete chỉ xoá dấu cách: `despite` vẫn là **despite**.
 
 Muốn đổi lại, bấm Space rồi Delete. Với `last`: Delete ra **lát**, Delete tiếp xoá dấu cách, Space rồi Delete ra **last**.
+
+**Gõ trượt phím (đang thử).** Từ dài từ 5 phím, sai đúng một phím bên cạnh, sẽ tự sửa khi bấm Space: `reqyest` thành **request**, `khpong` thành **không**. Bấm Delete ngay sau đó để lấy lại chữ đã gõ. Bản Windows chưa có.
 
 ## 5. Máy học như thế nào
 
@@ -83,6 +90,7 @@ happyTelex không lưu và không gửi đi chữ nào bạn gõ. Trong ô nhậ
 
 ## 9. Những điều chưa hoàn hảo
 
+- Nếu gửi tin nhắn bằng chuột mà từ cuối là tiếng Anh đang hiện sai (như `how`), hãy bấm Space trước khi gửi. Enter và Cmd+Enter thì tự sửa.
 - Từ tiếng Anh trùng với từ tiếng Việt, như `max` hay `car`, có thể bị viết thành tiếng Việt khi nằm giữa câu tiếng Việt: `giá max` thành **giá mã**. Bấm Delete để đổi lại.
 - Ở đầu câu, hoặc sau một chữ tiếng Anh, máy có thể chọn sai. Bấm Delete để sửa.
 - Một số từ tiếng Việt ít gặp, như **bú**, **tã**, **lơ**, có thể thành tiếng Anh. Đổi cùng một từ hai lần để máy nhớ.

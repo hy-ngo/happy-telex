@@ -4,9 +4,10 @@ public enum KeyInput: Equatable {
     case key(Unicode.Scalar)
     /// Space, punctuation, Enter (`\n`), Tab (`\t`): `ht_feed_boundary`.
     case boundary(Unicode.Scalar)
-    /// A boundary that also moves the cursor away (Shift+Tab): decide the
-    /// word, then reset so nothing after it can touch it (no Delete
-    /// toggle; owner decision, D36).
+    /// A boundary after which the text may be gone or the cursor elsewhere:
+    /// Shift+Tab (D36) and Cmd+Enter, which sends in many apps (D81). Decide
+    /// the word, then reset so nothing after it can touch it (no Delete
+    /// toggle; owner decisions).
     case boundaryThenReset(Unicode.Scalar)
     /// The Delete (backspace) key: `ht_feed_delete`.
     case delete
@@ -77,7 +78,13 @@ public enum KeyMap {
     /// Classifies a key-down. `text` is what the key types under the current
     /// layout and Shift state (`CGEvent.keyboardGetUnicodeString`).
     public static func classify(keyCode: UInt16, modifiers: Modifiers, text: String) -> KeyInput {
-        // Any Cmd, Ctrl or Option combination is a shortcut (paste, undo,
+        // Cmd+Enter sends the message in many apps: correct the last word
+        // first (D81). With Shift too; not with Ctrl or Option.
+        if keyCode == KeyCode.returnKey || keyCode == KeyCode.keypadEnter,
+           modifiers.contains(.command), modifiers.isDisjoint(with: [.control, .option]) {
+            return .boundaryThenReset("\n")
+        }
+        // Any other Cmd, Ctrl or Option combination is a shortcut (paste, undo,
         // word jump, Option+Delete) or a special character: forget the word.
         if !modifiers.isDisjoint(with: [.command, .control, .option]) {
             return .reset

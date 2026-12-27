@@ -17,10 +17,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import dev.gethappy.happytelex.switcher.KeyboardPickerActivity
+import dev.gethappy.happytelex.core.LearnedWord
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.junit.After
@@ -305,41 +307,42 @@ class KeyboardUiTest {
         assertEquals("+84", field().text)
     }
 
+    /** D86: the card opens, shows each word, and forgets one or all. */
     @Test
-    fun theQuickSettingsTileScreenOpensTheKeyboardList() {
-        device.pressHome()
-        context.startActivity(
-            Intent(context, KeyboardPickerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    fun learnedWordsCanBeForgottenOneByOne() {
+        val store = LearnedStore(context)
+        store.save(
+            listOf(
+                LearnedWord("max", LearnedWord.Reading.ENGLISH),
+                LearnedWord("last", LearnedWord.Reading.VIETNAMESE),
+            ),
         )
-        // The system's list shows the names of the keyboards that are on,
-        // ours among them. The launcher may show the app's name too: skip it.
-        val shown = waitFor { listShown() }
-        screenshot("keyboard-list")
-        assertTrue("the keyboard list did not open: ${windowSummary()}", shown)
-        device.pressBack()
-        assertTrue("the keyboard list stayed open", waitFor { !listShown() })
+        try {
+            context.startActivity(
+                Intent(context, SettingsActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+            )
+            assertNotNull("no words", scrollTo(By.desc(context.getString(R.string.learned_open, 2))))
+            assertTrue("open before the tap", device.findObject(By.text("last → lát")) == null)
+            device.findObject(By.desc(context.getString(R.string.learned_open, 2))).click()
+            assertNotNull("last is not listed", scrollTo(By.text("last → lát")))
+            assertNotNull("max is not listed", scrollTo(By.text("max → max")))
+            screenshot("learned-words")
+            scrollTo(By.desc(context.getString(R.string.learned_remove, "last")))!!.click()
+            assertTrue("last is still listed", device.wait(Until.gone(By.text("last → lát")), TIMEOUT_MS))
+            assertNotNull("max went too", device.findObject(By.text("max → max")))
+            assertEquals(listOf("max"), store.load().map { it.word })
+        } finally {
+            store.clear()
+        }
     }
 
-    private fun listShown(): Boolean =
-        device.findObjects(By.textStartsWith(ourName())).any {
-            val pkg = it.applicationPackage ?: ""
-            pkg != context.packageName && !pkg.contains("launcher")
-        }
-
-    private fun waitFor(condition: () -> Boolean): Boolean {
-        val end = System.currentTimeMillis() + TIMEOUT_MS
-        while (System.currentTimeMillis() < end) {
-            if (condition()) return true
-            Thread.sleep(200)
-        }
-        return false
+    /** The settings screen scrolled down until [what] shows; null if it is not there. */
+    private fun scrollTo(what: BySelector): UiObject2? {
+        val page = device.wait(Until.findObject(By.pkg(context.packageName).scrollable(true)), 3_000)
+        return page?.scrollUntil(Direction.DOWN, Until.findObject(what))
+            ?: device.wait(Until.findObject(what), TIMEOUT_MS)
     }
-
-    private fun ourName() = context.getString(R.string.ime_name)
-
-    /** What is on screen, for the failure message. */
-    private fun windowSummary(): String =
-        device.findObjects(By.textContains("")).take(20).joinToString { "${it.applicationPackage}:${it.text}" }
 
     private fun touch(x: Int, y: Int) {
         val ui = instrumentation.uiAutomation

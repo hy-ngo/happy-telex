@@ -102,29 +102,41 @@
 
         <LinearLayout style="@style/Card">
 
-            <TextView
-                style="@style/CardTitle"
-                android:text="@string/switch_title" />
+            <!-- Opens and closes the list of words (D86). -->
+            <LinearLayout
+                android:id="@+id/learned_header"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-12dp"
+                android:layout_marginBottom="-12dp"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal">
 
-            <TextView
-                style="@style/CardBody"
-                android:text="@string/switch_body" />
+                <TextView
+                    android:id="@+id/learned_title"
+                    style="@style/CardTitle"
+                    android:layout_width="0dp"
+                    android:layout_weight="1" />
 
-            <Button
-                android:id="@+id/add_tile_button"
-                style="@style/TonalButton"
-                android:text="@string/add_tile_button" />
-        </LinearLayout>
-
-        <LinearLayout style="@style/Card">
-
-            <TextView
-                android:id="@+id/learned_title"
-                style="@style/CardTitle" />
+                <ImageView
+                    android:id="@+id/learned_arrow"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_expand" />
+            </LinearLayout>
 
             <TextView
                 style="@style/CardBody"
                 android:text="@string/learned_how" />
+
+            <LinearLayout
+                android:id="@+id/learned_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
 
             <Button
                 android:id="@+id/clear_learned"

@@ -4,9 +4,11 @@ import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.gethappy.happytelex.core.LearnedWord
 import dev.gethappy.happytelex.core.NativeEngine
 import dev.gethappy.happytelex.ime.InputConnectionEditor
 import dev.gethappy.happytelex.typing.TypingSession
+import dev.gethappy.happytelex.typing.preferredForm
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -36,6 +38,37 @@ class EngineCasesTest {
         // `last` at the start of a sentence stays English; Delete right
         // after the space switches it (SPEC 4, Delete toggle).
         assertEquals("lát ", type("last \b"))
+    }
+
+    /** D82: the word is right on screen before any space. */
+    @Test
+    fun wordsShowWhileTyping() {
+        assertEquals("chuyển", type("chuyeern", enter = false))
+        assertEquals("coord", type("coord", enter = false))
+        assertEquals("what", type("what", enter = false))
+        assertEquals("is", type("is", enter = false))
+        assertEquals("đổ", type("ddooir\b", enter = false))
+        assertEquals("ư ", type("w \b"))
+    }
+
+    /** D84: a space fixes one wrong key; Delete brings the keys back. */
+    @Test
+    fun spaceFixesOneWrongKey() {
+        assertEquals("request ", type("reqyest ", enter = false))
+        assertEquals("không ", type("khpong ", enter = false))
+        assertEquals("reqyest ", type("reqyest \b", enter = false))
+        assertEquals("james ", type("james ", enter = false))
+    }
+
+    /** D86: the settings screen shows a learned word as it will be typed. */
+    @Test
+    fun learnedWordsShowTheirPreferredForm() {
+        val scratch = NativeEngine.create()!!
+        for ((word, form) in listOf("last" to "lát", "been" to "bên", "car" to "cả")) {
+            assertEquals(form, preferredForm(LearnedWord(word, LearnedWord.Reading.VIETNAMESE), scratch))
+            assertEquals(word, preferredForm(LearnedWord(word, LearnedWord.Reading.ENGLISH), scratch))
+        }
+        scratch.close()
     }
 
     @Test
@@ -70,7 +103,7 @@ class EngineCasesTest {
      * like `run_line` in core/src/lib.rs: U+0008 is the Delete key, and the
      * end of the line is Enter (removed again from the result).
      */
-    private fun type(keys: String): String {
+    private fun type(keys: String, enter: Boolean = true): String {
         var result = ""
         instrumentation.runOnMainSync {
             val field = EditText(instrumentation.targetContext)
@@ -93,7 +126,7 @@ class EngineCasesTest {
                         else -> session.onCharacter(c)
                     }
                 }
-                session.onEnter()
+                if (enter) session.onEnter()
             }
             result = field.text.toString().removeSuffix("\n")
         }

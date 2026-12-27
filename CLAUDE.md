@@ -1,6 +1,6 @@
 # Working instructions for Claude Code
 
-Read `docs/SPEC.md` and `docs/DECISIONS.md` before any change. The spec is the source of truth for behaviour; the decision log explains why. If an issue conflicts with the spec, stop and ask the owner.
+Read `docs/STATUS.md` first: it says which branch holds the current work and what is waiting. Read `docs/SPEC.md` and `docs/DECISIONS.md` before any change. The spec is the source of truth for behaviour; the decision log explains why. If an issue conflicts with the spec, stop and ask the owner.
 
 ## Picking work
 

@@ -1,10 +1,10 @@
-//! Vietnamese syllable validator (SPEC section 3 item 1, rule 4c, early
-//! restore; DECISIONS D3, D4, D26).
+//! Vietnamese syllable validator (SPEC section 3 item 1, rule 4c;
+//! DECISIONS D3, D4, D26).
 //!
 //! Answers, with no allocation and no OS calls:
 //! - [`is_valid_syllable`]: is this output a valid Vietnamese syllable?
 //! - [`can_extend_to_syllable`]: can more typing still turn this output into
-//!   one? This powers early restore.
+//!   one? This settles words that cannot be Vietnamese before the boundary.
 //! - [`has_vietnamese_only_letter`] and [`vowel_group_count`], the two parts of
 //!   rule 4c, combined in [`is_vietnamese_fragment`].
 //!
@@ -104,16 +104,16 @@ fn is_marked_vowel(c: char) -> bool {
 }
 
 /// The output split into toneless letters plus the tone and its position.
-struct Letters {
+pub(crate) struct Letters {
     buf: [char; MAX_SYLLABLE_LETTERS],
     len: usize,
-    tone: u8,
+    pub(crate) tone: u8,
     tone_pos: usize,
 }
 
 impl Letters {
     /// `None` if the input has a non-letter, is too long, or has two tones.
-    fn parse(input: &[char]) -> Option<Letters> {
+    pub(crate) fn parse(input: &[char]) -> Option<Letters> {
         if input.is_empty() || input.len() > MAX_SYLLABLE_LETTERS {
             return None;
         }
@@ -137,7 +137,7 @@ impl Letters {
         Some(l)
     }
 
-    fn as_slice(&self) -> &[char] {
+    pub(crate) fn as_slice(&self) -> &[char] {
         &self.buf[..self.len]
     }
 }
@@ -353,7 +353,7 @@ pub fn can_extend_to_syllable(prefix: &[char]) -> bool {
 /// True if `output` ends in a stop final (`c ch p t` after a vowel) and
 /// carries huyền, hỏi or ngã: no syllable has that (`text` shows "tẽt"), and
 /// no more letters can fix it, only another tone key. [`can_extend_to_syllable`]
-/// ignores tones, so early restore checks this apart (D79).
+/// ignores tones, so the engine checks this apart (D79).
 pub fn has_tone_a_stop_final_forbids(output: &[char]) -> bool {
     let Some(l) = Letters::parse(output) else {
         return false;
@@ -371,7 +371,7 @@ pub fn has_tone_a_stop_final_forbids(output: &[char]) -> bool {
 }
 
 /// True if plain letter `p` at position `i` can still become `c` by Telex.
-fn can_gain_mark(p: char, c: char, i: usize) -> bool {
+pub(crate) fn can_gain_mark(p: char, c: char, i: usize) -> bool {
     matches!(
         (p, c),
         ('a', 'ă' | 'â') | ('e', 'ê') | ('o', 'ô' | 'ơ') | ('u', 'ư')

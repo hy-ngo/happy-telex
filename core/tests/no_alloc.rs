@@ -27,11 +27,12 @@ static A: Counting = Counting;
 
 #[test]
 fn typing_path_does_not_allocate() {
-    let text = "Tooi cos meeting car ngayf, nhwng ddi last with you car. \
+    let text = "reqyest khpong Tooi cos meeting car ngayf, nhwng ddi last with you car. \
                 neeus muoons reset ddieenj thoaij max@gmail.com file.docx \
                 VIEETJ test1 ass off ddc nguwoif Jeff Wilson ";
     let keys: Vec<char> = text.chars().collect();
     let mut e = Engine::new();
+    e.set_fix_typos(true);
     let before = COUNT.with(Cell::get);
     for (i, &c) in keys.iter().enumerate() {
         let _ = e.choose_key(&[c, 'x', 'u']);

@@ -5,6 +5,7 @@
 # Columns, separated by ONE TAB character (not spaces):
 #   1 rule      which SPEC section 4 rule the case is about: 0 1 2 3a 3b 3c 3d
 #               4a 4b 4c 4d, or: early (early restore), delete (Delete toggle),
+#               mid (Delete inside a word),
 #               learn (learning), telex (Telex typing basics), limit (SPEC section 5)
 #   2 keys      the keys typed, exactly as the keyboard sends them. A space is a
 #               space. Write \b for the Delete key, \s for a space you want to
@@ -186,10 +187,13 @@ delete	this car \b	this cả\s		 Delete switches it back (D56)
 4d	Lars	Lars	known	proper name that is a valid syllable: SPEC section 5 says Lars gives Lá; type Larss
 4d	Hans	Hans	known	proper name that is a valid syllable: SPEC section 5 says Hans gives Hán; type Hanss
 
-# ---- early restore
-early	meeting	meeting
-early	vieetk\bj	việt
-early	vieet\btj	việt
+# ---- Delete inside a word takes the last letter shown (D30, D82)
+mid	chuyeern ddoori	chuyển đổi
+mid	vieetk\bj	việt
+mid	vieet\btj	việt
+mid	ddooir\b	đổ
+mid	lats\b\bam	lam
+mid	tets1\b	tét		the digit is gone, so rule 0 no longer applies
 
 # ---- Delete toggle
 delete	last \b	lát\s
@@ -205,7 +209,10 @@ delete	ass \b	ass\s
 delete	Larss \b	Larss\s		D35: Delete brings the typed keys back
 delete	Voss \b	Voss\s		D35: the fix for a name ending in a double letter
 delete	ww \b	ww\s
-delete	meeting \b	mêting\s
+delete	meeting \b	meeting		D88: "mêting" is not Vietnamese, so Delete removes the space
+delete	despite \b	despite		D88
+delete	text \b	text		D88
+delete	zif \b	zì\s		D88: not an English word, one vowel group
 delete	max@\b	mã@
 delete	the \b	the
 delete	ddi \b	đi		 rule 1 words do not toggle: Delete removes the space
@@ -228,6 +235,9 @@ telex	Vieetj	Việt
 telex	VIEETJ	VIỆT
 telex	dduowcj	được
 telex	wf	ừ
+telex	w	w		D82: w alone is the letter w
+telex	w \b	ư\s		D82: Delete gives ư
+telex	wf \b	wf\s		D82
 telex	ww	w		D23, D35
 telex	www	www		D35: the escape came before the last key, so rule 4d restores www
 telex	nhw	như
@@ -268,8 +278,8 @@ delete	raps \b	raps\s		ráp can be switched to English
 3d	TEAM MARKETING SEX GUWRI	TEAM MARKETING SẼ GỬI		D73: capitals get the same rule
 3d	sex	sẽ		alone: the default (Vietnamese)
 3d	the sex	the sex		after an English determiner: English (D56)
-3d	i have sex	i have sẽ		cost of D73: English sentences need one Delete
-delete	i have sex \b	i have sex\s		Delete switches it to English
+3d	i have sex	i have sex		after `have`: English (D85)
+delete	i have sex \b	i have sẽ\s		Delete switches it to Vietnamese (D85)
 # ---- rust defaults to English (D45)
 3d	rust	rust		D45: rust is both common with an English default
 3d	learn rust	learn rust

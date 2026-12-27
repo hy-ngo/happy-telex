@@ -24,7 +24,8 @@ class LearnedStore(context: Context) {
 
     fun clear() = save(emptyList())
 
-    fun count(): Int = load().size
+    /** Forgets one word and keeps the others. */
+    fun remove(word: String) = save(load().filter { it.word != word })
 
     /** True when the stored list is the one this instance wrote last. */
     fun isOwnWrite(): Boolean = prefs.getString(KEY, null) == lastWritten

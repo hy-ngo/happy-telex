@@ -52,8 +52,15 @@ fn types_toi_co_meeting() {
     let e = ht_engine_new();
     assert!(!e.is_null());
     assert_eq!(type_line(e, "tooi cos meeting "), "tôi có meeting ");
-    // SAFETY: `e` came from `ht_engine_new` and is freed once.
-    unsafe { ht_engine_free(e) };
+    // SAFETY: `e` is a live handle, freed once at the end.
+    unsafe {
+        assert_eq!(type_line(e, "ddoori "), "đổi ");
+        assert_eq!(type_line(e, "reqyest "), "reqyest ");
+        assert_eq!(ht_set_fix_typos(null_mut(), 1), HT_ERR_NULL);
+        assert_eq!(ht_set_fix_typos(e, 1), HT_OK);
+        assert_eq!(type_line(e, "reqyest "), "request ");
+        ht_engine_free(e);
+    }
 }
 
 #[test]

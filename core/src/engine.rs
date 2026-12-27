@@ -1,9 +1,9 @@
 //! Decision engine (SPEC section 4; DECISIONS D3, D4, D8 to D11, D13 to D15,
-//! D29, D30, D32, D35, D38, D46).
+//! D29, D30, D32, D35, D38, D46, D82, D83).
 //!
-//! Feeds keys into a [`Word`], shows the Telex output while the word is being
-//! typed, restores the raw keys early when the output can no longer become a
-//! Vietnamese syllable, and applies rules 0 to 4 when a boundary key arrives.
+//! Feeds keys into a [`Word`]. While a word is being typed the screen shows
+//! Vietnamese, and the raw keys as soon as the word looks English (D82, D83).
+//! When a boundary key arrives, rules 0 to 4 decide the word and one edit puts it on screen.
 //! Right after that boundary, Delete switches a decided word to its other
 //! form (the Delete toggle), and two toggles of a tie word teach the engine
 //! that word's default (learning). After a toggle, Delete (removing the
@@ -16,6 +16,7 @@
 //!
 //! Everything lives in fixed-size fields: no heap allocation, no OS calls.
 
+use crate::early_data::{AFTER_ENGLISH, EARLY};
 use crate::english::{self, MAX_WORD_LEN};
 use crate::learn::{Key, LearnedWord, Learning, Undo};
 use crate::syllable::{
@@ -24,25 +25,28 @@ use crate::syllable::{
 };
 use crate::telex::{Word, MAX_WORD_KEYS};
 use crate::tie::{self, Reading, TieClass};
+use crate::typo::{self, Fix};
+use crate::used;
 use crate::{Action, ActionText, MAX_ACTION_BYTES};
 
 // A whole word, in the widest UTF-8 encoding, always fits in one action, so
 // the "does not fit" fallback below is defensive only (D29).
 const _: () = assert!(MAX_WORD_KEYS * 4 <= MAX_ACTION_BYTES);
 
-/// What the screen shows for the current word and which rules still apply.
+/// How the boundary will treat the current word. Only [`Mode::Telex`] may show
+/// anything but the raw keys (D82).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Mode {
-    /// The Telex output is shown; rules 1 to 4 run at the boundary.
+    /// Rules 1 to 4 run at the boundary.
     Telex,
-    /// The raw keys are shown and nothing is decided (rule 0: text right
-    /// after `. _ - / @ (`, or a word containing a digit).
+    /// Nothing is decided (rule 0: text right after `. _ - / @ (`, or a word
+    /// containing a digit).
     Literal,
-    /// Early restore happened: the raw keys are shown.
-    Restored,
-    /// The engine no longer knows what the screen shows for this word
-    /// (more than 32 keys, or an edit that did not fit). Everything passes
-    /// through until the next boundary or reset.
+    /// The keys can no longer become a Vietnamese syllable: they stay as
+    /// typed, whatever follows.
+    NotVietnamese,
+    /// The word has more than 32 keys, so the engine does not know all of it.
+    /// It is left alone until the next boundary or reset.
     Untracked,
 }
 
@@ -63,6 +67,8 @@ enum Form {
     /// The raw keys without the last one: a doubled key at the end of the
     /// word, the extra key removed (rule 4b, D35).
     RawButLast,
+    /// Another word: a wrong key was fixed (D84). Its text is in [`Fix`].
+    Fixed,
 }
 
 /// What a boundary decided about a word.
@@ -94,6 +100,8 @@ struct Switch {
     /// toggle goes back to it: cancels the toggle that went away from it
     /// (D38, owner decision: only where the word ends up counts).
     back: Option<Undo>,
+    /// The text of [`Form::Fixed`].
+    fix: Option<Fix>,
 }
 
 /// A Delete toggle on offer right after a boundary (SPEC section 4, D13).
@@ -142,6 +150,9 @@ pub struct Engine {
     /// English determiner (`this`, `the`, `my`): the next tie word is
     /// English (D56).
     determiner: bool,
+    /// The last boundary was an apostrophe right after a word: `ve` in
+    /// `I've` is the end of a contraction (D85).
+    after_apostrophe: bool,
     /// The Delete toggle on offer, only right after a boundary.
     toggle: Option<Toggle>,
     /// The last toggled word, for repeating the toggle with Space (D38).
@@ -150,6 +161,12 @@ pub struct Engine {
     learning: Learning,
     /// Whether a toggle counts for learning (D71).
     learns: bool,
+    /// Fix words with one wrong key at the space (D84).
+    fixes: bool,
+    /// Show Vietnamese inside a word (D82).
+    live: bool,
+    /// The form of the current word on screen: `Output` or `Raw`.
+    shown: Form,
 }
 
 impl Default for Engine {
@@ -167,11 +184,30 @@ impl Engine {
             after_glue: false,
             context: [None, None],
             determiner: false,
+            after_apostrophe: false,
             toggle: None,
             repeat: None,
             learning: Learning::new(),
             learns: true,
+            fixes: false,
+            live: true,
+            shown: Form::Raw,
         }
+    }
+
+    /// Whether a space fixes a word with one wrong key (`reqyest`, D84). Off
+    /// at the start; not for fields that may hold a password.
+    pub fn set_fix_typos(&mut self, on: bool) {
+        self.fixes = on;
+    }
+
+    /// Whether the word is shown in Vietnamese while it is typed (on at the
+    /// start) or as its raw keys until the boundary (the D80 experiment; no
+    /// app uses it). The text after the boundary is the same, which the tests
+    /// check with this switch. Forgets the current word.
+    pub fn set_live(&mut self, on: bool) {
+        self.reset();
+        self.live = on;
     }
 
     /// A non-boundary key (letter or digit) was typed.
@@ -181,43 +217,134 @@ impl Engine {
         if self.word.is_empty() {
             self.glued = self.after_glue;
             self.after_glue = false;
-            self.mode = if self.glued {
-                Mode::Literal
-            } else {
-                Mode::Telex
-            };
+            self.mode = self.start_mode();
+            self.shown = Form::Raw;
         }
-        match self.mode {
-            Mode::Untracked => return Action::PassThrough,
-            Mode::Literal | Mode::Restored => {
-                if !self.word.push_key(c) {
-                    self.mode = Mode::Untracked;
-                }
-                return Action::PassThrough;
-            }
-            Mode::Telex => {}
-        }
-
-        let old = self.word.output();
-        if !self.word.push_key(c) {
-            // Over 32 keys: the word can no longer be restored exactly.
-            self.mode = Mode::Untracked;
+        let old = self.word;
+        self.add_key(c);
+        if !self.live {
             return Action::PassThrough;
         }
-        if c.is_numeric() {
-            // Rule 0: a word with a digit is code or a number. Show exactly
-            // what was typed and decide nothing.
-            self.mode = Mode::Literal;
-            let w = self.word;
-            return self.show(old.as_chars(), w.raw(), c);
+        self.redraw(&old, Some(c))
+    }
+
+    /// Picks the form of the word to show and returns the edit that puts it
+    /// on screen, where `old` is now shown in form `self.shown`. `key` is the
+    /// letter typed; `None` for the Delete key.
+    fn redraw(&mut self, old: &Word, key: Option<char>) -> Action {
+        if self.mode == Mode::Untracked {
+            return Action::PassThrough;
         }
-        let new = self.word.output();
-        if self.mode == Mode::Telex && self.must_restore_early(new.as_chars()) {
-            self.mode = Mode::Restored;
-            let w = self.word;
-            return self.show(old.as_chars(), w.raw(), c);
+        let form = if self.live && self.mode == Mode::Telex && !self.looks_english() {
+            Form::Output
+        } else {
+            Form::Raw
+        };
+        let w = self.word;
+        let (old_out, new_out) = (old.output(), w.output());
+        let was = form_chars(old, old_out.as_chars(), self.shown);
+        let now = form_chars(&w, new_out.as_chars(), form);
+        let plain = match key {
+            Some(c) => now.split_last() == Some((&c, was)),
+            None => was.split_last().is_some_and(|(_, rest)| rest == now),
+        };
+        if plain {
+            self.shown = form;
+            return Action::PassThrough;
         }
-        self.show(old.as_chars(), new.as_chars(), c)
+        match edit(was, now) {
+            Some((backspaces, text)) => {
+                self.shown = form;
+                Action::Replace { backspaces, text }
+            }
+            None => {
+                // Never emit partial text (D29): stop touching this word.
+                self.mode = Mode::Untracked;
+                Action::PassThrough
+            }
+        }
+    }
+
+    /// The keys so far read better as typed than as Telex output (D82). Only
+    /// for the screen; the boundary decides the word.
+    fn looks_english(&self) -> bool {
+        let w = &self.word;
+        let raw = w.raw();
+        // No Vietnamese word is spelled with w. `wf` still gives ừ at the
+        // boundary.
+        if matches!(raw.first(), Some('w' | 'W')) {
+            return true;
+        }
+        let mut buf = [0u8; MAX_WORD_LEN];
+        let prefix = ascii_word(raw, &mut buf).is_some_and(english::is_english_prefix);
+        if w.is_escaped() {
+            // `less`, `offi`, `canad`; but `ass` shows "as", as the boundary
+            // will.
+            return self.decide(' ', self.determiner).form == Form::Raw
+                || (prefix && !ends_with_escape(w));
+        }
+        // Rule 3a: an English word with a split double or two tone keys is
+        // English in any context (`data`, `cars`).
+        if !w.is_standard_typing() && is_english_chars(raw) {
+            return true;
+        }
+        let out = w.output();
+        let out = out.as_chars();
+        // No syllable in use starts like this (`corp`, output "cỏp").
+        if prefix && !used::can_become(out) {
+            return true;
+        }
+        // Far more often the start of an English word (`lef`, `diff`), or often
+        // enough right after English (`mor`, `ther`; D87). A whole English word
+        // (`mar`, `bee`) only if a space would give it too.
+        if lowercase_is(raw, |p| self.starts_english(p))
+            && (!is_english_chars(raw) || self.decide(' ', self.determiner).form == Form::Raw)
+        {
+            return true;
+        }
+        // Show what a space would give: at once for an English word (`is`),
+        // unless common Vietnamese words are typed through it (`too` in
+        // `tooi`, D83); otherwise when nothing longer is ahead.
+        ((is_english_chars(raw) && !lowercase_is(raw, used::waits)) || !used::can_grow(out))
+            && self.decide(' ', self.determiner).form == Form::Raw
+    }
+
+    /// `start`: the lowercase keys so far (D87).
+    fn starts_english(&self, start: &str) -> bool {
+        let listed = |list: &[&str]| list.binary_search(&start).is_ok();
+        listed(&EARLY) || (self.after_english() && listed(&AFTER_ENGLISH))
+    }
+
+    /// The words before make a "both common" word English (rule 3d).
+    fn after_english(&self) -> bool {
+        self.determiner || self.context == [Some(Lang::English); 2]
+    }
+
+    /// The mode of a word with no keys yet.
+    fn start_mode(&self) -> Mode {
+        if self.glued {
+            Mode::Literal
+        } else {
+            Mode::Telex
+        }
+    }
+
+    /// Adds a key to the word and updates the mode.
+    fn add_key(&mut self, c: char) {
+        if self.mode == Mode::Untracked {
+            return;
+        }
+        if !self.word.push_key(c) {
+            // Over 32 keys: the word can no longer be rewritten exactly.
+            self.mode = Mode::Untracked;
+        } else if self.mode == Mode::Telex {
+            if c.is_numeric() {
+                // Rule 0: a word with a digit is code or a number.
+                self.mode = Mode::Literal;
+            } else if self.cannot_be_vietnamese() {
+                self.mode = Mode::NotVietnamese;
+            }
+        }
     }
 
     /// A boundary key (space, Enter, Tab, punctuation) was typed. The shell
@@ -226,9 +353,12 @@ impl Engine {
     pub fn feed_boundary(&mut self, b: char) -> Action {
         self.toggle = None;
         let repeat = self.repeat.take();
+        let on_screen = self.shown;
+        self.shown = Form::Raw;
         // Read by `decide` below for this word; set again at the end.
         let after_determiner = self.determiner;
         self.determiner = false;
+        let after_apostrophe = std::mem::take(&mut self.after_apostrophe);
         if self.word.is_empty() && b == ' ' {
             if let Some(Repeat {
                 switch,
@@ -255,27 +385,26 @@ impl Engine {
                 Mode::Telex => {
                     let d = self.decide(b, after_determiner);
                     evidence = d.evidence;
-                    let mut shown = Form::Output;
-                    if d.form != Form::Output {
-                        let w = self.word;
-                        let out = w.output();
-                        match edit(out.as_chars(), form_chars(&w, d.form)) {
-                            // The screen already shows that text.
-                            Some((0, text)) if text.is_empty() => shown = d.form,
-                            Some((backspaces, text)) => {
-                                action = Action::ReplaceThenPass { backspaces, text };
-                                shown = d.form;
-                            }
-                            // Nothing changed on screen; no toggle (D29).
-                            None => {}
+                    let mut shown = on_screen;
+                    let w = self.word;
+                    let out = w.output();
+                    let old = form_chars(&w, out.as_chars(), on_screen);
+                    match edit(old, form_chars(&w, out.as_chars(), d.form)) {
+                        // The screen already shows that text.
+                        Some((0, text)) if text.is_empty() => shown = d.form,
+                        Some((backspaces, text)) => {
+                            action = Action::ReplaceThenPass { backspaces, text };
+                            shown = d.form;
                         }
+                        // Nothing changed on screen; no toggle (D29).
+                        None => {}
                     }
                     if d.toggle && shown == d.form {
                         toggle = Some((shown, d.learnable));
                     }
                     english_shown = shown == Form::Raw || self.word.output_equals_raw();
                 }
-                Mode::Restored => {
+                Mode::NotVietnamese => {
                     english_shown = true;
                     if is_english_chars(self.word.raw()) {
                         evidence = Some(Lang::English);
@@ -285,16 +414,32 @@ impl Engine {
                 Mode::Literal | Mode::Untracked => {}
             }
         }
+        let mut fix = None;
+        if self.fixes && b == ' ' {
+            if let Some((found, form, edit)) = self.fix_typo(on_screen, after_determiner) {
+                action = edit;
+                fix = Some((found, form));
+                toggle = Some((Form::Fixed, false));
+                english_shown = false;
+            }
+        }
+        // Never offer a switch to letters nobody writes (`depité`, D88).
+        if fix.is_none()
+            && matches!(toggle, Some((Form::Raw, _)))
+            && !can_switch_to_output(&self.word)
+        {
+            toggle = None;
+        }
         // Offered after every boundary, Enter and Tab included (SPEC
         // section 4; owner decision on P1-07).
         if let Some((shown, learnable)) = toggle {
             let switch = Switch {
                 word: self.word,
                 from: shown,
-                to: if shown == Form::Raw {
-                    Form::Output
-                } else {
-                    Form::Raw
+                to: match (fix, shown) {
+                    (Some((_, form)), _) => form,
+                    (None, Form::Raw) => Form::Output,
+                    _ => Form::Raw,
                 },
                 learn: if learnable {
                     Key::from_chars(self.word.raw())
@@ -302,10 +447,15 @@ impl Engine {
                     None
                 },
                 back: None,
+                fix: fix.map(|f| f.0),
             };
             self.toggle = self.make_toggle(b, switch);
         }
-        self.determiner = english_shown && b == ' ' && is_determiner(self.word.raw());
+        let raw = self.word.raw();
+        self.determiner = english_shown
+            && b == ' '
+            && (is_determiner(raw) || (after_apostrophe && is_contraction_end(raw)));
+        self.after_apostrophe = had_word && is_apostrophe(b);
         self.word.clear();
         self.mode = Mode::Telex;
         if let Some(lang) = evidence {
@@ -323,10 +473,11 @@ impl Engine {
     /// The Delete (backspace) key was pressed. The returned action replaces
     /// the key: `PassThrough` lets the backspace delete one character.
     ///
-    /// Mid-word, the word is rebuilt from its keys so Telex keeps working on
-    /// what is left. Right after a boundary that ended a decided word, Delete
-    /// switches that word to its other form and keeps the boundary (the
-    /// Delete toggle); a second Delete is a normal delete.
+    /// Mid-word, it removes the last letter shown and keeps Telex working
+    /// (D30, D82). Right after a
+    /// boundary that ended a decided word, Delete switches that word to its
+    /// other form and keeps the boundary (the Delete toggle); a second Delete
+    /// is a normal delete.
     pub fn feed_delete(&mut self) -> Action {
         if let Some(t) = self.toggle.take() {
             return self.apply_toggle(t);
@@ -336,6 +487,7 @@ impl Engine {
             self.after_glue = false;
             // The space after a determiner is gone.
             self.determiner = false;
+            self.after_apostrophe = false;
             // D38: the Delete right after a toggle removes the boundary;
             // a Space next offers the toggle again.
             if let Some(Repeat {
@@ -350,17 +502,57 @@ impl Engine {
             }
             return Action::PassThrough;
         }
-        match self.mode {
-            Mode::Untracked => Action::PassThrough,
-            Mode::Literal => {
-                let n = self.word.raw().len();
-                self.word = word_from(self.word.raw(), n - 1, None);
-                self.after_emptied();
-                Action::PassThrough
+        if self.mode != Mode::Untracked {
+            let old = self.word;
+            let raw = old.raw();
+            let out = old.output();
+            if self.shown == Form::Output && out.as_chars() != raw {
+                if !self.drop_last_letter(&old, out.as_chars()) {
+                    // No key can be told to have made that letter: forget the
+                    // word, so only keys typed after this are ever touched.
+                    self.word.clear();
+                    self.mode = Mode::Telex;
+                    self.shown = Form::Raw;
+                    self.after_glue = false;
+                    return Action::PassThrough;
+                }
+            } else {
+                self.retype(raw, raw.len() - 1);
             }
-            Mode::Restored => self.delete_restored(),
-            Mode::Telex => self.delete_telex(),
+            let action = self.redraw(&old, None);
+            if self.word.is_empty() {
+                // The next key starts a word in the same place, so it
+                // inherits the glue state.
+                self.after_glue = self.glued;
+                self.shown = Form::Raw;
+            }
+            return action;
         }
+        Action::PassThrough
+    }
+
+    /// The word becomes `raw` without the key at `skip`.
+    fn retype(&mut self, raw: &[char], skip: usize) {
+        self.word.clear();
+        self.mode = self.start_mode();
+        for (i, &c) in raw.iter().enumerate() {
+            if i != skip {
+                self.add_key(c);
+            }
+        }
+    }
+
+    /// Leaves out the last key without which the output is `out` minus its
+    /// last letter. False if there is none.
+    fn drop_last_letter(&mut self, old: &Word, out: &[char]) -> bool {
+        let raw = old.raw();
+        let Some((_, target)) = out.split_last() else {
+            return false;
+        };
+        (0..raw.len()).rev().any(|skip| {
+            self.retype(raw, skip);
+            self.mode == Mode::Telex && self.word.output().as_chars() == target
+        })
     }
 
     /// Forget the word and the sentence context (mouse click, arrow key,
@@ -368,11 +560,13 @@ impl Engine {
     /// learned words are kept.
     pub fn reset(&mut self) -> Action {
         self.word.clear();
+        self.shown = Form::Raw;
         self.mode = Mode::Telex;
         self.glued = false;
         self.after_glue = false;
         self.context = [None, None];
         self.determiner = false;
+        self.after_apostrophe = false;
         self.toggle = None;
         self.repeat = None;
         Action::PassThrough
@@ -392,7 +586,7 @@ impl Engine {
         let Some(&touched) = keys.first() else {
             return 0;
         };
-        if !matches!(self.mode, Mode::Telex | Mode::Restored)
+        if !matches!(self.mode, Mode::Telex | Mode::NotVietnamese)
             || self.word.is_empty()
             || touched.is_uppercase()
             || !can_grow(&self.word)
@@ -447,29 +641,32 @@ impl Engine {
 
     // ----- typing -------------------------------------------------------
 
-    /// Early restore (SPEC section 4, D3): the output can no longer become a
-    /// syllable, rule 4c does not protect it, and the user did not escape a
-    /// mark with a doubled key (an escape is kept for rule 4b, D30).
-    fn must_restore_early(&self, out: &[char]) -> bool {
+    /// The keys are settled as not Vietnamese before the boundary (SPEC
+    /// section 4, D3): the output can no longer become a syllable, rule 4c
+    /// does not protect it, and the user did not escape a mark with a doubled
+    /// key (an escape is kept for rule 4b, D30).
+    fn cannot_be_vietnamese(&self) -> bool {
         if self.word.is_escaped() {
             return false;
         }
+        let out = self.word.output();
+        let out = out.as_chars();
         let mut buf = [0u8; MAX_WORD_LEN];
         let english_prefix =
             ascii_word(self.word.raw(), &mut buf).is_some_and(english::is_english_prefix);
         // A huyền, hỏi or ngã tone on a stop final is never a syllable, but
         // another tone key could still fix it, so only the start of an
-        // English word is restored for it (`text` showing "tẽt", D79).
+        // English word is settled for it (`text`, output "tẽt", D79).
         let dead =
             !can_extend_to_syllable(out) || (english_prefix && has_tone_a_stop_final_forbids(out));
         if !dead {
             return false;
         }
         // Rule 4c protects a Vietnamese typo or abbreviation (`đc`), but not
-        // keys that are the start of an English word (`coord` showing "cổd",
-        // `wh` showing "ưh"): those are restored now, not at the boundary
-        // (D78). Not on the key that made a split double, because the next
-        // key may be the same one to escape it (`oesoo` gives oéo, D44).
+        // keys that are the start of an English word (`Wei`, output "Ưei",
+        // then `ss`; D78). Not on the key that made a split double, because
+        // the next key may be the same one to escape it (`oesoo` gives oéo,
+        // D44).
         !is_vietnamese_fragment(out) || (!self.split_double_just_made() && english_prefix)
     }
 
@@ -477,90 +674,6 @@ impl Engine {
     fn split_double_just_made(&self) -> bool {
         let raw = self.word.raw();
         self.word.has_split_double() && !word_from(raw, raw.len() - 1, None).has_split_double()
-    }
-
-    /// Changes the screen from `old` to `new` for typed key `key`.
-    fn show(&mut self, old: &[char], new: &[char], key: char) -> Action {
-        if new.len() == old.len() + 1 && new.starts_with(old) && new[old.len()] == key {
-            return Action::PassThrough;
-        }
-        match edit(old, new) {
-            Some((backspaces, text)) => Action::Replace { backspaces, text },
-            None => {
-                // Never emit partial text (D29). Let the key through and stop
-                // touching this word.
-                self.mode = Mode::Untracked;
-                Action::PassThrough
-            }
-        }
-    }
-
-    // ----- delete -------------------------------------------------------
-
-    /// Delete in a word that shows its Telex output: find the word whose
-    /// output is the current output minus its last letter, by leaving out one
-    /// key (the last such key). If none matches, forget the word: the engine
-    /// then only touches keys typed after this point.
-    fn delete_telex(&mut self) -> Action {
-        let out = self.word.output();
-        let out = out.as_chars();
-        let raw = self.word.raw();
-        if let Some((_, target)) = out.split_last() {
-            for skip in (0..raw.len()).rev() {
-                let w = word_from(raw, raw.len(), Some(skip));
-                if w.output().as_chars() == target {
-                    self.word = w;
-                    self.after_emptied();
-                    return Action::PassThrough;
-                }
-            }
-        }
-        self.word.clear();
-        self.mode = Mode::Telex;
-        self.after_glue = false;
-        Action::PassThrough
-    }
-
-    /// Delete in an early-restored word: drop the last key. If what is left
-    /// could still become a syllable, show its Telex output again, so a typo
-    /// that caused the restore can be fixed with Delete (`vieetk`, Delete,
-    /// gives viêt).
-    fn delete_restored(&mut self) -> Action {
-        let raw = self.word.raw();
-        let n = raw.len();
-        let w = word_from(raw, n - 1, None);
-        let out = w.output();
-        let back_to_telex = !w.is_empty()
-            && !raw.iter().any(|c| c.is_numeric())
-            && !w.is_escaped()
-            && (can_extend_to_syllable(out.as_chars()) || is_vietnamese_fragment(out.as_chars()));
-        if !back_to_telex {
-            self.word = w;
-            self.after_emptied();
-            return Action::PassThrough;
-        }
-        // The screen shows all `n` raw keys; the Delete key is swallowed.
-        match edit(raw, out.as_chars()) {
-            Some((backspaces, text)) => {
-                self.word = w;
-                self.mode = Mode::Telex;
-                Action::Replace { backspaces, text }
-            }
-            None => {
-                self.word = w;
-                self.after_emptied();
-                Action::PassThrough
-            }
-        }
-    }
-
-    /// After a delete emptied the word, the next key starts a word in the
-    /// same place, so it inherits the glue state.
-    fn after_emptied(&mut self) {
-        if self.word.is_empty() {
-            self.after_glue = self.glued;
-            self.mode = Mode::Telex;
-        }
     }
 
     // ----- Delete toggle --------------------------------------------------
@@ -573,9 +686,11 @@ impl Engine {
     fn make_toggle(&self, b: char, switch: Switch) -> Option<Toggle> {
         let w = &switch.word;
         let out = w.output();
+        let mut buf = ['\0'; MAX_WORD_KEYS];
+        let n = switch.fix.map_or(0, |f| f.text(&mut buf));
         let chars = |f: Form| match f {
-            Form::Output => out.as_chars(),
-            _ => form_chars(w, f),
+            Form::Fixed => &buf[..n],
+            f => form_chars(w, out.as_chars(), f),
         };
         let (shown, other) = (chars(switch.from), chars(switch.to));
         if shown == other {
@@ -607,6 +722,7 @@ impl Engine {
         self.context = t.context;
         // A switched word is no determiner in either form.
         self.determiner = false;
+        self.after_apostrophe = false;
         let mut s = t.switch;
         let mut back = None;
         if !self.learns && s.back.is_none() {
@@ -633,6 +749,29 @@ impl Engine {
             stage: RepeatStage::Toggled,
         });
         t.action
+    }
+
+    // ----- typing slips (D84) ---------------------------------------------
+
+    /// The fix for the word a space just ended, the form it would have without
+    /// it, and the edit that puts the fix on screen.
+    fn fix_typo(&self, on_screen: Form, after_determiner: bool) -> Option<(Fix, Form, Action)> {
+        let w = &self.word;
+        let form = match self.mode {
+            Mode::Telex => self.decide(' ', after_determiner).form,
+            Mode::NotVietnamese => Form::Raw,
+            Mode::Literal | Mode::Untracked => return None,
+        };
+        // `Larss` is typed that way on purpose.
+        if form == Form::RawButLast {
+            return None;
+        }
+        let fix = typo::fix(w)?;
+        let mut buf = ['\0'; MAX_WORD_KEYS];
+        let n = fix.text(&mut buf);
+        let out = w.output();
+        let (backspaces, text) = edit(form_chars(w, out.as_chars(), on_screen), &buf[..n])?;
+        Some((fix, form, Action::ReplaceThenPass { backspaces, text }))
     }
 
     // ----- decision -----------------------------------------------------
@@ -681,9 +820,22 @@ impl Engine {
             let ev = (raw_en && !(valid && is_common_vietnamese(raw))).then_some(Lang::English);
             return kept(ev);
         }
-        // Rule 2: a valid syllable whose keys are not English.
+        // `w` alone is the letter w; Delete gives ư (D82).
+        if matches!(raw, ['w' | 'W']) {
+            return Decision {
+                form: Form::Raw,
+                toggle: true,
+                ..kept(None)
+            };
+        }
+        // Rule 2: a valid syllable whose keys are not English. Delete switches
+        // it only when the keys start with w (`wf`, ừ): no Vietnamese word is
+        // spelled that way, so the letter may be meant (D82).
         if valid && !raw_en {
-            return kept(w.has_vietnamese_mark().then_some(Lang::Vietnamese));
+            return Decision {
+                toggle: matches!(raw.first(), Some('w' | 'W')),
+                ..kept(w.has_vietnamese_mark().then_some(Lang::Vietnamese))
+            };
         }
         // Rule 3: tie word. Evidence only when the word is English whatever
         // the context (3a, 3c): a context call (3d) never spreads (D46).
@@ -796,6 +948,18 @@ impl Engine {
 
 // ----- helpers ------------------------------------------------------------
 
+/// Delete may switch a word shown as its keys to its Telex output: a real
+/// syllable (`last`, lát), an English word typed with a doubled last key
+/// (`off`, of), or, for keys that are no English word, one vowel group (`zif`,
+/// zì; `kura`, kủa). D88.
+fn can_switch_to_output(w: &Word) -> bool {
+    let out = w.output();
+    let out = out.as_chars();
+    is_valid_syllable(out)
+        || (ends_with_escape(w) && is_english_chars(out))
+        || (!is_english_chars(w.raw()) && vowel_group_count(out) == 1)
+}
+
 /// The word's keys are the start of an English word, its output can still
 /// become a syllable, it is an abbreviation with no vowel (`đc`, `đk`), or
 /// the user escaped a mark with a doubled key (D74).
@@ -863,17 +1027,26 @@ fn is_common_vietnamese(raw: &[char]) -> bool {
     in_sorted_list(raw, &COMMON_VIETNAMESE)
 }
 
-/// English determiners that make the next tie word English when they are
-/// shown in English and followed by a space (D56). `a` and `an` are left out:
+/// English determiners, and the words that come before `been` (D85), that make
+/// the next tie word English when they are shown in English and followed by a
+/// space (D56). `a` and `an` are left out:
 /// `a` is short for "anh" in Vietnamese chat (`a car ngayf`, anh cả ngày) and
 /// `an` is an everyday Vietnamese word. Sorted, lowercase.
-const DETERMINERS: [&str; 14] = [
-    "each", "every", "her", "his", "its", "my", "our", "that", "the", "their", "these", "this",
-    "those", "your",
+const DETERMINERS: [&str; 19] = [
+    "each", "every", "had", "has", "have", "having", "her", "his", "its", "my", "never", "our",
+    "that", "the", "their", "these", "this", "those", "your",
 ];
 
 fn is_determiner(raw: &[char]) -> bool {
     in_sorted_list(raw, &DETERMINERS)
+}
+
+/// What follows the apostrophe of an English contraction or possessive
+/// (`I've`, `it's`, `haven't`), D85. Sorted, lowercase.
+const CONTRACTION_ENDS: [&str; 7] = ["d", "ll", "m", "re", "s", "t", "ve"];
+
+fn is_contraction_end(raw: &[char]) -> bool {
+    in_sorted_list(raw, &CONTRACTION_ENDS)
 }
 
 /// The part before the apostrophe of English negative contractions (`isn`
@@ -912,16 +1085,17 @@ fn is_apostrophe(b: char) -> bool {
 
 /// `raw`, lowercased, is in `list` (sorted, lowercase ASCII).
 fn in_sorted_list(raw: &[char], list: &[&str]) -> bool {
+    lowercase_is(raw, |word| list.binary_search(&word).is_ok())
+}
+
+/// `f` of `raw` in lowercase; false if it is not a word of ASCII letters.
+fn lowercase_is(raw: &[char], f: impl Fn(&str) -> bool) -> bool {
     let mut buf = [0u8; MAX_WORD_LEN];
-    let Some(word) = ascii_word(raw, &mut buf) else {
+    if ascii_word(raw, &mut buf).is_none() {
         return false;
-    };
-    let mut lower = [0u8; MAX_WORD_LEN];
-    for (d, s) in lower.iter_mut().zip(word.bytes()) {
-        *d = s.to_ascii_lowercase();
     }
-    let key = &lower[..word.len()];
-    list.binary_search_by(|w| w.as_bytes().cmp(key)).is_ok()
+    buf.make_ascii_lowercase();
+    std::str::from_utf8(&buf[..raw.len()]).is_ok_and(f)
 }
 
 fn is_english_chars(chars: &[char]) -> bool {
@@ -929,20 +1103,22 @@ fn is_english_chars(chars: &[char]) -> bool {
     ascii_word(chars, &mut buf).is_some_and(english::is_english)
 }
 
-/// The text of `w` in form `form`, for the raw forms.
-fn form_chars(w: &Word, form: Form) -> &[char] {
+/// The text of `w`, whose Telex output is `out`, in form `form`.
+fn form_chars<'a>(w: &'a Word, out: &'a [char], form: Form) -> &'a [char] {
     let raw = w.raw();
     match form {
+        Form::Output => out,
+        // `Fixed` is another word: `make_toggle` never asks for it here.
+        Form::Raw | Form::Fixed => raw,
         Form::RawButLast => &raw[..raw.len().saturating_sub(1)],
-        Form::Raw | Form::Output => raw,
     }
 }
 
 /// Rule 4c test at the boundary: a Vietnamese-only letter and at most one
 /// vowel group (`đc`), but not when a mark came from a split double (`Sarah`
 /// gives `Sẩh`): that is the typing of an English name, not of Vietnamese
-/// (D44). Early restore keeps using the plain test, because a split double is
-/// often a step on the way to a doubled-key escape (`boeoo`).
+/// (D44). `cannot_be_vietnamese` keeps using the plain test, because a split
+/// double is often a step on the way to a doubled-key escape (`boeoo`).
 fn protected_fragment(w: &Word, out: &[char]) -> bool {
     is_vietnamese_fragment(out) && !w.has_split_double()
 }
