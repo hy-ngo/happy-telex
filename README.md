@@ -12,7 +12,7 @@ tooi cos meeting   becomes   tôi có meeting
 |---|---|---|
 | **Mac** (macOS 12 or later) | [happyTelex.dmg](https://github.com/hy-ngo/happy-telex/releases/latest/download/happyTelex.dmg) | [docs/HUONG-DAN.md](docs/HUONG-DAN.md) |
 | **Windows** 10 (1809 or later) and 11, being tested | "cho Windows" on the [Releases](https://github.com/hy-ngo/happy-telex/releases) page | [docs/HUONG-DAN.md](docs/HUONG-DAN.md#windows) |
-| **Android**, being tested | .apk from GitHub Actions (needs a GitHub login) | [docs/ANDROID.md](docs/ANDROID.md) |
+| **Android** 8 or later, being tested | "cho Android" on the [Releases](https://github.com/hy-ngo/happy-telex/releases) page | [docs/ANDROID.md](docs/ANDROID.md) |
 
 The apps are free and not checked by Apple, Microsoft or Google, so the first opening takes one extra step; the guides explain it.
 

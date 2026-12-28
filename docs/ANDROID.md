@@ -1,20 +1,20 @@
-# happyTelex cho Android (bản thử đầu tiên)
+# happyTelex cho Android
 
 Trên Android, happyTelex là một bàn phím. Bạn bật nó trong Cài đặt của Android rồi chọn nó như mọi bàn phím khác. Cách gõ giống bản Mac: gõ Telex, từ tiếng Anh tự trả lại chữ gốc, và nhấn Xóa ngay sau một từ để đổi qua lại.
 
-Đây là bản thử, chưa có trên Play Store.
+Ứng dụng chưa có trên Play Store.
 
 ## 1. Tải file .apk
 
-1. Mở trang **Actions** của kho mã trên GitHub, chọn workflow **Build Android app**.
-2. Chọn lần chạy mới nhất có dấu tích xanh.
-3. Kéo xuống phần **Artifacts**, tải **Happy-Telex-Android-…** (cần đăng nhập GitHub). File tải về là một file .zip.
-4. Giải nén để lấy file **happyTelex.apk**.
+1. Trên điện thoại, mở trang [Releases](https://github.com/hy-ngo/happy-telex/releases).
+2. Ở mục mới nhất **cho Android**, tải **happyTelex.apk**.
+
+Bản thử của từng thay đổi nằm ở trang **Actions**, workflow **Build Android app** (cần đăng nhập GitHub).
 
 ## 2. Cài trên điện thoại
 
-1. Chép file .apk vào điện thoại (qua Google Drive, Zalo, cáp USB...).
-2. Mở file đó. Android sẽ hỏi có cho phép cài ứng dụng từ nguồn này không: chọn **Cài đặt** rồi bật **Cho phép từ nguồn này**, sau đó quay lại và chọn **Cài đặt**.
+1. Nếu tải bằng máy tính, chép file .apk vào điện thoại (qua Google Drive, Zalo, cáp USB...).
+2. Mở file .apk trên điện thoại. Android sẽ hỏi có cho phép cài ứng dụng từ nguồn này không: chọn **Cài đặt** rồi bật **Cho phép từ nguồn này**, sau đó quay lại và chọn **Cài đặt**.
 3. Nếu Google Play Protect cảnh báo ứng dụng lạ, chọn **Vẫn cài đặt**. Cảnh báo này có thể hiện vì ứng dụng không đến từ Play Store.
 
 Các bản build được ký bằng cùng một khóa phát hành, nên bản mới cài đè lên bản cũ và giữ danh sách từ đã học. Riêng các bản cũ ký bằng khóa thử (trước khi có khóa phát hành) phải gỡ một lần rồi cài lại, danh sách từ đã học sẽ mất. Android cũng không cho cài đè bản có số build thấp hơn bản đang dùng.
