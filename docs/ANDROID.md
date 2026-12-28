@@ -22,8 +22,8 @@ Các bản build được ký bằng cùng một khóa phát hành, nên bản m
 ## 3. Bật và chọn bàn phím
 
 1. Mở ứng dụng **happyTelex** vừa cài.
-2. Nhấn **1. Bật bàn phím happyTelex** và bật **happyTelex** trong danh sách. Android sẽ cảnh báo bàn phím có thể đọc những gì bạn gõ: đây là cảnh báo chung cho mọi bàn phím. happyTelex không xin quyền truy cập internet, không lưu và không gửi đi bất cứ chữ nào bạn gõ.
-3. Quay lại ứng dụng, nhấn **2. Chọn happyTelex làm bàn phím**.
+2. Nhấn **Bật happyTelex** và bật **happyTelex** trong danh sách. Android sẽ cảnh báo bàn phím có thể đọc những gì bạn gõ: đây là cảnh báo chung cho mọi bàn phím. happyTelex không xin quyền truy cập internet, không lưu và không gửi đi bất cứ chữ nào bạn gõ.
+3. Quay lại ứng dụng, nhấn **Chọn happyTelex**.
 4. Gõ thử vào ô có sẵn trong ứng dụng.
 
 Đường đi có thể khác một chút tùy máy, thường là **Cài đặt › Hệ thống › Bàn phím** (hoặc **Ngôn ngữ và bàn phím**).
@@ -31,12 +31,12 @@ Các bản build được ký bằng cùng một khóa phát hành, nên bản m
 ## 4. Cách dùng
 
 - Gõ Telex như bình thường: `tooi cos meeting ` thành "tôi có meeting ". Dấu hiện ngay trong lúc gõ. Khi bàn phím nhận ra từ tiếng Anh, nó hiện lại đúng các phím bạn nhấn: `what` ngay từ chữ đầu, `is` ngay khi gõ xong, `coordinate` từ chữ `d`. Một số từ như `how`, `now` chỉ đúng sau khi bạn nhấn phím cách.
-- Nút Gửi gửi đi đúng những gì đang hiện. Nếu từ cuối là tiếng Anh mà đang hiện sai, nhấn phím cách trước khi gửi.
+- Nút Gửi gửi đi đúng những gì đang hiện. Nếu từ cuối là tiếng Anh mà đang hiện sai, nhấn phím cách hoặc gõ dấu câu (. , ? !) trước khi gửi.
 - Gõ `w` một mình thì ra **w**. Nhấn phím cách rồi **Xóa** để đổi thành **ư**.
-- Nhấn **Xóa** một lần ngay sau một từ để đổi giữa tiếng Việt và tiếng Anh (`last ` rồi Xóa thành "lát "). Đổi hai lần cho cùng một từ thì bàn phím nhớ lựa chọn của bạn.
-- **Gõ trượt phím (đang thử):** từ dài từ 5 phím, sai đúng một phím bên cạnh, sẽ tự sửa khi nhấn phím cách: `reqyest` thành "request", `khpong` thành "không". Nhấn **Xóa** ngay sau đó để lấy lại chữ đã gõ.
+- Nhấn **Xóa** một lần ngay sau dấu cách hoặc dấu câu để đổi giữa tiếng Việt và tiếng Anh (`last ` rồi Xóa thành "lát "). Đổi hai lần cho cùng một từ thì bàn phím nhớ lựa chọn của bạn.
+- **Gõ trượt phím (đang thử):** từ dài từ 5 phím, sai đúng một phím bên cạnh, sẽ tự sửa khi nhấn phím cách (dấu câu thì không): `reqyest` thành "request", `khpong` thành "không", `trore` thành "trở". Nhấn **Xóa** ngay sau đó để lấy lại chữ đã gõ.
 - Muốn gõ không có Telex: đổi sang bàn phím khác bằng phím quả địa cầu, hoặc nhấn giữ phím cách (hay nhấn giữ phím quả địa cầu) để chọn trong danh sách.
-- Ô mật khẩu, ô số, ô số điện thoại và ô ngày: bàn phím không đổi chữ, phím cách ghi "Không gõ Telex ở ô này".
+- Ô mật khẩu, ô số, ô số điện thoại và ô ngày: bàn phím không đổi chữ, phím cách ghi "Đã tắt Telex".
 - **Vùng chạm thông minh (đang thử):** khi bạn chạm sát mép một phím mà chữ đó không tạo được từ Việt hay Anh nào, bàn phím gõ phím bên cạnh nếu phím đó hợp lệ. Nếu nó chọn sai (thường là tiếng lóng hay tên riêng), xóa chữ đó rồi gõ lại: lần này bàn phím gõ đúng phím bạn chạm. Không hoạt động ở ô mật khẩu và ô số. Vị trí chạm không được lưu.
 - Xem từ đã học trong ứng dụng happyTelex: chạm **Từ đã học** để mở danh sách, chạm dấu **×** để quên một từ, hoặc **Xóa tất cả**.
 
@@ -50,7 +50,7 @@ Bàn phím khác, như bàn phím Samsung, có thể không có phím đổi bà
 ## Giới hạn của bản thử
 
 - Chỉ có bàn phím QWERTY (có hàng số ở trên) và một trang ký hiệu. Chưa có gợi ý từ, emoji, nhấn giữ để ra dấu, giọng nói hay giao diện riêng.
-- Chưa thử trên điện thoại thật, chỉ thử trên máy ảo Android trong lúc build.
+- Mỗi bản build được thử tự động trên máy ảo Android, không phải trên mọi dòng điện thoại.
 
 ## Build từ mã nguồn (cho người phát triển)
 

@@ -1,8 +1,8 @@
 name: Build Mac app
 
 # Builds happyTelex.app with scripts/build-mac.sh (universal, signed ad hoc),
-# checks it, and uploads it zipped. On main this is the build the owner
-# downloads (docs/INSTALL.md). Pull requests run it too, so a broken build is
+# checks it, and uploads it zipped. On main this is the build to
+# try (docs/INSTALL.md). Pull requests run it too, so a broken build is
 # caught before merging.
 on:
   push:

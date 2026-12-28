@@ -21,7 +21,7 @@ Regenerate everything with one command from the repository root:
 
 (needs `cargo`; it runs `cargo run --example tie_candidates` to get candidates.)
 
-Editing flow: the owner may edit data/tie_table.csv (class and default columns).
+Editing flow: edit data/tie_table.csv (class and default columns).
 Then rebuild only the Rust file from the CSV, without wordfreq or cargo:
 
     python3 tools/ties/build_ties.py --from-csv
@@ -48,10 +48,10 @@ WORDFREQ_VERSION = "3.1.1"
 VI_MIN = 3.0          # wordfreq lists nothing below Zipf 3.0; 0.0 means absent
 COMMON_VI = 4.5       # Vietnamese Zipf at or above this: both readings common
 DEFAULT_MARGIN = 0.75  # English default only if en exceeds vi by this much
-# Fixed by the spec (D12) and the owner (D45, `rust`): default to English
+# Fixed by the spec (D12) and D45 (`rust`): default to English
 # whatever the frequencies say.
 OVERRIDES = {"this": "english", "as": "english", "rust": "english"}
-# Owner-reviewed words that are common in Vietnamese office chat but fall below
+# Reviewed words that are common in Vietnamese office chat but fall below
 # COMMON_VI in wordfreq (web text): forced to "both common" with a Vietnamese
 # default. `seeps` is sếp (boss, D41), `rasp` and `raps` are ráp
 # (to assemble, D62).

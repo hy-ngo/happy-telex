@@ -1,6 +1,6 @@
 #!/bin/bash
 # Creates the certificate that signs every public .dmg (D64) and stores it in
-# this repository's GitHub secrets. The owner runs it ONCE, ever.
+# this repository's GitHub secrets. Run it ONCE, ever.
 #
 # Every release must be signed with the same certificate: macOS remembers the
 # Accessibility permission by it. A new certificate means every user has to

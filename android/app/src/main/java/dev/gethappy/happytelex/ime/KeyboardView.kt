@@ -77,7 +77,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
     /**
      * Read once and then kept up to date by the system's broadcast: asking
      * AudioManager on every key is a call to another process, and it made
-     * typing feel slow (owner report, D55).
+     * typing feel slow (D55).
      */
     private var soundOn = false
 
@@ -313,7 +313,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
                 rebuildSoon()
             }
         }
-        // "!#1" as on Samsung's keyboard (owner request), in small type.
+        // "!#1" as on Samsung's keyboard, in small type.
         val label = if (symbols) "ABC" else "!#1"
         val description = context.getString(if (symbols) R.string.key_letters else R.string.key_symbols)
         return key(label, description, 1.5f, special = true, small = true) {
@@ -346,7 +346,7 @@ class KeyboardView(context: Context, private val listener: KeyboardListener) : L
         ) {
             listener.onCharacter(' '.code)
             // A symbol, then space: back to the letters, as on Google's and
-            // Samsung's keyboards (owner request).
+            // Samsung's keyboards.
             if (symbols && typedOnSymbols) {
                 symbols = false
                 typedOnSymbols = false

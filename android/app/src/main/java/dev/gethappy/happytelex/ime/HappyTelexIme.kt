@@ -100,7 +100,7 @@ class HappyTelexIme : InputMethodService(), KeyboardListener {
      * The bar under the keys (Android's hide-keyboard and switch-keyboard
      * buttons) takes the keyboard's colour, with dark buttons on the light
      * keyboard and light ones on the dark keyboard. Android drew them light
-     * grey on light grey (owner report, D59).
+     * grey on light grey (D59).
      */
     @Suppress("DEPRECATION")
     private fun matchNavigationBar() {

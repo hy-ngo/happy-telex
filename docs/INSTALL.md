@@ -164,7 +164,7 @@ Open **Keychain Access**, choose **login › My Certificates**, find
 
 ---
 
-## C. Make a public release (owner)
+## C. Make a public release (maintainers)
 
 ### Once: the release certificate
 

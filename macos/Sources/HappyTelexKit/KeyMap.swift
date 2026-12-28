@@ -7,7 +7,7 @@ public enum KeyInput: Equatable {
     /// A boundary after which the text may be gone or the cursor elsewhere:
     /// Shift+Tab (D36) and Cmd+Enter, which sends in many apps (D81). Decide
     /// the word, then reset so nothing after it can touch it (no Delete
-    /// toggle; owner decisions).
+    /// toggle).
     case boundaryThenReset(Unicode.Scalar)
     /// The Delete (backspace) key: `ht_feed_delete`.
     case delete

@@ -2,8 +2,9 @@
 //! (`reqyest`, request; DECISIONS D84).
 //!
 //! Only for words of five keys or more that are neither English, nor a
-//! Vietnamese syllable, nor in the list of words to leave alone (names,
-//! brands), and only when one candidate is far more frequent than all others
+//! Vietnamese word, nor in the list of words to leave alone (names, brands).
+//! A syllable that is spelled right but that nobody writes (`trỏe`, trở) is a
+//! slip too, unless [`RARE`] has it (D90). And only when one candidate is far more frequent than all others
 //! together and no candidate is in the other language (`frong`: front, trong).
 //! No allocation, no OS calls.
 
@@ -17,6 +18,61 @@ use crate::used;
 const MIN_KEYS: usize = 5;
 /// The best candidate must hold this share of the frequency, in percent.
 const MIN_SHARE: u64 = 90;
+
+/// Real words that the list of used syllables lacks and that would be changed
+/// to a more frequent one (`ngác` in "ngơ ngác", ngắc). Left alone (D90).
+/// Written by hand for this project. Lowercase, sorted.
+#[rustfmt::skip]
+const RARE: &[&str] = &[
+    "buỳnh", "bạnh", "bấng", "bẩu", "bẫm", "bậm", "bậu", "bẵng", "bặng", "bển", "bọng", "bợp",
+    "bợt", "bủng", "bứng", "bửng", "bựng", "choãng", "choèn", "choạt", "choẹt", "chành", "chám",
+    "chèm", "chèng", "chõng", "chĩnh", "chũng", "chạnh", "chạo", "chầng", "chầy", "chẫm",
+    "chẫu", "chậc", "chặp", "chẽm", "chẽn", "chễ", "chện", "chịp", "chỏm", "chồm", "chộc",
+    "chộn", "chới", "chời", "chụt", "chủi", "chủn", "cưỡu", "cẩng", "cẫm", "cậm", "cắng",
+    "cằng", "cồm", "cổn", "cộn", "cờn", "cức", "cừi", "cựng", "diếc", "diến", "doái", "dãnh",
+    "dích", "dõng", "dướp", "dậc", "dắc", "dằng", "dẵm", "dặng", "dềm", "dọng", "dỏng", "dổm",
+    "dộp", "dợn", "dợt", "dứu", "ghìn", "ghẹn", "ghệ", "ghịt", "giàm", "giái", "giãng", "giạn",
+    "giấn", "giầng", "giẫy", "giậm", "giậy", "giằn", "giẵm", "giặn", "giềm", "giềnh", "giọi",
+    "giọp", "giốc", "giồn", "giớn", "guộc", "gòng", "gậc", "gậm", "gằn", "gằng", "gặng", "gồng",
+    "gộc", "gỡm", "gừa", "hoải", "hoẳng", "héng", "hẩu", "hẩy", "hẫng", "hậc", "hẳm", "hặc",
+    "hềnh", "hịch", "hổm", "hợm", "hửi", "hửng", "khoáy", "khoảm", "khuỳu", "khài", "khào",
+    "kháo", "kháy", "khòi", "khấc", "khấm", "khấp", "khẩm", "khẩy", "khằn", "khặp", "khệ",
+    "khới", "khừ", "khự", "kiềng", "kiễng", "kển", "kểnh", "kện", "liếng", "liếp", "liểng",
+    "loái", "loáy", "lèng", "lảnh", "lấc", "lẩng", "lậm", "lằm", "lẵm", "lẵng", "lặm", "lềnh",
+    "lểu", "lồm", "lổn", "lổng", "lộm", "lờm", "lởi", "lợt", "lựi", "miều", "miểng", "miểu",
+    "muốt", "mèng", "mõng", "mướm", "mấp", "mẩm", "mắp", "mằn", "mằng", "mẳn", "mặm", "mếu",
+    "mềnh", "mứa", "mửng", "nghì", "nghẻo", "nghẽ", "nghể", "nghện", "ngoành", "ngoãm", "ngoạp",
+    "ngoải", "ngoảng", "nguếch", "ngàu", "ngác", "ngáu", "ngãng", "ngòm", "ngóe", "ngóp",
+    "ngõng", "ngúc", "ngún", "ngúng", "ngút", "ngảnh", "ngảy", "ngấp", "ngẩu", "ngẩy", "ngẫn",
+    "ngật", "ngậu", "ngằng", "ngẳng", "ngọp", "ngồn", "ngộn", "ngớt", "ngợ", "ngợt", "ngụa",
+    "ngụt", "ngứ", "ngừi", "ngửng", "nhoài", "nhoái", "nhoáy", "nhoèn", "nhoét", "nhoẹt",
+    "nhày", "nhách", "nháng", "nhóng", "nhóp", "nhùi", "nhùng", "nhướng", "nhạnh", "nhảnh",
+    "nhảu", "nhấy", "nhẩm", "nhẩn", "nhậy", "nhắp", "nhẳng", "nhẹm", "nhẹo", "nhịt", "nhọp",
+    "nhỏm", "nhốn", "nhồn", "nhộp", "nhời", "nhờm", "nhởn", "nhợ", "nhụt", "nhủi", "nhừa",
+    "niểng", "nuộc", "nánh", "nãng", "nõng", "nũng", "nướu", "nườn", "nẩu", "nẫng", "nậng",
+    "nồm", "nột", "nớp", "nờm", "nợp", "oàng", "oành", "oách", "oạch", "oằn", "oẳng", "oặc",
+    "oặt", "phiễu", "phành", "phèm", "phéo", "phìm", "phùi", "phẫy", "phắn", "phắt", "phằng",
+    "phặt", "phỉnh", "phịt", "phổng", "phủng", "quành", "quánh", "quạng", "quạo", "quạu",
+    "quẫy", "quắn", "quằm", "quặn", "quặt", "quờ", "riễu", "riệt", "rười", "rượi", "rấm", "rắt",
+    "rằn", "rặc", "rặt", "rỉnh", "rốp", "rổn", "rộc", "rộm", "rờm", "rởn", "rủng", "rửng",
+    "soài", "soãi", "suồng", "sước", "sượng", "sượt", "sặm", "sặp", "sặt", "sền", "sịch", "sồn",
+    "sổi", "sộn", "sột", "sựng", "thiếm", "thiềm", "thài", "thàu", "tháu", "tháy", "thãi",
+    "thèng", "thóa", "thót", "thùa", "thũng", "thườn", "thạp", "thẩu", "thẫn", "thẹo", "thọt",
+    "thỏng", "thồ", "thồn", "thỗn", "thộc", "thủa", "thừ", "troẹt", "trành", "tràu", "tròm",
+    "trùn", "trạnh", "trản", "trảu", "trẩu", "trẩy", "trằm", "trặt", "trẹp", "trịt", "trọe",
+    "trồ", "trổi", "trổng", "tuẫn", "tướt", "tưởi", "tắng", "tặn", "tếu", "tểu", "tọng", "tỏng",
+    "tồng", "tợm", "tửng", "vãnh", "vích", "vược", "vạnh", "vậm", "vập", "vằng", "vẳng", "vặc",
+    "vền", "vịch", "vống", "vộp", "vởn", "vợi", "xiểm", "xiểng", "xiệc", "xoàn", "xoải", "xuề",
+    "xuổng", "xành", "xình", "xính", "xòng", "xạch", "xấc", "xầm", "xập", "xậu", "xằm", "xịch",
+    "xồm", "xồng", "xổng", "xớm", "xởi", "xợt", "đèm", "đét", "đìa", "đót", "đùm", "đũng",
+    "đảnh", "đật", "đằm", "đằn", "đẵn", "đẹt", "đọi", "đọt", "đớ", "đởm", "đợ", "đụt", "đủng",
+    "đứ", "đừ", "ườn", "ượt", "ằng", "ẳng", "ừng",
+];
+
+/// Vulgar words. Never the result of a fix (D90). Sorted.
+const VULGAR: &[&str] = &[
+    "buồi", "cặc", "cứt", "dái", "lồn", "đéo", "đít", "đù", "đĩ", "địt", "đụ",
+];
 
 /// The keys whose centre is next to each letter's on a QWERTY keyboard.
 const NEAR: [&[u8]; 26] = [
@@ -73,11 +129,14 @@ impl Fix {
 pub(crate) fn fix(word: &Word) -> Option<Fix> {
     let raw = word.raw();
     // Capitals inside a word: a name, an acronym or a code.
+    let out = word.output();
+    let out = out.as_chars();
+    let valid = is_valid_syllable(out);
     if raw.len() < MIN_KEYS
         || raw.len() > MAX_WORD_LEN
         || !raw[0].is_ascii_alphabetic()
         || !raw[1..].iter().all(char::is_ascii_lowercase)
-        || is_valid_syllable(word.output().as_chars())
+        || (valid && !is_unused(word))
     {
         return None;
     }
@@ -125,7 +184,39 @@ pub(crate) fn fix(word: &Word) -> Option<Fix> {
         }
         keys[i] = typed;
     }
-    best.filter(|_| best_weight * 100 >= total * MIN_SHARE)
+    // A syllable never becomes an English word.
+    best.filter(|f| best_weight * 100 >= total * MIN_SHARE && (f.vietnamese || !valid))
+        .filter(|f| !(f.vietnamese && listed(VULGAR, f.word.output().as_chars())))
+}
+
+/// The word is a syllable with marks that nobody writes (`trỏe`). Without
+/// marks it may be an abbreviation or a name.
+fn is_unused(w: &Word) -> bool {
+    let out = w.output();
+    let out = out.as_chars();
+    !w.output_equals_raw()
+        && w.is_standard_typing()
+        && used::position(out).is_none()
+        && !listed(RARE, out)
+}
+
+fn listed(list: &[&str], out: &[char]) -> bool {
+    let lower = out.iter().flat_map(|c| c.to_lowercase());
+    list.binary_search_by(|e| e.chars().cmp(lower.clone()))
+        .is_ok()
+}
+
+/// The word is typed in standard order but for a last `w` after the tone key
+/// (`trorw` for `trowr`), a common habit.
+fn is_w_after_tone(w: &Word) -> bool {
+    let [start @ .., tone @ ('s' | 'f' | 'r' | 'x' | 'j'), last @ 'w'] = w.raw() else {
+        return false;
+    };
+    let mut swapped = Word::new();
+    for &c in start.iter().chain([last, tone]) {
+        swapped.push_key(c);
+    }
+    swapped.is_standard_typing() && swapped.output().as_chars() == w.output().as_chars()
 }
 
 fn as_str(keys: &[u8]) -> &str {
@@ -135,7 +226,7 @@ fn as_str(keys: &[u8]) -> &str {
 /// How often the word's Vietnamese output is written; 0 if it is none.
 fn vietnamese(w: &Word) -> u64 {
     let out = w.output();
-    if !w.is_standard_typing() {
+    if !w.is_standard_typing() && !is_w_after_tone(w) {
         return 0;
     }
     match used::position(out.as_chars()) {
@@ -158,6 +249,20 @@ fn frequency(zipf: u8) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hand_made_lists() {
+        for list in [RARE, VULGAR] {
+            assert!(list.windows(2).all(|p| p[0] < p[1]));
+        }
+        for w in RARE {
+            let c: Vec<char> = w.chars().collect();
+            assert!(is_valid_syllable(&c), "{w}");
+            assert!(used::position(&c).is_none(), "{w} is in the used list");
+        }
+        let up: Vec<char> = "Ngác".chars().collect();
+        assert!(listed(RARE, &up));
+    }
 
     #[test]
     fn tables_line_up() {

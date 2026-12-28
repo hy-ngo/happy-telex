@@ -317,7 +317,7 @@ telex	quene	quên		still works (D34)
 4c	Sarah	Sarah		D44: a split double (a..a) is not a Vietnamese typo, so the name is restored
 4c	Sarah vuwfa	Sarah vừa
 4c	ddi Sarah	đi Sarah
-4d	Sarah \b	Sẩh\s		Delete gives the Telex form
+4d	Sarah \b	Sarah		D89: Delete only removes the space
 4c	ddc	đc		D44: adjacent doubles are still protected
 
 # ---- known limits (SPEC section 5)

@@ -6,7 +6,7 @@ those are listed here with the workaround or exclusion. The manual test script i
 pull request (issue #10).
 
 **Status: only TextEdit and Signal's search box have been checked on a real Mac (issue #42,
-2026-12-10).** CI can only compile the shell. The owner fills in the "Checked" column during
+2026-12-10).** CI can only compile the shell. The "Checked" column is filled in during
 the manual tests and in daily use (P3-01).
 
 ## Built-in exclusions
@@ -68,8 +68,7 @@ Password fields in any app turn on macOS Secure Input, and Happy Telex then does
   while the user holds Cmd; they carry no modifier, but an app that reads the keyboard itself
   could take them as Cmd+Delete (delete the line). Check in each app that sends with Cmd+Enter
   that `show me how` arrives as "show me how" with nothing missing before it.
-- **Shift+Tab** decides the word like Tab but offers no Delete toggle afterwards (owner
-  decision, D36): Shift+Tab moves focus back and does not type a tab.
+- **Shift+Tab** decides the word like Tab but offers no Delete toggle afterwards (decision, D36): Shift+Tab moves focus back and does not type a tab.
 - **Focus notifications while typing (D39, fixed in #42).** The shell forgets the current word
   when an app reports a focus change through Accessibility. Signal (Electron) reports the
   search field that already has focus again while the user types, which turned the Delete
@@ -79,7 +78,7 @@ Password fields in any app turn on macOS Secure Input, and Happy Telex then does
 - **Accessibility cost in Chrome and Electron apps.** Happy Telex watches the front app for
   focus changes through Accessibility and asks it for the focused field on every Enter and Tab
   (D36). Chrome and Electron apps may react to these requests by switching on their full
-  accessibility tree, which can make them slower: the same cost the owner rejected when turning
+  accessibility tree, which can make them slower: the same cost that was rejected when turning
   down forcing Accessibility on (D36, rejected options). Not yet checked. With Happy Telex
   running, open `chrome://accessibility` and record whether "Native accessibility API support"
   is on, and note any slowdown in Chrome or Slack. If it does turn on, record it here plainly.
@@ -109,7 +108,7 @@ Password fields in any app turn on macOS Secure Input, and Happy Telex then does
 # App compatibility (Windows)
 
 Checked by CI on Windows Server with real keys (`windows/src/bin/e2e.rs`): a classic text box
-and Edge. The owner fills in the rest on a real computer.
+and Edge. The rest needs a real computer.
 
 | App | Typing (`tôi có meeting`) | Backspace toggle (`last`) | Enter toggle | Checked | Notes |
 |---|---|---|---|---|---|

@@ -98,7 +98,7 @@ struct Switch {
     learn: Option<Key>,
     /// Set when `to` is the form the app chose at the boundary, so this
     /// toggle goes back to it: cancels the toggle that went away from it
-    /// (D38, owner decision: only where the word ends up counts).
+    /// (D38: only where the word ends up counts).
     back: Option<Undo>,
     /// The text of [`Form::Fixed`].
     fix: Option<Fix>,
@@ -431,7 +431,7 @@ impl Engine {
             toggle = None;
         }
         // Offered after every boundary, Enter and Tab included (SPEC
-        // section 4; owner decision on P1-07).
+        // section 4).
         if let Some((shown, learnable)) = toggle {
             let switch = Switch {
                 word: self.word,
@@ -950,14 +950,55 @@ impl Engine {
 
 /// Delete may switch a word shown as its keys to its Telex output: a real
 /// syllable (`last`, lát), an English word typed with a doubled last key
-/// (`off`, of), or, for keys that are no English word, one vowel group (`zif`,
-/// zì; `kura`, kủa). D88.
+/// (`off`, of), or, for keys that are no English word, a word in chat or
+/// place-name spelling (`zif`, zì; `kuar`, kủa; `Buks`, Búk). D88, D89, D91.
 fn can_switch_to_output(w: &Word) -> bool {
     let out = w.output();
     let out = out.as_chars();
     is_valid_syllable(out)
         || (ends_with_escape(w) && is_english_chars(out))
-        || (!is_english_chars(w.raw()) && vowel_group_count(out) == 1)
+        || (!is_english_chars(w.raw())
+            && w.is_standard_typing()
+            && !w.is_escaped()
+            && !has_tone_key_before_vowel(w.raw())
+            && reads_as_word(out))
+}
+
+/// A tone key between two vowels, as in many foreign names (`Fuji`, `Jose`,
+/// `Kofi`). Chat Vietnamese has the tone key after the vowels (D91).
+fn has_tone_key_before_vowel(raw: &[char]) -> bool {
+    let vowel = |c: char| matches!(c.to_ascii_lowercase(), 'a' | 'e' | 'i' | 'o' | 'u' | 'y');
+    let tone = |c: char| matches!(c.to_ascii_lowercase(), 's' | 'f' | 'r' | 'x' | 'j');
+    raw.windows(3)
+        .any(|k| vowel(k[0]) && tone(k[1]) && vowel(k[2]))
+}
+
+/// `out` is a syllable in use once its foreign first consonant is written the
+/// Vietnamese way: `zì` (dì), `kủa` (của); or the place name Búk (Krông Búk).
+/// D89, D91.
+fn reads_as_word(out: &[char]) -> bool {
+    const ONSETS: [(char, &[char]); 6] = [
+        ('z', &['d']),
+        ('f', &['p', 'h']),
+        ('j', &['g', 'i']),
+        ('j', &['c', 'h']),
+        ('w', &['q', 'u']),
+        ('k', &['c']),
+    ];
+    let Some((first, rest)) = out.split_first() else {
+        return false;
+    };
+    matches!(out, ['b' | 'B', 'ú' | 'Ú', 'k' | 'K'])
+        || ONSETS
+            .iter()
+            .filter(|(c, _)| first.eq_ignore_ascii_case(c))
+            .any(|(_, onset)| {
+                let mut buf = ['\0'; MAX_WORD_KEYS + 2];
+                let n = onset.len() + rest.len();
+                buf[..onset.len()].copy_from_slice(onset);
+                buf[onset.len()..n].copy_from_slice(rest);
+                used::position(&buf[..n]).is_some()
+            })
 }
 
 /// The word's keys are the start of an English word, its output can still

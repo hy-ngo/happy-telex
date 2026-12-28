@@ -229,7 +229,7 @@ fn rule3d_english_determiner_makes_the_next_tie_word_english() {
 
 #[test]
 fn rule3d_unchanged_english_words_are_evidence() {
-    // Owner decision (D31): `I` and `a` count as English, so `need` is not
+    // Decision (D31): `I` and `a` count as English, so `need` is not
     // alone. A single English noun still leaves `car` to its default (D9).
     check(&[
         ("I need a car", "I need a car"),

@@ -1,6 +1,6 @@
 # Happy Telex on Windows: design note
 
-Issue #17 (P5-01). Status: **approved by the owner on 2026-12-12 (D67) and built in
+Issue #17 (P5-01). Status: **approved on 2026-12-12 (D67) and built in
 `windows/`.** Where the code differs from the approved note, D69 says how and why; the
 sections below have been corrected to match.
 
@@ -9,7 +9,7 @@ not change: the Windows app uses the same engine (`core/`) and the same five tes
 (SPEC section 8), unchanged. Only the platform layer is new, the Windows counterpart of the
 Swift code in `macos/`.
 
-The choices that need the owner's decision are collected in [section 12](#12-decisions-for-the-owner).
+The choices that needed a decision are collected in [section 12](#12-decisions).
 Everything marked **(verify)** cannot be confirmed without a real Windows machine; section 11
 lists those checks.
 
@@ -149,7 +149,7 @@ the shell must find out itself:
 
 - **Windows sign-in, lock screen and "Run as administrator" prompts** run on a separate
   secure desktop. Hooks do not run there; nothing to do.
-- **Password fields get Telex like any other field** (owner decision, D71). The Mac app cannot
+- **Password fields get Telex like any other field** (decided D71). The Mac app cannot
   do this: macOS does not deliver those keys to it. Cost: a password with Telex sequences can
   come out changed (`Minhs` gives `Mính`), the user sees only dots, and the login fails. Ways
   round it: the on/off switch, or excluding the app. Password managers are on the excluded
@@ -220,7 +220,7 @@ UniKey, EVKey or OpenKey. These are not input methods Windows knows about: they 
 like Happy Telex. Two Telex programs at once garble every word, and their English mode
 cannot be seen from outside. Proposal: when one of them is running, Happy Telex pauses, dims
 its icon and says why in the menu, the same way the Mac menu says another input source is
-selected (issue #36). Owner decision B.
+selected (issue #36). Decision B.
 
 ### Rule 6. Hook watchdog
 
@@ -262,8 +262,7 @@ They have no Mac-specific code, so the port is line by line.
 
 ## 4. Tray icon and menu
 
-The menu matches the Mac menu (SPEC 7, D47) and uses the same Vietnamese text
-(`docs/UI-WORDING.md`); left click and right click both open it.
+The menu matches the Mac menu (SPEC 7, D47) and uses the same Vietnamese text; left click and right click both open it.
 
 ```
 [Tạm dừng: ... or đang tắt lines, only when paused or off]
@@ -351,22 +350,22 @@ below are what was published in 2025 and must be checked before buying.
 
 | Option | Cost per year (approx.) | Who can get it | Notes |
 |---|---|---|---|
-| A. No signature | 0 | Anyone | Fine for the owner's own testing (like the Mac's phase 3). Not for public release: SmartScreen warning and more antivirus flags |
-| B. SignPath Foundation (free signing for open-source projects) | 0 | Open-source projects with an approved license (MIT qualifies), after their review | Releases must be built by CI from the public repo (we do that anyway). The publisher shown is "SignPath Foundation", not the owner's name |
-| C. Microsoft Trusted Signing (Azure) | about 120 USD (9.99 USD per month) | Companies, and individual developers in some countries only (USA and Canada when last checked) | Cheapest paid option, works well with GitHub Actions, publisher shows the owner's name. **Likely not available to an individual in Vietnam** |
-| D. Certum open-source code signing certificate | about 50 to 100 EUR, plus a card reader the first year | Individual open-source developers, worldwide | Publisher shows the owner's name. The key lives on a smart card (or Certum's cloud service), which makes signing from GitHub Actions harder |
+| A. No signature | 0 | Anyone | Fine for testing (like the Mac's phase 3). Not for public release: SmartScreen warning and more antivirus flags |
+| B. SignPath Foundation (free signing for open-source projects) | 0 | Open-source projects with an approved license (MIT qualifies), after their review | Releases must be built by CI from the public repo (we do that anyway). The publisher shown is "SignPath Foundation", not the maintainer's name |
+| C. Microsoft Trusted Signing (Azure) | about 120 USD (9.99 USD per month) | Companies, and individual developers in some countries only (USA and Canada when last checked) | Cheapest paid option, works well with GitHub Actions, publisher shows the maintainer's name. **Likely not available to an individual in Vietnam** |
+| D. Certum open-source code signing certificate | about 50 to 100 EUR, plus a card reader the first year | Individual open-source developers, worldwide | Publisher shows the maintainer's name. The key lives on a smart card (or Certum's cloud service), which makes signing from GitHub Actions harder |
 | E. Standard (OV) certificate from Sectigo, SSL.com, DigiCert... | about 200 to 500 USD, plus hardware token or cloud-signing fee | Individuals or companies, after identity checks | Since 2023 the key must be on a hardware token or cloud service |
 | F. EV certificate | about 300 to 600 USD | Registered companies | Used to give instant SmartScreen trust; Microsoft says it no longer does. Not worth the extra |
 | G. Microsoft Store | 0 to about 19 USD once | Individuals and companies | The Store signs the app. But a global keyboard hook needs a "full trust" package and an explanation for Store review; uncertain to pass. A later step, not the first |
 
-Recommendation: A for the owner's own testing, then B for the public release; D if SignPath
-does not accept the project or takes too long. Owner decision D.
+Recommendation: A for testing, then B for the public release; D if SignPath
+does not accept the project or takes too long. Decision D.
 
 ### Before applying to SignPath Foundation
 
 SignPath's conditions (signpath.org/terms, read December 2026; check again before applying)
 mean the project **cannot apply until an unsigned Windows release exists**. The application
-form is at signpath.org/apply. The owner fills it in; it asks for the owner's own details.
+form is at signpath.org/apply. A maintainer fills it in; it asks for personal details.
 SignPath may refuse without giving a reason, and there is no appeal, so apply once, when
 everything below is true.
 
@@ -415,7 +414,7 @@ code (section 7), and link the source. If SignPath refuses, fall back to D (Cert
 Recommendation: a per-user Inno Setup installer (`happyTelex-Setup-0.1.0.exe`) on GitHub
 Releases, unsigned for now (D67), plus the same program as a zip for people
 who prefer it. `winget` (the Windows package manager) can list the installer later at no cost.
-Owner decision E.
+Decision E.
 
 ## 10. Language and toolkit for the shell
 
@@ -439,8 +438,8 @@ apps need a real computer (section 11).
 
 ## 11. What cannot be verified without a real Windows machine
 
-CI runs the unit tests and types into a plain text box and Edge. Everything below needs the
-owner (or a tester) on a real Windows 10 or 11 computer, ideally both, with a Vietnamese user's usual apps:
+CI runs the unit tests and types into a plain text box and Edge. Everything below needs a
+tester on a real Windows 10 or 11 computer, ideally both, with a Vietnamese user's usual apps:
 
 1. Typing and toggle in Notepad, Word, Chrome, Edge, and the Electron apps (Zalo, Slack,
    Claude, Signal, Messenger), also with fast overlapping keys (D39).
@@ -459,7 +458,7 @@ owner (or a tester) on a real Windows 10 or 11 computer, ideally both, with a Vi
 11. Touch-screen taps and pen input resetting the word.
 12. Remote Desktop to a machine that also runs Happy Telex.
 
-## 12. Decisions for the owner
+## 12. Decisions
 
 All approved as recommended on 2026-12-12 (D67, D68).
 

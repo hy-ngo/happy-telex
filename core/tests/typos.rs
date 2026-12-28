@@ -21,6 +21,41 @@ fn one_wrong_key_is_fixed_at_the_space() {
     }
 }
 
+/// D90: a syllable that is spelled right but that nobody writes.
+#[test]
+fn unused_syllable_is_fixed() {
+    for (keys, want) in [
+        ("trore ", "trở "),
+        ("Trore ", "Trở "),
+        ("troer ", "trở "),
+        ("ddang trore veef ", "đang trở về "),
+        ("trore \u{8}", "trỏe "),
+        ("trore \u{8}\u{8} \u{8}", "trở "),
+        // Only at a space.
+        ("trore.", "trỏe."),
+    ] {
+        assert_eq!(run_line_fixing(keys), want, "keys {keys:?}");
+    }
+    assert_eq!(run_line("trore "), "trỏe ", "off on Windows");
+}
+
+/// D90: rare but real words stay, and no fix gives a vulgar word.
+#[test]
+fn rare_words_are_left_alone() {
+    for (keys, want) in [
+        ("ngow ngacs ", "ngơ ngác "),
+        ("ddumf boc ", "đùm boc "),
+        ("choenf ", "choèn "),
+        ("ddotj ", "đọt "),
+        ("ddutj ", "đụt "),
+        ("lomof ", "lồm "),
+        ("vawcj ", "vặc "),
+        ("guoofi ", "guồi "),
+    ] {
+        assert_eq!(run_line_fixing(keys), want, "keys {keys:?}");
+    }
+}
+
 #[test]
 fn delete_brings_back_the_keys_typed() {
     for (keys, want) in [

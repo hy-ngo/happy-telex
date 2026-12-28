@@ -3,8 +3,8 @@ import Foundation
 /// The app's identity, in one place. `scripts/build-mac.sh` writes the same
 /// bundle id into Info.plist; a unit test checks the two match.
 ///
-/// The bundle id is proposed in issue P2-02; the owner confirms it before
-/// release (changing it later makes macOS ask for Accessibility again).
+/// Do not change the bundle id: macOS would ask every user for Accessibility
+/// again.
 public enum AppIdentity {
     public static let bundleID = "dev.gethappy.happytelex"
     /// The name users see: menu bar, windows, Finder, Dock.

@@ -61,7 +61,7 @@ Nếu cách viết còn lại không phải là chữ có nghĩa, từ sẽ khô
 
 Muốn đổi lại, bấm Space rồi Delete. Với `last`: Delete ra **lát**, Delete tiếp xoá dấu cách, Space rồi Delete ra **last**.
 
-**Gõ trượt phím (đang thử).** Từ dài từ 5 phím, sai đúng một phím bên cạnh, sẽ tự sửa khi bấm Space: `reqyest` thành **request**, `khpong` thành **không**. Bấm Delete ngay sau đó để lấy lại chữ đã gõ. Bản Windows chưa có.
+**Gõ trượt phím (đang thử).** Từ dài từ 5 phím, sai đúng một phím bên cạnh, sẽ tự sửa khi bấm Space: `reqyest` thành **request**, `khpong` thành **không**, `trore` thành **trở**. Bấm Delete ngay sau đó để lấy lại chữ đã gõ. Bản Windows chưa có.
 
 ## 5. Máy học như thế nào
 
@@ -99,7 +99,7 @@ happyTelex không lưu và không gửi đi chữ nào bạn gõ. Trong ô nhậ
 
 ## Windows
 
-Bản Windows đang thử nghiệm, chưa phát hành chính thức. Cách gõ, cách học từ và menu giống bản Mac (mục 3 đến 9). Phím **Delete** trong hướng dẫn này là phím **Backspace** trên bàn phím Windows.
+Bản Windows đang thử nghiệm. Tải file **happyTelex-Setup** ở trang [Releases](https://github.com/hy-ngo/happy-telex/releases), mục **cho Windows**. Cách gõ, cách học từ và menu giống bản Mac (mục 3 đến 9). Phím **Delete** trong hướng dẫn này là phím **Backspace** trên bàn phím Windows.
 
 Cần Windows 10 (bản 1809 trở lên) hoặc Windows 11, máy Intel hoặc AMD 64-bit.
 

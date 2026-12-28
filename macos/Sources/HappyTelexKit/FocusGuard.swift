@@ -18,7 +18,7 @@ public struct FocusSnapshot: Equatable {
     }
 }
 
-/// The Delete toggle after Enter and Tab (D36, owner decision 2026-12-10).
+/// The Delete toggle after Enter and Tab (D36, decided 2026-12-10).
 ///
 /// The toggle deletes the word and its boundary and types both again. After
 /// Enter or Tab that is only safe if the caret is still right after the word
@@ -52,7 +52,7 @@ public enum FocusGuard {
     }
 
     /// The Delete toggle after any other boundary, and its repeat after
-    /// Space (D40, owner decision 2026-12-10: "check, and toggle when unsure").
+    /// Space (D40, decided 2026-12-10: "check, and toggle when unsure").
     ///
     /// macOS autocorrect (TextEdit, Notes, Safari) can change a word right
     /// after Happy Telex typed it: `bus` restored at the Space became "bú".

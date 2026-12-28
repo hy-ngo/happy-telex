@@ -1,4 +1,4 @@
-//! The typing path must not allocate (CLAUDE.md rule 1, SPEC section 7).
+//! The typing path must not allocate (CONTRIBUTING.md rule 1, SPEC section 7).
 //! A counting allocator records allocations made on this test's thread while
 //! keys, boundaries, deletes and resets are fed to the engine.
 

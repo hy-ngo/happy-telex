@@ -69,7 +69,7 @@ fn vietnamese_shows_while_typing() {
     }
 }
 
-/// Owner's examples: English as soon as it can be told.
+/// Examples: English as soon as it can be told.
 #[test]
 fn english_shows_as_typed_as_soon_as_possible() {
     // Never anything but the keys.
@@ -204,7 +204,7 @@ fn likely_english_beginnings_show_as_typed() {
     // The tone typed early: no `mows`, no `boso`.
     assert_eq!(screens("mowsi")[2..], ["mơ", "mớ", "mới"]);
     assert_eq!(screen("boso"), "bố");
-    // Whole words typed often, two the owner chose, and escapes stay.
+    // Whole words typed often, two exceptions, and escapes stay.
     for (keys, want) in [
         ("af", "à"),
         ("ar", "ả"),

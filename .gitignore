@@ -30,3 +30,7 @@ android/local.properties
 *.keystore
 *.apk
 windows/installer/output/
+# Personal notes for coding tools.
+CLAUDE.md
+CLAUDE.local.md
+.claude/

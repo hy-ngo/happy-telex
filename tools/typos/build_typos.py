@@ -5,7 +5,7 @@ A space fixes a word with one wrong key (`reqyest`, request). The candidate is
 chosen by frequency. Names, brands and other real words our dictionary lacks
 would be "fixed" too (`james`, names), so every word that wordfreq knows in
 English or Vietnamese and that the engine would change is listed and left alone.
-Vietnamese syllables typed without marks (`khach`) are not (owner decision).
+Vietnamese syllables typed without marks (`khach`) are not.
 
 License: this script is MIT. Its OUTPUT is derived from wordfreq data and is
 licensed CC BY-SA 4.0, like the tie table (DECISIONS.md D28, NOTICE).

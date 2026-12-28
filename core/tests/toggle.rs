@@ -85,7 +85,8 @@ fn toggle_works_for_restored_words_and_escapes() {
         ("off \u{8}", "of "),
         // Rule 4d: chat spellings and names with one vowel group (D88).
         ("zif \u{8}", "zì "),
-        ("kura \u{8}", "kủa "),
+        ("kuar \u{8}", "kủa "),
+        ("jowif \u{8}", "jời "),
         ("Buks \u{8}", "Búk "),
         // Rule 4b: the doubled-key escape can be undone (D27).
         ("ass \u{8}", "ass "),
@@ -105,6 +106,23 @@ fn no_toggle_to_impossible_vietnamese() {
         ("beep \u{8}", "beep"),
         ("thanks \u{8}", "thanks"),
         ("Wilson \u{8}", "Wilson"),
+        // Names the dictionary lacks (D89).
+        ("Telex \u{8}", "Telex"),
+        ("telex.\u{8}", "telex"),
+        ("gox Telex \u{8}", "gõ Telex"),
+        ("London \u{8}", "London"),
+        ("York \u{8}", "York"),
+        ("Texas \u{8}", "Texas"),
+        ("wwe \u{8}", "wwe"),
+        // No word reads like that, or a tone key between vowels (D91).
+        ("Fuji \u{8}", "Fuji"),
+        ("Jose \u{8}", "Jose"),
+        ("Joji \u{8}", "Joji"),
+        ("Kofi \u{8}", "Kofi"),
+        ("fifa \u{8}", "fifa"),
+        ("kura \u{8}", "kura"),
+        ("Zorn \u{8}", "Zorn"),
+        ("Saks \u{8}", "Saks"),
         // A doubled key: "clas" and "bets" are not what the keys were for.
         ("class \u{8}", "class"),
         ("bests \u{8}", "bests"),
@@ -432,7 +450,7 @@ fn proper_names_that_are_syllables_escape_with_a_doubled_tone_key() {
 #[test]
 fn space_then_delete_repeats_the_toggle() {
     check(&[
-        // The owner's case: Delete removes the space, Space, Delete switches.
+        // The usual case: Delete removes the space, Space, Delete switches.
         ("last \u{8}\u{8} \u{8}", "last "),
         // As many rounds as the user likes.
         ("last \u{8}\u{8} \u{8}\u{8} \u{8}", "lát "),
@@ -485,7 +503,7 @@ fn delete_delete_is_still_a_normal_delete() {
 
 #[test]
 fn only_space_repeats_the_toggle() {
-    // Owner decision: after the boundary is deleted, only Space offers the
+    // Decision: after the boundary is deleted, only Space offers the
     // toggle again. Punctuation, Enter and Tab type normally and Delete
     // removes them.
     check(&[

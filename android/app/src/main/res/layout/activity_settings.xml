@@ -83,6 +83,30 @@
                 android:textSize="17sp" />
         </LinearLayout>
 
+        <!-- The short guide, right under the field to try it in (D92). -->
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                style="@style/CardTitle"
+                android:text="@string/guide_title" />
+
+            <TextView
+                style="@style/CardBody"
+                android:text="@string/guide_type" />
+
+            <TextView
+                style="@style/CardBody"
+                android:text="@string/guide_switch" />
+
+            <TextView
+                style="@style/CardBody"
+                android:text="@string/guide_slip" />
+
+            <TextView
+                style="@style/CardBody"
+                android:text="@string/guide_send" />
+        </LinearLayout>
+
         <LinearLayout style="@style/Card">
 
             <TextView

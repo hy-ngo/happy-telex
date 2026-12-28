@@ -42,7 +42,7 @@ EARLY_RATIO = 10
 AFTER_ENGLISH_RATIO = 0.2
 # A whole Vietnamese word typed at least this often per million stays.
 WHOLE_WORD = 20
-# Whole words that stay whatever their frequency (owner decisions).
+# Whole words that stay whatever their frequency.
 KEEP = {"lì", "dì"}
 OUT = os.path.join(ROOT, "core", "src", "early_data.rs")
 HEADER = """\

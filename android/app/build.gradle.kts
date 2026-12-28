@@ -13,7 +13,7 @@ val commitCount: Int = providers.exec {
     isIgnoreExitValue = true
 }.standardOutput.asText.map { it.trim().toIntOrNull() ?: 1 }.getOrElse(1)
 
-// The owner's release key (D63). It lives outside the repository: CI takes it
+// The project's release key (D63). It lives outside the repository: CI takes it
 // from GitHub secrets, a computer from these two variables. Without them the
 // release build is signed with this machine's debug key.
 val releaseKeystore: String? = System.getenv("HAPPYTELEX_KEYSTORE")?.takeIf { it.isNotEmpty() }
@@ -28,7 +28,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = commitCount
-        versionName = "0.1.8"
+        versionName = "0.1.9"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         externalNativeBuild {
@@ -70,7 +70,7 @@ android {
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         }
         // For phones (D60): not debuggable (Android runs debug apps slower),
-        // trimmed by R8, phone processors only. Signed with the owner's
+        // trimmed by R8, phone processors only. Signed with the project's
         // release key when it is available (D63).
         release {
             isMinifyEnabled = true

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Every piece of text in the Android app. Vietnamese, like the Mac app (docs/UI-WORDING.md). -->
+<!-- Every piece of text in the Android app. Vietnamese, like the Mac app. -->
 <resources>
     <string name="app_name">happyTelex</string>
     <string name="ime_name">happyTelex</string>
     <string name="subtype_vi">Tiếng Việt (Telex)</string>
 
-    <string name="tagline">Gõ tiếng Anh tự nhiên với Telex, không cần chuyển chế độ gõ.</string>
+    <string name="tagline">Gõ tiếng Việt và tiếng Anh cùng lúc, không cần chuyển chế độ.</string>
 
     <!-- Setup: one step at a time; hidden once happyTelex is in use. -->
     <string name="step_enable">Bước 1/2: Bật bàn phím</string>
@@ -17,14 +17,20 @@
     <string name="status_ready">✓ Đang dùng happyTelex</string>
 
     <string name="try_title">Gõ thử</string>
-    <string name="try_hint">tooi cos meeting → tôi có meeting</string>
+    <string name="try_hint">Gõ thử ở đây</string>
+
+    <string name="guide_title">Cách dùng</string>
+    <string name="guide_type"><b>Gõ Telex như bình thường.</b> Từ tiếng Anh tự giữ nguyên: tooi cos meeting → tôi có meeting</string>
+    <string name="guide_switch"><b>Từ hiện sai?</b> Bấm Xóa ngay sau dấu cách hoặc dấu câu để đổi: last → lát</string>
+    <string name="guide_slip"><b>Gõ nhầm phím bên cạnh?</b> Dấu cách tự sửa từ có 5 phím trở lên: reqyest → request</string>
+    <string name="guide_send"><b>Trước khi gửi,</b> kết thúc từ cuối bằng dấu cách hoặc dấu câu (. , \? !) để từ đó được sửa đúng.</string>
 
     <string name="keys_title">Phím</string>
     <string name="sound_switch">Âm thanh khi gõ</string>
     <string name="vibration_switch">Rung khi gõ</string>
 
     <string name="learned_title">Từ đã học: %1$d</string>
-    <string name="learned_how">Bấm Xóa ngay sau dấu cách để đổi cách viết từ vừa gõ. Đổi cùng một từ hai lần thì từ đó được ghi nhớ.</string>
+    <string name="learned_how">Đổi cùng một từ hai lần thì từ đó được ghi nhớ.</string>
     <string name="learned_word">%1$s → %2$s</string>
     <!-- Read aloud by screen readers. -->
     <string name="learned_open">Từ đã học: %1$d. Chạm để mở danh sách.</string>
@@ -36,11 +42,11 @@
     <string name="clear_confirm">Xóa tất cả</string>
     <string name="clear_cancel">Hủy</string>
 
-    <string name="privacy">Không chữ nào bạn gõ được lưu lại hay gửi đi. happyTelex không truy cập mạng; chỉ danh sách từ đã học được lưu trên máy này.</string>
+    <string name="privacy">happyTelex không truy cập mạng. Từ đã học được lưu lại chỉ trên máy này.</string>
     <string name="version_line">happyTelex %1$s</string>
 
     <string name="space_label">happyTelex</string>
-    <string name="space_label_passive">Không gõ Telex ở ô này</string>
+    <string name="space_label_passive">Đã tắt Telex</string>
     <string name="enter_send">Gửi</string>
     <string name="enter_search">Tìm</string>
     <string name="enter_go">Đi</string>

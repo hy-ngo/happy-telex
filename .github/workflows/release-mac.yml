@@ -1,14 +1,14 @@
 name: Release Mac app
 
-# Builds the public happyTelex.dmg, signed with the owner's release
+# Builds the public happyTelex.dmg, signed with the project's release
 # certificate (D64).
 #
 # - Pushing a tag such as v0.1.0 also creates a DRAFT GitHub Release with the
-#   .dmg attached. Nobody but the owner sees it until they press Publish.
+#   .dmg attached. Only maintainers see it until it is published.
 # - Running it by hand (Actions > Run workflow) only builds the .dmg and keeps
 #   it as a workflow artifact, for trying it before a release.
 #
-# Secrets, created by the owner with scripts/make-release-cert.sh:
+# Secrets, created once with scripts/make-release-cert.sh:
 # MAC_CERT_P12_BASE64 and MAC_CERT_PASSWORD. This workflow never runs for pull
 # requests, and uses no third-party actions, because it holds the signing key.
 on:
@@ -51,7 +51,7 @@ jobs:
           P12_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
         run: |
           if [ -z "$P12" ] || [ -z "$P12_PASSWORD" ]; then
-            echo "::error::No release certificate. The owner runs scripts/make-release-cert.sh once."; exit 1
+            echo "::error::No release certificate. Run scripts/make-release-cert.sh once."; exit 1
           fi
           kc="$RUNNER_TEMP/release.keychain-db"
           pass="$(uuidgen)"
