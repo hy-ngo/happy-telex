@@ -1,5 +1,5 @@
 //! Decision engine (SPEC section 4; DECISIONS D3, D4, D8 to D11, D13 to D15,
-//! D29, D30, D32, D35, D38, D46, D82, D83).
+//! D29, D30, D32, D35, D38, D46, D82, D83, D94).
 //!
 //! Feeds keys into a [`Word`]. While a word is being typed the screen shows
 //! Vietnamese, and the raw keys as soon as the word looks English (D82, D83).
@@ -829,11 +829,13 @@ impl Engine {
             };
         }
         // Rule 2: a valid syllable whose keys are not English. Delete switches
-        // it only when the keys start with w (`wf`, ừ): no Vietnamese word is
-        // spelled that way, so the letter may be meant (D82).
+        // it only when the keys may be meant as typed: they start with w
+        // (`wf`, ừ; D82), nobody writes the syllable (`pos`, pó), or they are
+        // a listed acronym in small letters (`usa`, úa). D94.
+        let starts_with_w = matches!(raw.first(), Some('w' | 'W'));
         if valid && !raw_en {
             return Decision {
-                toggle: matches!(raw.first(), Some('w' | 'W')),
+                toggle: starts_with_w || typo::nobody_writes(out) || in_sorted_list(raw, &ACRONYMS),
                 ..kept(w.has_vietnamese_mark().then_some(Lang::Vietnamese))
             };
         }
@@ -880,9 +882,14 @@ impl Engine {
                 ..kept(None)
             };
         }
-        // Rule 4c: Vietnamese abbreviation or typo (`đc`).
+        // Rule 4c: Vietnamese abbreviation or typo (`đc`). Delete switches it
+        // (`Howard`, "Hởad"), but not with a đ, the letter of Vietnamese
+        // abbreviations (D94).
         if protected_fragment(w, out) {
-            return kept(Some(Lang::Vietnamese));
+            return Decision {
+                toggle: !out.iter().any(|c| matches!(c, 'đ' | 'Đ')),
+                ..kept(Some(Lang::Vietnamese))
+            };
         }
         // Rule 4d: names and unknown foreign words.
         Decision {

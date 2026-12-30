@@ -616,5 +616,15 @@ Decision 2026-12-28.
 ## D93. One version number for the three apps
 From 0.1.9 the Mac, Android and Windows apps carry the same number; Windows goes from 0.1.0 to 0.1.9. They share the engine, so one number says which rules an app has. 0.1.8 was only a test build.
 
+## D94. Delete switches Vietnamese that nobody writes back to the keys
+User report 2026-12-30: `pos`, Space gives "pó", and Delete only removed the space. `pos` is not a dictionary word, so rule 2 took "pó" as certain Vietnamese, and such words did not toggle (D32, D82).
+- **Rule 2.** The word switches when nobody writes the syllable (the test of D90: not in the used list, not in `RARE`), or when the keys are a listed acronym (D50) in small letters (`usa`, `os`). Any order of the marks counts (`paris`, "pái").
+- **Rule 4c.** The word switches (`Howard`, "Hởad"; `wtf`, "ừt"; `noob`, "nôb") unless the output has a đ, the letter of Vietnamese abbreviations (`đc`, `đk`).
+- **Unchanged:** what the space gives, and learning (these toggles teach nothing). Delete after Vietnamese in use (`có `, `được `) still removes the space.
+- **Measured** on the 183,124 English words of two or more letters a-z among wordfreq's top 200,000: words changed by Telex that Delete could not switch back fell from 4,268 to 1,442. Of those, 1,424 are valid syllables, nearly all in use (`las` lá, `mary` mảy, `congo` công).
+- **Cost.** After a slip that gives such a word, the first Delete switches it instead of removing the space.
+- **Rejected:** adding `pos` to the dictionary (user decision: "pó" stays the result of the space), and switching syllables in use (Delete after "có " would give "cos ").
+- **Not released yet:** the user is collecting more reports before the next build.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

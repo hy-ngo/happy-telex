@@ -181,6 +181,48 @@ fn no_toggle_for_words_the_app_did_not_choose() {
     ]);
 }
 
+/// D94: a syllable nobody writes, an acronym in small letters, or keys that
+/// start with w switch back to the keys. Real Vietnamese does not.
+#[test]
+fn toggle_from_vietnamese_nobody_writes_to_the_keys() {
+    check(&[
+        ("pos \u{8}", "pos "),
+        ("Pos \u{8}", "Pos "),
+        ("pos, \u{8}", "pó,"),
+        ("pos,\u{8}", "pos,"),
+        ("masy pos \u{8}", "máy pos "),
+        // The second Delete removes the space; Space offers the switch again.
+        ("pos \u{8}\u{8}", "pos"),
+        ("pos \u{8}\u{8} \u{8}", "pó "),
+        // Split doubles and two tone keys too.
+        ("paris \u{8}", "paris "),
+        ("Lisa \u{8}", "Lisa "),
+        ("isp \u{8}", "isp "),
+        ("imf \u{8}", "imf "),
+        // Acronyms whose syllable is in use.
+        ("usa \u{8}", "usa "),
+        ("os \u{8}", "os "),
+        // Rule 4c, but not with a đ.
+        ("wtf \u{8}", "wtf "),
+        ("Howard \u{8}", "Howard "),
+        ("aaron \u{8}", "aaron "),
+        ("isaac \u{8}", "isaac "),
+        ("leeds \u{8}", "leeds "),
+        ("noob \u{8}", "noob "),
+        ("ddk \u{8}", "đk"),
+        ("DDC \u{8}", "ĐC"),
+        // Vietnamese people write, and rare but real words (ngác).
+        ("cos \u{8}", "có"),
+        ("tooi \u{8}", "tôi"),
+        ("nguwowif \u{8}", "người"),
+        ("ngacs \u{8}", "ngác"),
+        ("ddc \u{8}", "đc"),
+    ]);
+    // What the space gives is unchanged.
+    assert_eq!(typed("pos "), "pó ");
+    assert_eq!(typed("usa "), "úa ");
+}
+
 #[test]
 fn toggle_only_right_after_the_boundary() {
     check(&[

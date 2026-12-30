@@ -194,10 +194,13 @@ pub(crate) fn fix(word: &Word) -> Option<Fix> {
 fn is_unused(w: &Word) -> bool {
     let out = w.output();
     let out = out.as_chars();
-    !w.output_equals_raw()
-        && w.is_standard_typing()
-        && used::position(out).is_none()
-        && !listed(RARE, out)
+    !w.output_equals_raw() && w.is_standard_typing() && nobody_writes(out)
+}
+
+/// The syllable `out` is neither in use nor on the list of rare but real
+/// words: it is spelled right, but nobody writes it (`trỏe`, `pó`).
+pub(crate) fn nobody_writes(out: &[char]) -> bool {
+    used::position(out).is_none() && !listed(RARE, out)
 }
 
 fn listed(list: &[&str], out: &[char]) -> bool {

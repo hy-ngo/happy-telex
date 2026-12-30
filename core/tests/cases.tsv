@@ -216,7 +216,12 @@ delete	zif \b	zì\s		D88: not an English word, one vowel group
 delete	max@\b	mã@
 delete	the \b	the
 delete	ddi \b	đi		 rule 1 words do not toggle: Delete removes the space
-delete	ddc \b	đc		 rule 4c does not toggle
+delete	ddc \b	đc		 rule 4c with đ does not toggle
+delete	pos \b	pos\s		D94: nobody writes pó
+delete	usa \b	usa\s		D94: a listed acronym in small letters
+delete	wtf \b	wtf\s		D94: rule 4c without đ
+delete	Howard \b	Howard\s		D94: rule 4c without đ
+delete	cos \b	có		D94: Vietnamese in use does not toggle
 delete	test1 \b	test1
 delete	VIEETJ \b	VIỆT
 delete	file.docx \b	file.docx
