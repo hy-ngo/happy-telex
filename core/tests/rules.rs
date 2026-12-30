@@ -467,6 +467,9 @@ fn never_deletes_text_it_did_not_type() {
         // boundary ended (from `prev_floor`), and nothing before it.
         let mut floor = out.len();
         let mut prev_floor: Option<usize> = None;
+        // The start of that word, and how many Deletes from now the engine
+        // may go back into it: 1 after the boundary, 2 after a toggle (D95).
+        let mut back: Option<(usize, u8)> = None;
         for _ in 0..40 {
             seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
             let k = KEYS[(seed >> 16) as usize % KEYS.len()] as char;
@@ -474,6 +477,7 @@ fn never_deletes_text_it_did_not_type() {
                 e.reset();
                 floor = out.len();
                 prev_floor = None;
+                back = None;
                 continue;
             }
             let (action, key) = if k == '\u{8}' {
@@ -482,6 +486,21 @@ fn never_deletes_text_it_did_not_type() {
                 (e.feed_key(k), Some(k))
             } else {
                 (e.feed_boundary(k), Some(k))
+            };
+            let toggled = key.is_none() && matches!(action, Action::Replace { .. });
+            back = match (key, back) {
+                (None, Some((p, _))) if toggled && prev_floor.is_some() => Some((p, 2)),
+                (None, Some((p, 1))) => {
+                    floor = p;
+                    None
+                }
+                (None, Some((p, n))) => Some((p, n - 1)),
+                // Space offers the toggle of the same word again (D38).
+                (Some(' '), Some((p, 1))) if prev_floor.is_none() => {
+                    floor = p;
+                    None
+                }
+                _ => None,
             };
             let limit = match (key, prev_floor) {
                 (None, Some(p)) => p,
@@ -515,6 +534,7 @@ fn never_deletes_text_it_did_not_type() {
             prev_floor = None;
             if key.is_some_and(|c| !c.is_alphanumeric()) {
                 prev_floor = Some(floor);
+                back = Some((floor, 1));
                 floor = out.len();
             }
             if key.is_none() && out.len() < floor {

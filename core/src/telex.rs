@@ -127,6 +127,15 @@ const VOWELS: [[char; 6]; 12] = [
     ['y', 'ý', 'ỳ', 'ỷ', 'ỹ', 'ỵ'],
 ];
 
+/// The letter in lowercase, without its tone.
+pub(crate) fn without_tone(c: char) -> char {
+    let c = c.to_lowercase().next().unwrap_or(c);
+    VOWELS
+        .iter()
+        .find(|row| row.contains(&c))
+        .map_or(c, |row| row[0])
+}
+
 fn vowel_row(base: char, mark: Mark) -> Option<usize> {
     Some(match (base, mark) {
         ('a', Mark::None) => 0,
