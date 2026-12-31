@@ -217,6 +217,33 @@ fn likely_english_beginnings_show_as_typed() {
     }
 }
 
+/// A doubled tone key never vanishes from a word shown as typed (D96).
+#[test]
+fn a_doubled_key_does_not_vanish() {
+    for word in [
+        "possible", "terrible", "marriage", "effort", "suffer", "Possible",
+    ] {
+        for (i, s) in screens(word).iter().enumerate() {
+            assert_eq!(s, &word[..=i], "{word}");
+        }
+    }
+    for (keys, want) in [
+        // The space decides as before.
+        ("poss ", "pos "),
+        ("terr ", "ter "),
+        // Escapes: after a common English word, and where a mark was shown.
+        ("ass", "as"),
+        ("hass", "has"),
+        ("sess", "ses"),
+        ("carr", "car"),
+        // Delete takes one letter off.
+        ("possi\u{8}", "poss"),
+        ("poss\u{8}", "pos"),
+    ] {
+        assert_eq!(screen(keys), want, "keys {keys:?}");
+    }
+}
+
 /// Right after English, less is enough (D87).
 #[test]
 fn after_english_more_beginnings_show_as_typed() {

@@ -302,9 +302,13 @@ impl Engine {
         let prefix = ascii_word(raw, &mut buf).is_some_and(english::is_english_prefix);
         if w.is_escaped() {
             // `less`, `offi`, `canad`; but `ass` shows "as", as the boundary
-            // will.
+            // will. Where the keys were already shown as typed, the second key
+            // must not vanish (`pos`, then `poss`; `marr`), unless they are
+            // one of the most common English words (`as`, `is`, `has`), which
+            // many people type with the escape (D96).
+            let kept = || self.shown == Form::Raw && !is_common_english(&raw[..raw.len() - 1]);
             return self.decide(' ', self.determiner).form == Form::Raw
-                || (prefix && !ends_with_escape(w));
+                || (prefix && (!ends_with_escape(w) || kept()));
         }
         // Rule 3a: an English word with a split double or two tone keys is
         // English in any context (`data`, `cars`).
@@ -1256,6 +1260,12 @@ fn lowercase_is(raw: &[char], f: impl Fn(&str) -> bool) -> bool {
 fn is_english_chars(chars: &[char]) -> bool {
     let mut buf = [0u8; MAX_WORD_LEN];
     ascii_word(chars, &mut buf).is_some_and(english::is_english)
+}
+
+/// One of the most common English words (the first frequency bucket).
+fn is_common_english(chars: &[char]) -> bool {
+    let mut buf = [0u8; MAX_WORD_LEN];
+    ascii_word(chars, &mut buf).and_then(english::frequency_bucket) == Some(1)
 }
 
 /// The word typed with `raw` without the keys in `skip` (one bit per key).

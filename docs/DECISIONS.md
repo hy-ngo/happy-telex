@@ -636,5 +636,14 @@ User report 2026-12-30: "sometimes, after a typing mistake is corrected, the mar
 - **Measured** on all valid syllables, typed with the tone last or after its vowel, with 1 to n-1 letters deleted and typed again: before, 8,228 of 88,696 lost their marks. Now none does, except where the same keys typed in one go also show as English (`chats`). `core/tests/live.rs` checks this.
 - **Not released yet**, like D94.
 
+## D96. A doubled key does not vanish from a word shown as typed
+Found 2026-12-31 while looking at a report on `ses` ("sé" while typing `session`). `pos` shows as typed (D87), but `poss` still showed "pos", the result of the escape: the key seemed dead until the next letter (`possi`).
+- **Rule.** Only the screen. When the keys before the doubled one were already shown as typed, and the keys start an English word, the doubled key shows too (`poss`, `terr`, `marr`, `eff`). The space decides as before (`poss `, "pos").
+- **Except** after one of the most common English words (first frequency bucket: `as`, `is`, `has`, `if`, `her`, `yes`): people type `ass` to get "as", and a Send button sends what is on screen.
+- **Unchanged** where a mark was shown (`sess`: "sé", then "ses"): there the key does something.
+- **Measured** on the 762 beginnings of dictionary words that end in a doubled tone key or `ww`: those where the key changes nothing on screen fell from 27 to 6, all of them the exception above (`ass`, `hass`, `herr`, `iff`, `iss`, `yess`).
+- **Put off** (user decision): showing `ses`, `sur`, `thos` as typed, and what a space gives for syllables nobody writes (`pos`, "pó").
+- **Not released yet**, like D94.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.
