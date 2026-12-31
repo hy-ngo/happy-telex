@@ -8,7 +8,7 @@ version = "0.1.0"
 
 [[package]]
 name = "happy_telex_windows"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "happy_telex_core",
  "serde_json",

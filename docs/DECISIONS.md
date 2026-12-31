@@ -624,7 +624,7 @@ User report 2026-12-30: `pos`, Space gives "pó", and Delete only removed the sp
 - **Measured** on the 183,124 English words of two or more letters a-z among wordfreq's top 200,000: words changed by Telex that Delete could not switch back fell from 4,268 to 1,442. Of those, 1,424 are valid syllables, nearly all in use (`las` lá, `mary` mảy, `congo` công).
 - **Cost.** After a slip that gives such a word, the first Delete switches it instead of removing the space.
 - **Rejected:** adding `pos` to the dictionary (user decision: "pó" stays the result of the space), and switching syllables in use (Delete after "có " would give "cos ").
-- **Not released yet:** the user is collecting more reports before the next build.
+- **Released** in 0.1.10.
 
 ## D95. A word corrected with Delete keeps its marks
 User report 2026-12-30: "sometimes, after a typing mistake is corrected, the marks do not work", with `nhieefu` left on screen. Three causes, all in the engine; extends D30.
@@ -634,7 +634,7 @@ User report 2026-12-30: "sometimes, after a typing mistake is corrected, the mar
 - **Not for** an English word shown as typed (`meeting `, Delete four times, stays "meet", not "mêt"), a fixed word (D84), or after a second boundary (`nhiu, `).
 - **Safety.** Same as for the toggle: on that Delete each shell already compares the text before the cursor with what it typed and resets the engine if it differs (D36, D40). The engine still only deletes letters it showed.
 - **Measured** on all valid syllables, typed with the tone last or after its vowel, with 1 to n-1 letters deleted and typed again: before, 8,228 of 88,696 lost their marks. Now none does, except where the same keys typed in one go also show as English (`chats`). `core/tests/live.rs` checks this.
-- **Not released yet**, like D94.
+- **Released** in 0.1.10.
 
 ## D96. A doubled key does not vanish from a word shown as typed
 Found 2026-12-31 while looking at a report on `ses` ("sé" while typing `session`). `pos` shows as typed (D87), but `poss` still showed "pos", the result of the escape: the key seemed dead until the next letter (`possi`).
@@ -643,7 +643,7 @@ Found 2026-12-31 while looking at a report on `ses` ("sé" while typing `session
 - **Unchanged** where a mark was shown (`sess`: "sé", then "ses"): there the key does something.
 - **Measured** on the 762 beginnings of dictionary words that end in a doubled tone key or `ww`: those where the key changes nothing on screen fell from 27 to 6, all of them the exception above (`ass`, `hass`, `herr`, `iff`, `iss`, `yess`).
 - **Put off** (user decision): showing `ses`, `sur`, `thos` as typed, and what a space gives for syllables nobody writes (`pos`, "pó").
-- **Not released yet**, like D94.
+- **Released** in 0.1.10.
 
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.
