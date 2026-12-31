@@ -1,5 +1,5 @@
 //! Decision engine (SPEC section 4; DECISIONS D3, D4, D8 to D11, D13 to D15,
-//! D29, D30, D32, D35, D38, D46, D82, D83).
+//! D29, D30, D32, D35, D38, D46, D82, D83, D94).
 //!
 //! Feeds keys into a [`Word`]. While a word is being typed the screen shows
 //! Vietnamese, and the raw keys as soon as the word looks English (D82, D83).
@@ -23,7 +23,7 @@ use crate::syllable::{
     can_extend_to_syllable, has_tone_a_stop_final_forbids, is_valid_syllable,
     is_vietnamese_fragment, vowel_group_count,
 };
-use crate::telex::{Word, MAX_WORD_KEYS};
+use crate::telex::{without_tone, Word, MAX_WORD_KEYS};
 use crate::tie::{self, Reading, TieClass};
 use crate::typo::{self, Fix};
 use crate::used;
@@ -32,6 +32,11 @@ use crate::{Action, ActionText, MAX_ACTION_BYTES};
 // A whole word, in the widest UTF-8 encoding, always fits in one action, so
 // the "does not fit" fallback below is defensive only (D29).
 const _: () = assert!(MAX_WORD_KEYS * 4 <= MAX_ACTION_BYTES);
+
+/// The longest word, in keys, in which Delete looks for several keys that made
+/// one letter (D95). The longest syllables take 9 (`nghieengf`); the limit
+/// keeps the search short.
+const MAX_MARKED_KEYS: usize = 14;
 
 /// How the boundary will treat the current word. Only [`Mode::Telex`] may show
 /// anything but the raw keys (D82).
@@ -135,6 +140,20 @@ struct Repeat {
     stage: RepeatStage,
 }
 
+/// The word before a boundary, to go on with it if the next key is Delete
+/// (D95). Holds the state from just before the boundary.
+#[derive(Clone, Copy, Debug)]
+struct Resume {
+    word: Word,
+    mode: Mode,
+    glued: bool,
+    /// The form on screen after the boundary: `Output` or `Raw`.
+    shown: Form,
+    context: [Option<Lang>; 2],
+    determiner: bool,
+    after_apostrophe: bool,
+}
+
 /// The engine: one word buffer, sentence context and the learned words.
 #[derive(Clone, Debug)]
 pub struct Engine {
@@ -157,6 +176,8 @@ pub struct Engine {
     toggle: Option<Toggle>,
     /// The last toggled word, for repeating the toggle with Space (D38).
     repeat: Option<Repeat>,
+    /// The word a Delete right after the boundary goes back to (D95).
+    resume: Option<Resume>,
     /// Learned defaults. Kept across resets.
     learning: Learning,
     /// Whether a toggle counts for learning (D71).
@@ -187,6 +208,7 @@ impl Engine {
             after_apostrophe: false,
             toggle: None,
             repeat: None,
+            resume: None,
             learning: Learning::new(),
             learns: true,
             fixes: false,
@@ -214,6 +236,7 @@ impl Engine {
     pub fn feed_key(&mut self, c: char) -> Action {
         self.toggle = None;
         self.repeat = None;
+        self.resume = None;
         if self.word.is_empty() {
             self.glued = self.after_glue;
             self.after_glue = false;
@@ -279,9 +302,13 @@ impl Engine {
         let prefix = ascii_word(raw, &mut buf).is_some_and(english::is_english_prefix);
         if w.is_escaped() {
             // `less`, `offi`, `canad`; but `ass` shows "as", as the boundary
-            // will.
+            // will. Where the keys were already shown as typed, the second key
+            // must not vanish (`pos`, then `poss`; `marr`), unless they are
+            // one of the most common English words (`as`, `is`, `has`), which
+            // many people type with the escape (D96).
+            let kept = || self.shown == Form::Raw && !is_common_english(&raw[..raw.len() - 1]);
             return self.decide(' ', self.determiner).form == Form::Raw
-                || (prefix && !ends_with_escape(w));
+                || (prefix && (!ends_with_escape(w) || kept()));
         }
         // Rule 3a: an English word with a split double or two tone keys is
         // English in any context (`data`, `cars`).
@@ -353,6 +380,7 @@ impl Engine {
     pub fn feed_boundary(&mut self, b: char) -> Action {
         self.toggle = None;
         let repeat = self.repeat.take();
+        self.resume = None;
         let on_screen = self.shown;
         self.shown = Form::Raw;
         // Read by `decide` below for this word; set again at the end.
@@ -373,6 +401,9 @@ impl Engine {
             }
         }
         let had_word = !self.word.is_empty();
+        let context = self.context;
+        // The form on screen after the boundary.
+        let mut form = on_screen;
         let mut action = Action::PassThrough;
         let mut evidence = None;
         // The word is shown in English (unchanged by Telex or restored).
@@ -399,6 +430,7 @@ impl Engine {
                         // Nothing changed on screen; no toggle (D29).
                         None => {}
                     }
+                    form = shown;
                     if d.toggle && shown == d.form {
                         toggle = Some((shown, d.learnable));
                     }
@@ -452,6 +484,25 @@ impl Engine {
             self.toggle = self.make_toggle(b, switch);
         }
         let raw = self.word.raw();
+        // An English word stays as it is (`meeting`, not "mêt" after a few
+        // Deletes), and so does a word that a toggle may switch.
+        if self.live
+            && had_word
+            && self.toggle.is_none()
+            && self.mode != Mode::Untracked
+            && matches!(form, Form::Output | Form::Raw)
+            && !(form == Form::Raw && is_english_chars(raw))
+        {
+            self.resume = Some(Resume {
+                word: self.word,
+                mode: self.mode,
+                glued: self.glued,
+                shown: form,
+                context,
+                determiner: after_determiner,
+                after_apostrophe,
+            });
+        }
         self.determiner = english_shown
             && b == ' '
             && (is_determiner(raw) || (after_apostrophe && is_contraction_end(raw)));
@@ -477,12 +528,40 @@ impl Engine {
     /// (D30, D82). Right after a
     /// boundary that ended a decided word, Delete switches that word to its
     /// other form and keeps the boundary (the Delete toggle); a second Delete
-    /// is a normal delete.
+    /// is a normal delete. After any other word it removes the boundary and
+    /// goes back into the word (D95).
     pub fn feed_delete(&mut self) -> Action {
         if let Some(t) = self.toggle.take() {
             return self.apply_toggle(t);
         }
         let repeat = self.repeat.take();
+        if let Some(r) = self.resume.take() {
+            self.word = r.word;
+            self.mode = r.mode;
+            self.glued = r.glued;
+            self.shown = r.shown;
+            self.context = r.context;
+            self.determiner = r.determiner;
+            self.after_apostrophe = r.after_apostrophe;
+            self.after_glue = false;
+            return Action::PassThrough;
+        }
+        if let Some(Repeat {
+            switch,
+            stage: RepeatStage::BoundaryGone,
+        }) = repeat
+        {
+            // A second Delete after a toggle: the user is correcting the word
+            // (D95). One Delete alone leaves the form they chose.
+            if self.live
+                && matches!(switch.from, Form::Output | Form::Raw)
+                && !(switch.from == Form::Raw && is_english_chars(switch.word.raw()))
+            {
+                self.glued = false;
+                self.retype_without(switch.word.raw(), 0);
+                self.shown = switch.from;
+            }
+        }
         if self.word.is_empty() {
             self.after_glue = false;
             // The space after a determiner is gone.
@@ -517,7 +596,7 @@ impl Engine {
                     return Action::PassThrough;
                 }
             } else {
-                self.retype(raw, raw.len() - 1);
+                self.retype_without(raw, 1 << (raw.len() - 1));
             }
             let action = self.redraw(&old, None);
             if self.word.is_empty() {
@@ -531,28 +610,59 @@ impl Engine {
         Action::PassThrough
     }
 
-    /// The word becomes `raw` without the key at `skip`.
-    fn retype(&mut self, raw: &[char], skip: usize) {
-        self.word.clear();
-        self.mode = self.start_mode();
-        for (i, &c) in raw.iter().enumerate() {
-            if i != skip {
-                self.add_key(c);
-            }
-        }
-    }
-
-    /// Leaves out the last key without which the output is `out` minus its
-    /// last letter. False if there is none.
+    /// Leaves out the fewest keys, the last ones first, so that the output is
+    /// `out` minus its last letter: one key for a plain letter, up to four for
+    /// a letter with marks (`ế` from `eefs`, D95). False if there are none.
     fn drop_last_letter(&mut self, old: &Word, out: &[char]) -> bool {
         let raw = old.raw();
         let Some((_, target)) = out.split_last() else {
             return false;
         };
-        (0..raw.len()).rev().any(|skip| {
-            self.retype(raw, skip);
-            self.mode == Mode::Telex && self.word.output().as_chars() == target
-        })
+        // One key. Without the last letter the tone may belong on another one
+        // (`hoàn`, then "hòa").
+        for moved in [false, true] {
+            for skip in (0..raw.len()).rev() {
+                let w = word_without(raw, 1 << skip);
+                let new = w.output();
+                let same = if moved {
+                    w.tone() == old.tone() && same_but_tone(new.as_chars(), target)
+                } else {
+                    new.as_chars() == target
+                };
+                if same && self.retype_without(raw, 1 << skip) {
+                    return true;
+                }
+            }
+        }
+        if raw.len() > MAX_MARKED_KEYS {
+            return false;
+        }
+        (2..=4).any(|n| self.drop_keys(raw, target, raw.len(), n, 0))
+    }
+
+    /// Leaves out `n` more keys before `end`, besides those in `skip`, if that
+    /// gives `target`.
+    fn drop_keys(&mut self, raw: &[char], target: &[char], end: usize, n: u32, skip: u32) -> bool {
+        if n == 0 {
+            return word_without(raw, skip).output().as_chars() == target
+                && self.retype_without(raw, skip);
+        }
+        (0..end)
+            .rev()
+            .any(|i| self.drop_keys(raw, target, i, n - 1, skip | 1 << i))
+    }
+
+    /// The word becomes `raw` without the keys in `skip`. False if Telex would
+    /// leave that word alone.
+    fn retype_without(&mut self, raw: &[char], skip: u32) -> bool {
+        self.word.clear();
+        self.mode = self.start_mode();
+        for (i, &c) in raw.iter().enumerate() {
+            if skip & (1 << i) == 0 {
+                self.add_key(c);
+            }
+        }
+        self.mode == Mode::Telex
     }
 
     /// Forget the word and the sentence context (mouse click, arrow key,
@@ -569,6 +679,7 @@ impl Engine {
         self.after_apostrophe = false;
         self.toggle = None;
         self.repeat = None;
+        self.resume = None;
         Action::PassThrough
     }
 
@@ -829,11 +940,13 @@ impl Engine {
             };
         }
         // Rule 2: a valid syllable whose keys are not English. Delete switches
-        // it only when the keys start with w (`wf`, ừ): no Vietnamese word is
-        // spelled that way, so the letter may be meant (D82).
+        // it only when the keys may be meant as typed: they start with w
+        // (`wf`, ừ; D82), nobody writes the syllable (`pos`, pó), or they are
+        // a listed acronym in small letters (`usa`, úa). D94.
+        let starts_with_w = matches!(raw.first(), Some('w' | 'W'));
         if valid && !raw_en {
             return Decision {
-                toggle: matches!(raw.first(), Some('w' | 'W')),
+                toggle: starts_with_w || typo::nobody_writes(out) || in_sorted_list(raw, &ACRONYMS),
                 ..kept(w.has_vietnamese_mark().then_some(Lang::Vietnamese))
             };
         }
@@ -880,9 +993,14 @@ impl Engine {
                 ..kept(None)
             };
         }
-        // Rule 4c: Vietnamese abbreviation or typo (`đc`).
+        // Rule 4c: Vietnamese abbreviation or typo (`đc`). Delete switches it
+        // (`Howard`, "Hởad"), but not with a đ, the letter of Vietnamese
+        // abbreviations (D94).
         if protected_fragment(w, out) {
-            return kept(Some(Lang::Vietnamese));
+            return Decision {
+                toggle: !out.iter().any(|c| matches!(c, 'đ' | 'Đ')),
+                ..kept(Some(Lang::Vietnamese))
+            };
         }
         // Rule 4d: names and unknown foreign words.
         Decision {
@@ -1142,6 +1260,31 @@ fn lowercase_is(raw: &[char], f: impl Fn(&str) -> bool) -> bool {
 fn is_english_chars(chars: &[char]) -> bool {
     let mut buf = [0u8; MAX_WORD_LEN];
     ascii_word(chars, &mut buf).is_some_and(english::is_english)
+}
+
+/// One of the most common English words (the first frequency bucket).
+fn is_common_english(chars: &[char]) -> bool {
+    let mut buf = [0u8; MAX_WORD_LEN];
+    ascii_word(chars, &mut buf).and_then(english::frequency_bucket) == Some(1)
+}
+
+/// The word typed with `raw` without the keys in `skip` (one bit per key).
+fn word_without(raw: &[char], skip: u32) -> Word {
+    let mut w = Word::new();
+    for (i, &c) in raw.iter().enumerate() {
+        if skip & (1 << i) == 0 {
+            w.push_key(c);
+        }
+    }
+    w
+}
+
+/// The same letters, with the tone on any of them.
+fn same_but_tone(a: &[char], b: &[char]) -> bool {
+    a.len() == b.len()
+        && a.iter()
+            .zip(b)
+            .all(|(&x, &y)| without_tone(x) == without_tone(y))
 }
 
 /// The text of `w`, whose Telex output is `out`, in form `form`.

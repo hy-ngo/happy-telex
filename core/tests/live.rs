@@ -217,6 +217,33 @@ fn likely_english_beginnings_show_as_typed() {
     }
 }
 
+/// A doubled tone key never vanishes from a word shown as typed (D96).
+#[test]
+fn a_doubled_key_does_not_vanish() {
+    for word in [
+        "possible", "terrible", "marriage", "effort", "suffer", "Possible",
+    ] {
+        for (i, s) in screens(word).iter().enumerate() {
+            assert_eq!(s, &word[..=i], "{word}");
+        }
+    }
+    for (keys, want) in [
+        // The space decides as before.
+        ("poss ", "pos "),
+        ("terr ", "ter "),
+        // Escapes: after a common English word, and where a mark was shown.
+        ("ass", "as"),
+        ("hass", "has"),
+        ("sess", "ses"),
+        ("carr", "car"),
+        // Delete takes one letter off.
+        ("possi\u{8}", "poss"),
+        ("poss\u{8}", "pos"),
+    ] {
+        assert_eq!(screen(keys), want, "keys {keys:?}");
+    }
+}
+
 /// Right after English, less is enough (D87).
 #[test]
 fn after_english_more_beginnings_show_as_typed() {
@@ -304,4 +331,144 @@ fn telex(s: &str) -> String {
             c => c.to_string(),
         })
         .collect()
+}
+
+/// D95: Delete goes back into the word, also through the boundary.
+#[test]
+fn a_word_corrected_with_delete_keeps_its_marks() {
+    for (keys, want) in [
+        ("nhieef\u{8}\u{8}ieefu", "nhiều"),
+        ("nhieu \u{8}\u{8}\u{8}\u{8}ieefu", "nhiều"),
+        ("nhiu, \u{8}\u{8}\u{8}\u{8}ieefu", "nhieefu"),
+        ("nhiu,\u{8}\u{8}eefu", "nhiều"),
+        ("phox\u{8}or", "phỏ"),
+        ("viet \u{8}\u{8}etj ", "việt "),
+        // A wrong key brought the keys back.
+        ("nhieeyf \u{8}\u{8}\u{8}\u{8}uf ", "nhiều "),
+        // The tone moves to the letter it belongs on.
+        ("hoafn\u{8}", "hòa"),
+        ("NHIEEF\u{8}\u{8}IEEFU", "NHIỀU"),
+        // The mark typed after the space was deleted.
+        ("nhieu \u{8}e", "nhiêu"),
+        // Words Telex leaves alone are still left alone.
+        ("file.d \u{8}dd ", "file.ddd "),
+        ("test1 \u{8}s ", "test1s "),
+        // The slip gives a word that Delete first switches to its keys (D94).
+        ("nhieefi \u{8}\u{8}\u{8}u", "nhiều"),
+        ("nhieefi \u{8}\u{8}\u{8}\u{8}eefu", "nhiều"),
+        // An English word stays as it is, and so does a switched word until
+        // a letter of it is deleted.
+        ("meeting \u{8}\u{8}\u{8}\u{8}", "meet"),
+        ("pos \u{8}\u{8}s", "poss"),
+        // The word and its boundary count again for the words after it.
+        ("cos \u{8} last ", "có lát "),
+    ] {
+        assert_eq!(screen(keys), want, "keys {keys:?}");
+    }
+    // A reset (click, focus change) forgets the word before the boundary.
+    let (mut e, mut out) = (Engine::new(), String::new());
+    "nhieu ".chars().for_each(|c| press(&mut e, &mut out, c));
+    e.reset();
+    "\u{8}\u{8}\u{8}\u{8}ieefu"
+        .chars()
+        .for_each(|c| press(&mut e, &mut out, c));
+    assert_eq!(out, "nhieefu");
+}
+
+/// The keys for `letters`, each mark right after its letter, and the tone.
+fn letter_keys(letters: &[char]) -> (String, Option<char>) {
+    const MARKED: [(&str, &str); 13] = [
+        ("aáàảãạ", "a"),
+        ("ăắằẳẵặ", "aw"),
+        ("âấầẩẫậ", "aa"),
+        ("eéèẻẽẹ", "e"),
+        ("êếềểễệ", "ee"),
+        ("iíìỉĩị", "i"),
+        ("oóòỏõọ", "o"),
+        ("ôốồổỗộ", "oo"),
+        ("ơớờởỡợ", "ow"),
+        ("uúùủũụ", "u"),
+        ("ưứừửữự", "uw"),
+        ("yýỳỷỹỵ", "y"),
+        ("đ", "dd"),
+    ];
+    let (mut keys, mut tone) = (String::new(), None);
+    for &c in letters {
+        let found = MARKED
+            .iter()
+            .find_map(|(row, k)| row.chars().position(|r| r == c).map(|i| (i, k)));
+        match found {
+            Some((i, k)) => {
+                keys.push_str(k);
+                tone = tone.or("sfrxj".chars().nth(i.wrapping_sub(1)));
+            }
+            None => keys.push(c),
+        }
+    }
+    (keys, tone)
+}
+
+/// D95: after any number of Deletes inside a word, typing the letters that are
+/// gone gives the word again, with its marks.
+#[test]
+fn letters_deleted_and_typed_again_keep_their_marks() {
+    let list = include_str!("data/vi_syllables.txt");
+    let (mut checked, mut wrong) = (0, Vec::new());
+    // A debug build is slow: it checks one syllable in 13.
+    let step = if cfg!(debug_assertions) { 13 } else { 1 };
+    let words = list
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.is_empty());
+    for word in words.step_by(step) {
+        let letters: Vec<char> = word.chars().collect();
+        let (plain, tone) = letter_keys(&letters);
+        let last = format!("{plain}{}", tone.map_or(String::new(), String::from));
+        // The tone right after its vowel.
+        let mut early = String::new();
+        for &c in &letters {
+            let (k, t) = letter_keys(&[c]);
+            early.push_str(&k);
+            early.extend(t);
+        }
+        for (keys, space) in [(&last, ""), (&early, ""), (&last, " "), (&early, " ")] {
+            if screen(keys) != word || screen(&format!("{keys} \u{8}")) != word {
+                continue;
+            }
+            for n in 1..letters.len() {
+                let start = format!("{keys}{space}{}", "\u{8}".repeat(n + space.len()));
+                let left: Vec<char> = screen(&start).chars().collect();
+                let (left_keys, left_tone) = letter_keys(&left);
+                let had_tone = left_tone.is_some();
+                // The screen went back to the keys (`hasn`): another word.
+                if left_keys != letter_keys(&letters[..letters.len() - n]).0 {
+                    continue;
+                }
+                let (mut rest, _) = letter_keys(&letters[letters.len() - n..]);
+                rest.extend(tone.filter(|_| !had_tone));
+                let got = screen(&format!("{start}{rest}"));
+                checked += 1;
+                // Typed in one go it may show as English too (`chats`).
+                let one_go = format!(
+                    "{left_keys}{}{rest}",
+                    left_tone.map_or(String::new(), String::from)
+                );
+                if got != word && got != screen(&one_go) {
+                    wrong.push(format!(
+                        "{keys}{space} -{n} {:?} {rest} {got}",
+                        left.iter().collect::<String>()
+                    ));
+                }
+            }
+        }
+    }
+    assert!(checked > 40_000 / step, "{checked}");
+    assert!(
+        wrong.is_empty(),
+        "{} of {checked}: {:#?}",
+        wrong.len(),
+        wrong
+            .iter()
+            .step_by(wrong.len() / 60 + 1)
+            .collect::<Vec<_>>()
+    );
 }

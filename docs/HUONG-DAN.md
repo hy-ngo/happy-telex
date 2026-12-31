@@ -56,6 +56,7 @@ Khi gõ xong một từ rồi bấm Space hoặc dấu câu, happyTelex chọn m
 - **Ví dụ 1:** gõ `last`, bấm Space. Màn hình hiện **last**. Bấm Delete: thành **lát**.
 - **Ví dụ 2:** gõ `this`, bấm Space. Màn hình hiện **this**. Bấm Delete: thành **thí**.
 - **Ví dụ 3:** gõ `w`, bấm Space. Màn hình hiện **w**. Bấm Delete: thành **ư**.
+- **Ví dụ 4:** gõ `pos`, bấm Space. Màn hình hiện **pó**. Bấm Delete: thành **pos**.
 
 Nếu cách viết còn lại không phải là chữ có nghĩa, từ sẽ không đổi và Delete chỉ xoá dấu cách: `despite` vẫn là **despite**.
 

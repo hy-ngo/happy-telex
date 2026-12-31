@@ -616,5 +616,34 @@ Decision 2026-12-28.
 ## D93. One version number for the three apps
 From 0.1.9 the Mac, Android and Windows apps carry the same number; Windows goes from 0.1.0 to 0.1.9. They share the engine, so one number says which rules an app has. 0.1.8 was only a test build.
 
+## D94. Delete switches Vietnamese that nobody writes back to the keys
+User report 2026-12-30: `pos`, Space gives "pó", and Delete only removed the space. `pos` is not a dictionary word, so rule 2 took "pó" as certain Vietnamese, and such words did not toggle (D32, D82).
+- **Rule 2.** The word switches when nobody writes the syllable (the test of D90: not in the used list, not in `RARE`), or when the keys are a listed acronym (D50) in small letters (`usa`, `os`). Any order of the marks counts (`paris`, "pái").
+- **Rule 4c.** The word switches (`Howard`, "Hởad"; `wtf`, "ừt"; `noob`, "nôb") unless the output has a đ, the letter of Vietnamese abbreviations (`đc`, `đk`).
+- **Unchanged:** what the space gives, and learning (these toggles teach nothing). Delete after Vietnamese in use (`có `, `được `) still removes the space.
+- **Measured** on the 183,124 English words of two or more letters a-z among wordfreq's top 200,000: words changed by Telex that Delete could not switch back fell from 4,268 to 1,442. Of those, 1,424 are valid syllables, nearly all in use (`las` lá, `mary` mảy, `congo` công).
+- **Cost.** After a slip that gives such a word, the first Delete switches it instead of removing the space.
+- **Rejected:** adding `pos` to the dictionary (user decision: "pó" stays the result of the space), and switching syllables in use (Delete after "có " would give "cos ").
+- **Released** in 0.1.10.
+
+## D95. A word corrected with Delete keeps its marks
+User report 2026-12-30: "sometimes, after a typing mistake is corrected, the marks do not work", with `nhieefu` left on screen. Three causes, all in the engine; extends D30.
+- **A letter with marks.** Delete looked for one key to leave out, but `ề` is made by three (`e`, `e`, `f`). It found none, forgot the word, and the next letters started a new word: `nhieef`, Delete twice, `ieefu` gave "nhieefu". Even `phox`, Delete, `or` gave "phor". Delete now leaves out the fewest keys that made the letter, up to four, in words of up to 14 keys. If the tone then belongs on another letter, it moves there (`hoafn`, Delete, gives "hòa").
+- **Through the boundary.** After `nhieu`, Space, the word was finished, so deleting back into it and typing the end again gave no marks. Delete right after a boundary that offers no toggle now removes the boundary and goes back into the word, with the sentence context from before it.
+- **After a toggle.** A slip such as `nhieefi` ("nhiềi") is a word Delete first switches to its keys. The next Delete still removes only the boundary, and typing goes on after the form the user chose (`pos`, D38). A third Delete, which takes a letter off the word, goes back into it: `nhieefi`, Space, Delete three times, `u` gives "nhiều" (before, "nhieefu").
+- **Not for** an English word shown as typed (`meeting `, Delete four times, stays "meet", not "mêt"), a fixed word (D84), or after a second boundary (`nhiu, `).
+- **Safety.** Same as for the toggle: on that Delete each shell already compares the text before the cursor with what it typed and resets the engine if it differs (D36, D40). The engine still only deletes letters it showed.
+- **Measured** on all valid syllables, typed with the tone last or after its vowel, with 1 to n-1 letters deleted and typed again: before, 8,228 of 88,696 lost their marks. Now none does, except where the same keys typed in one go also show as English (`chats`). `core/tests/live.rs` checks this.
+- **Released** in 0.1.10.
+
+## D96. A doubled key does not vanish from a word shown as typed
+Found 2026-12-31 while looking at a report on `ses` ("sé" while typing `session`). `pos` shows as typed (D87), but `poss` still showed "pos", the result of the escape: the key seemed dead until the next letter (`possi`).
+- **Rule.** Only the screen. When the keys before the doubled one were already shown as typed, and the keys start an English word, the doubled key shows too (`poss`, `terr`, `marr`, `eff`). The space decides as before (`poss `, "pos").
+- **Except** after one of the most common English words (first frequency bucket: `as`, `is`, `has`, `if`, `her`, `yes`): people type `ass` to get "as", and a Send button sends what is on screen.
+- **Unchanged** where a mark was shown (`sess`: "sé", then "ses"): there the key does something.
+- **Measured** on the 762 beginnings of dictionary words that end in a doubled tone key or `ww`: those where the key changes nothing on screen fell from 27 to 6, all of them the exception above (`ass`, `hass`, `herr`, `iff`, `iss`, `yess`).
+- **Put off** (user decision): showing `ses`, `sur`, `thos` as typed, and what a space gives for syllables nobody writes (`pos`, "pó").
+- **Released** in 0.1.10.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.
