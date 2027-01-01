@@ -219,6 +219,9 @@ delete	ddi \b	đi		 rule 1 words do not toggle: Delete removes the space
 delete	ddc \b	đc		 rule 4c with đ does not toggle
 delete	pos \b	pos\s		D94: nobody writes pó
 delete	usa \b	usa\s		D94: a listed acronym in small letters
+delete	asr \b	ả\s		D97: asr is English in any case
+delete	sar \b	sar\s		D97: an acronym that spells Vietnamese in use
+delete	vars \b	vars\s		D97: one tone key replaced another
 delete	wtf \b	wtf\s		D94: rule 4c without đ
 delete	Howard \b	Howard\s		D94: rule 4c without đ
 delete	cos \b	có		D94: Vietnamese in use does not toggle

@@ -223,6 +223,36 @@ fn toggle_from_vietnamese_nobody_writes_to_the_keys() {
     assert_eq!(typed("usa "), "úa ");
 }
 
+/// D97: acronyms that spell Vietnamese in use.
+#[test]
+fn acronyms_that_spell_vietnamese_in_use() {
+    check(&[
+        // English at once, in any case; Delete gives the Vietnamese.
+        ("asr ", "asr "),
+        ("Asr ", "Asr "),
+        ("ASR ", "ASR "),
+        ("irs isr ", "irs isr "),
+        ("asr \u{8}", "ả "),
+        // Vietnamese first; Delete gives the keys.
+        ("sar ", "sả "),
+        ("sar \u{8}", "sar "),
+        ("SAR \u{8}", "SAR "),
+        ("asp \u{8}", "asp "),
+        ("mis \u{8}", "mis "),
+        // One tone key replaced another.
+        ("vars ", "vá "),
+        ("vars \u{8}", "vars "),
+        ("laxf ", "là "),
+        ("laxf \u{8}", "laxf "),
+        // z takes the tone away on purpose.
+        ("cosz \u{8}", "co"),
+        // Common words: Delete removes the space.
+        ("las \u{8}", "lá"),
+        ("ar \u{8}", "ar "),
+        ("car nhaf ", "cả nhà "),
+    ]);
+}
+
 #[test]
 fn toggle_only_right_after_the_boundary() {
     check(&[
@@ -463,7 +493,8 @@ fn load_drops_bad_and_duplicate_entries() {
 }
 
 /// SPEC section 5, D32, D35: a proper name that Telex turns into a valid
-/// syllable is kept Vietnamese and Delete removes the space. Doubling the
+/// syllable is kept Vietnamese. Delete removes the space (D32), or switches
+/// a name with two tone keys (`Lars`, D97). Doubling the
 /// tone key at the end of the name gives the name (rule 4b), and Delete
 /// after that brings the typed keys back.
 #[test]
@@ -471,7 +502,7 @@ fn proper_names_that_are_syllables_escape_with_a_doubled_tone_key() {
     check(&[
         ("Lars ", "Lá "),
         ("Hans ", "Hán "),
-        ("Lars \u{8}", "Lá"),
+        ("Lars \u{8}", "Lars "),
         ("Hans \u{8}", "Hán"),
         ("Larss ", "Lars "),
         ("Hanss ", "Hans "),
