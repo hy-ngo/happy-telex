@@ -905,6 +905,7 @@ impl Engine {
 
         // An acronym typed in capitals whose Telex output is a rare
         // Vietnamese word (`USA` would give ÚA, `POS` PÓ): English (D50).
+        // Three are English in small letters too (`asr`, D97).
         if is_acronym(raw) {
             return Decision {
                 form: Form::Raw,
@@ -941,12 +942,17 @@ impl Engine {
         }
         // Rule 2: a valid syllable whose keys are not English. Delete switches
         // it only when the keys may be meant as typed: they start with w
-        // (`wf`, ừ; D82), nobody writes the syllable (`pos`, pó), or they are
-        // a listed acronym in small letters (`usa`, úa). D94.
+        // (`wf`, ừ; D82), nobody writes the syllable (`pos`, pó), they are a
+        // listed acronym (`usa`, úa; D94; `sar`, sả; D97), or one tone key
+        // replaced another (`vars`, vá; D97).
         let starts_with_w = matches!(raw.first(), Some('w' | 'W'));
         if valid && !raw_en {
             return Decision {
-                toggle: starts_with_w || typo::nobody_writes(out) || in_sorted_list(raw, &ACRONYMS),
+                toggle: starts_with_w
+                    || typo::nobody_writes(out)
+                    || in_sorted_list(raw, &ACRONYMS)
+                    || in_sorted_list(raw, &DELETE_ACRONYMS)
+                    || changed_tone(w),
                 ..kept(w.has_vietnamese_mark().then_some(Lang::Vietnamese))
             };
         }
@@ -1222,14 +1228,33 @@ const CONTRACTION_STEMS: [&str; 22] = [
 /// capitals, D50. Acronyms that are common Vietnamese words in capitals
 /// (`COS` CÓ, `LAS` LÁ, `NOS` NÓ, `MAS` MÁ, `BOS` BÓ) are left out on purpose.
 /// Sorted, lowercase.
-pub const ACRONYMS: [&str; 21] = [
-    "ar", "awb", "ddp", "eos", "eow", "er", "gaap", "ias", "ifrs", "oos", "os", "pos", "posix",
-    "pow", "roas", "ros", "sas", "sos", "sow", "sox", "usa",
+pub const ACRONYMS: [&str; 24] = [
+    "ar", "asr", "awb", "ddp", "eos", "eow", "er", "gaap", "ias", "ifrs", "irs", "isr", "oos",
+    "os", "pos", "posix", "pow", "roas", "ros", "sas", "sos", "sow", "sox", "usa",
 ];
 
-/// `raw` is all capitals and in [`ACRONYMS`].
+/// The acronyms that are English in any case: two tone keys, and no other
+/// reason to type them than correcting the tone of ả, í or ỉ (D97). Sorted.
+const ANY_CASE_ACRONYMS: [&str; 3] = ["asr", "irs", "isr"];
+
+/// Acronyms that stay Vietnamese at the boundary (`sar`, sả) but that Delete
+/// switches back to the keys (D97). Acronyms that spell common words (`cos`
+/// có, `las` lá, `bos` bó) are left out: Delete after those removes the
+/// space. Sorted, lowercase.
+const DELETE_ACRONYMS: [&str; 10] = [
+    "asp", "dex", "eps", "mis", "mos", "nas", "nes", "sar", "usp", "vas",
+];
+
+/// `raw` is all capitals and in [`ACRONYMS`], or in [`ANY_CASE_ACRONYMS`].
 pub fn is_acronym(raw: &[char]) -> bool {
-    raw.len() >= 2 && raw.iter().all(|c| c.is_ascii_uppercase()) && in_sorted_list(raw, &ACRONYMS)
+    (raw.len() >= 2 && raw.iter().all(|c| c.is_ascii_uppercase()) && in_sorted_list(raw, &ACRONYMS))
+        || in_sorted_list(raw, &ANY_CASE_ACRONYMS)
+}
+
+/// One tone key replaced another (`vars`: vả, then vá). Not after `z`, which
+/// takes a tone away on purpose (`cosz`, co).
+fn changed_tone(w: &Word) -> bool {
+    w.tone_key_count() >= 2 && !w.raw().iter().any(|c| matches!(c, 'z' | 'Z'))
 }
 
 fn is_contraction_stem(raw: &[char]) -> bool {
@@ -1387,10 +1412,14 @@ mod tests {
     }
 
     #[test]
-    fn acronyms_are_sorted_and_only_match_capitals() {
+    fn acronyms_are_sorted_and_match_the_right_case() {
         assert!(ACRONYMS.windows(2).all(|p| p[0] < p[1]));
+        assert!(DELETE_ACRONYMS.windows(2).all(|p| p[0] < p[1]));
+        assert!(ANY_CASE_ACRONYMS.windows(2).all(|p| p[0] < p[1]));
+        assert!(ANY_CASE_ACRONYMS.iter().all(|a| ACRONYMS.contains(a)));
         let k = |s: &str| is_acronym(&s.chars().collect::<Vec<_>>());
         assert!(k("USA") && k("POS") && !k("usa") && !k("Usa") && !k("COS") && !k("U"));
+        assert!(k("asr") && k("Asr") && k("ASR") && !k("sar") && !k("SAR"));
     }
 
     #[test]
