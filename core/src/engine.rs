@@ -307,8 +307,13 @@ impl Engine {
             // one of the most common English words (`as`, `is`, `has`), which
             // many people type with the escape (D96).
             let kept = || self.shown == Form::Raw && !is_common_english(&raw[..raw.len() - 1]);
+            // The same for a third tone key (`posss` after "poss", D98).
+            let out = w.output();
             return self.decide(' ', self.determiner).form == Form::Raw
-                || (prefix && (!ends_with_escape(w) || kept()));
+                || (prefix && (!ends_with_escape(w) || kept()))
+                || (self.shown == Form::Raw
+                    && has_tripled_escape(w)
+                    && !is_english_chars(out.as_chars()));
         }
         // Rule 3a: an English word with a split double or two tone keys is
         // English in any context (`data`, `cars`).
@@ -992,8 +997,10 @@ impl Engine {
             };
         }
         // Inside the word, the output is kept only when it is an English
-        // word (`Tonssa` stays as typed by rule 4d).
-        if has_doubled_tone_key(raw) && is_english_chars(out) {
+        // word (`Tonssa` stays as typed by rule 4d), or when the tone key was
+        // typed a third time: each key after the escape adds one letter
+        // (`sesss` gives `sess`, D98).
+        if (has_doubled_tone_key(raw) && is_english_chars(out)) || has_tripled_escape(w) {
             return Decision {
                 toggle: true,
                 ..kept(None)
@@ -1346,6 +1353,23 @@ fn ends_with_escape(w: &Word) -> bool {
     a == raw[n - 1].to_ascii_lowercase()
         && matches!(a, 's' | 'f' | 'r' | 'x' | 'j' | 'w')
         && !word_from(raw, n - 1, None).is_escaped()
+}
+
+/// A tone key cancelled its own mark and was then typed again (`sesss`), D98.
+/// Not when the output has a Vietnamese mark (rule 4c), and not for `www`.
+fn has_tripled_escape(w: &Word) -> bool {
+    let raw = w.raw();
+    if !w.is_escaped() || w.has_vietnamese_mark() {
+        return false;
+    }
+    // The escape is the first place where the word becomes escaped.
+    let Some(n) = (2..raw.len()).find(|&n| word_from(raw, n, None).is_escaped()) else {
+        return false;
+    };
+    let key = raw[n - 1].to_ascii_lowercase();
+    matches!(key, 's' | 'f' | 'r' | 'x' | 'j')
+        && raw[n - 2].eq_ignore_ascii_case(&key)
+        && raw[n].eq_ignore_ascii_case(&key)
 }
 
 /// Two identical tone keys in a row (`ss`, `ff`, `rr`, `xx`, `jj`), rule 4b.

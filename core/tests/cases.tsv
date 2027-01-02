@@ -164,6 +164,10 @@ delete	this car \b	this cả\s		 Delete switches it back (D56)
 4b	Timss	Tims		D35
 4b	tooi gaawpj Larss car	tôi gặp Lars cả
 4b	Laxx	Lax
+4b	sesss	sess		D98: a third tone key adds one letter
+4b	sessss	sesss		D98
+4b	Vosss	Voss		D98
+4b	sesssion	session		D98
 4b	Tonssa	Tonssa		D35: a doubled key inside the word is not an escape unless the output is English; rule 4d restores
 4b	Russell	Russell		D35: names with a double letter inside stay correct (rule 4d)
 4b	Tiffany	Tiffany

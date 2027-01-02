@@ -1,6 +1,6 @@
 [package]
 name = "happy_telex_windows"
-version = "0.1.10"
+version = "0.1.11"
 edition = "2021"
 license = "MIT"
 description = "happyTelex for Windows: keyboard hook, text injection and tray menu around the portable engine"
