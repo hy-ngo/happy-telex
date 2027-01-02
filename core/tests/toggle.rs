@@ -90,6 +90,7 @@ fn toggle_works_for_restored_words_and_escapes() {
         ("Buks \u{8}", "Búk "),
         // Rule 4b: the doubled-key escape can be undone (D27).
         ("ass \u{8}", "ass "),
+        ("sesss \u{8}", "sesss "),
     ]);
     assert_eq!(typed("Wilson "), "Wilson ");
 }

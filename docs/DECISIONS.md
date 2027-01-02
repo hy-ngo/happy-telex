@@ -654,5 +654,12 @@ User report 2027-01-01: `asr` gives "ả", and Delete does not bring it back. "�
 - **Measured** on 531 acronyms and short words listed by hand: those that neither the space nor Delete gives fell from 29 to 10. The list is not complete.
 - **Not solved:** acronyms that spell common words (`cos` có, `las` lá, `nos` nó, `bos` bó, `cas` cá, `hans` hán): Delete after those must remove the space. Doubling the tone key types most of them (`noss`), but not `las` and `bos`, because `lass` and `boss` are English. `ddp` in small letters stays "đp" (D94). While typed, `asr` shows "ả" until the space.
 
+## D98. A tone key typed a third time adds one letter
+User report 2027-01-02: `s e s s`, going on with `s`, gives "sesss". The screen showed "sé", "ses", then "sesss": one key added two letters, and "sess" could not be typed. Rule 4b knew the escape only when its key was the last one, so the next key sent the word to rule 4d. Extends D35.
+- **Rule.** When a tone key cancelled its own mark and is typed again right after, the output is kept: `sesss` gives "sess", `Vosss` "Voss", `asss` "ass". Each further key adds one letter. Delete gives the keys back.
+- **Screen.** Where the keys were already shown as typed (`poss`, D96), the third key shows too, and the space gives "poss".
+- **Unchanged:** `www` (D35), and an output with a Vietnamese mark (rule 4c).
+- **Cost.** A word drawn out on purpose (`yesss`) loses one letter; Delete brings it back.
+
 ## Open questions
 - Licenses of the word lists must be compatible with MIT distribution. English list: resolved in D27. Vietnamese syllable list: resolved in D26. Tie table frequency source (wordfreq, CC BY-SA 4.0): resolved in D28.

@@ -244,6 +244,25 @@ fn a_doubled_key_does_not_vanish() {
     }
 }
 
+/// After an escape, each further press of the tone key adds one letter (D98).
+#[test]
+fn a_third_tone_key_adds_one_letter() {
+    assert_eq!(screens("sessss"), ["s", "se", "sé", "ses", "sess", "sesss"]);
+    assert_eq!(screens("asss")[1..], ["as", "as", "ass"]);
+    // Shown as typed already (D96): the key does not vanish.
+    assert_eq!(screens("posss")[2..], ["pos", "poss", "posss"]);
+    for (keys, want) in [
+        ("sesss ", "sess "),
+        ("posss ", "poss "),
+        ("sesss\u{8}", "ses"),
+        ("sesssion", "session"),
+        ("www ", "www "),
+        ("ddasss", "đass"),
+    ] {
+        assert_eq!(screen(keys), want, "keys {keys:?}");
+    }
+}
+
 /// Right after English, less is enough (D87).
 #[test]
 fn after_english_more_beginnings_show_as_typed() {
